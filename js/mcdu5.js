@@ -10,7 +10,7 @@ function pwList(p){try{if(!p||p!==S.active||S.tmpy||S.secMode||!I().crz)return[]
   if(!flying())out.push({id:'(T/C)',s:PM.climb(I().crz).d,alt:crz});
   else if(['TAKEOFF','CLB'].includes(S.phase)&&FL.vs>200&&FL.alt<crz-100)out.push({id:'(T/C)',s:FL.s+(crz-FL.alt)/FL.vs*60*FL.gs/3600,alt:crz});
   if(p.appr){const td=flying()?FL.td:P_.sThr-tdDist();if(td!=null&&s0<td&&!['DES','APPR','GA','DONE'].includes(S.phase))out.push({id:'(T/D)',s:td,alt:crz});
-    const sd=P_.sThr-DECEL_NM;if(s0<sd&&!['APPR','DONE'].includes(S.phase))out.push({id:'(DECEL)',s:sd,alt:Math.min(crz,profileAlt(DECEL_NM))})}
+    const dn=decelNm(),sd=P_.sThr-dn;if(s0<sd&&!['APPR','DONE'].includes(S.phase))out.push({id:'(DECEL)',s:sd,alt:Math.min(crz,profileAlt(dn))})}
   return out.filter(x=>x.s>s0+0.1&&x.s<P_.sThr)}catch(e){return[]}}
 {const f0=fplnRows;fplnRows=function(p){const rows=f0(p);const pw=pwList(p);if(!pw.length)return rows;
   const P_=flying()&&FL.path?FL.path:vnPath(),sOf=ix=>{const pt=P_.pts.find(q=>q.ix===ix);return pt?pt.s:null};

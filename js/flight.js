@@ -219,7 +219,13 @@ function flightReset(){S.eo=false;Object.assign(FL,{active:false,running:false,d
 /* ---------- go-around (thrust levers to TOGA) ----------
    MAN TOGA, SRS, GA TRK with NAV armed; GA phase. The missed approach becomes the active route (green) from the go-around point,
    and the approach is strung again after it (behind a discontinuity), to be flown once the approach phase is activated again. */
-const DECEL_NM=25;
+const DECEL_NM=25;   /* the farthest the DECEL point can be */
+/* DECEL pseudo waypoint (decelerated approach): where the deceleration from the speed flown before it (the descent speed, the speed
+   limit or a speed constraint) to VAPP must begin for VAPP at 1000 ft AAL (about 3 NM), at about 8 kt per NM on the approach path with
+   the configuration changes; 10 to 25 NM from the threshold. A speed constraint before it is flown until the DECEL point. */
+function decelNm(){let va=135,v0=250;try{if(typeof flying==='function'&&flying()){va=vappNow(cfgSpeeds(),S.p2)||135;
+    v0=Math.min(250,FL.spdU||250,FL.cst&&FL.cst.spd?FL.cst.spd:999)}else{va=S.p2&&S.p2.vapp?S.p2.vapp:135}}catch(e){}
+  return Math.max(10,Math.min(DECEL_NM,3+(v0-va)/8))}
 /* ---- deceleration at idle (kt lost per NM flown), from the configuration and the rate of descent ----
    gear up (clean, CONF 1, CONF 2): level 10, 1000 ft/min down 5, 2000 ft/min down 0;
    gear down: 5 more (15, 10, 5); landing configuration (CONF 3 or FULL with the gear down): 10 more (20, 15, 10);
@@ -487,7 +493,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     /* ---- phases ---- */
     if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-crz)<50)S.phase='CRZ';
     if((S.phase==='CRZ'||S.phase==='CLB')&&FL.s>FL.path.len*0.4&&(vsT<0||FL.vs<-300)&&(DESCENDING.includes(FL.ver)||FL.ver==='V/S'||FL.ver==='FPA')&&FL.alt<crz-200)S.phase='DES';
-    if(S.phase==='DES'&&dtg<DECEL_NM&&['NAV','LOC*','LOC'].includes(FL.lat))S.phase='APPR';   /* DECEL: approach phase in NAV or LOC, else ACTIVATE APPR PHASE */
+    if(S.phase==='DES'&&dtg<decelNm()&&['NAV','LOC*','LOC'].includes(FL.lat))S.phase='APPR';   /* DECEL: approach phase in NAV or LOC, else ACTIVATE APPR PHASE */
     /* ---- configuration (PM) ---- */
     /* configuration: flaps and landing gear on the pilot's commands (LEVERS panel), no automatic sequence */
     /* any other vertical mode (FPA, V/S, DES, FINAL) near the runway: flare at 40 ft, then touchdown and rollout */

@@ -417,7 +417,7 @@ async def run(url,b):
         if(did.des&&!did.q2&&FL.alt<12000){fcuPush('baro',false);did.q2=1}
         if(!did.c1&&FL.conf==='1'&&S.phase==='APPR'){const d=FL.path.sThr-FL.s;if(d<=12.2&&d>11)seen.add('CONF1 AT 12NM');did.c1=1}
         if(!did.c2&&FL.conf==='2'&&S.phase==='APPR'){const d=FL.path.sThr-FL.s;if(d<=8.2&&d>7)seen.add('CONF2 AT 8NM');did.c2=1}
-        if(!did.de&&S.phase==='APPR'){const d=FL.path.sThr-FL.s;if(d<=25.2&&d>24)seen.add('APPR AT DECEL');did.de=1}
+        if(!did.de&&S.phase==='APPR'){const d=FL.path.sThr-FL.s,dn=decelNm();if(d<=dn+0.3&&d>dn-1.2&&dn<25)seen.add('APPR AT DECEL');did.de=1}
         if(!did.gr&&FL.gear&&S.phase==='APPR'){const d=FL.path.sThr-FL.s;if(d<=6.2&&d>5.5)seen.add('GEAR AT 6NM');did.gr=FL.t}
         if(did.gr&&!did.f3&&FL.conf==='3'){if(Math.abs(FL.t-did.gr-5)<=1)seen.add('CONF3 5S AFTER GEAR');did.f3=FL.t}
         if(did.f3&&!did.ff&&FL.conf==='FULL'){if(Math.abs(FL.t-did.f3-3)<=1)seen.add('FULL 3S AFTER CONF3');did.ff=1}

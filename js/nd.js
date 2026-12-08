@@ -267,7 +267,7 @@ function pseudoWpts(){try{const out=[],crz=I().crz*100;if(!S.active||!S.active.a
       out.push({k:climbing?'up':'dn',c,pos:along(d)})}}
   else if(!flying()){out.push({k:'up',c:'w',pos:at(PM.climb(I().crz).d)});const vp=vPred();if(vp)vp.lv.forEach(q=>out.push({k:q.k,c:q.k==='up'?'m':'w',pos:at(q.s)}))}
   if(s0<td&&(!flying()||['CLB','CRZ','TAKEOFF'].includes(S.phase)))out.push({k:'td',c:'w',pos:at(td)});
-  if(P.sThr-s0>25&&(!flying()||S.phase!=='APPR'))out.push({k:'D',pos:at(P.sThr-25)});
+  {const dn=decelNm();if(P.sThr-s0>dn&&(!flying()||S.phase!=='APPR'))out.push({k:'D',pos:at(P.sThr-dn)})}
   return out}catch(e){return null}}
 
 /* ---------- 2D ND (in the panel photo) ---------- */
