@@ -162,6 +162,9 @@ async def run(url,b):
       WX.metar=JSON.parse(keep[0]);S.active=keep[1];S.p2.qnh=keep[2];EFIS.baro=keep[3];EFIS.std=keep[4];WX.set=keep[5];WX.hour=keep[6];
       return[m.wind.dir,m.wind.spd,m.wind.gust,m.qnh,m.temp,u.wind.vrb,u.qnh,u.temp,k.wind.spd,k.qnh,k.temp,a,b,w.dir,w.spd,due.join()]})()""")
     assert r==[310,12,22,1018,22,True,1013,-2,10,998,-5,1990,2126,310,12,'false,false,true'],f'live weather METAR, QNH and refresh: {r}'
+    # STD above the transition altitude: no QNH error (QNH 1018 on the METAR, 1016 set on the ground)
+    r=await pg.evaluate("(()=>{const k=[JSON.stringify(WX.metar),EFIS.std,EFIS.baro,S.active];WX.metar={OEGS:metarParse('OEGS 081800Z 31012KT CAVOK 22/03 Q1018')};S.active=newPlan('OEGS','OEJN');EFIS.baro=1016;EFIS.std=false;const a=Math.round(indicatedAltitude(31000));EFIS.std=true;const b=Math.round(indicatedAltitude(31000));WX.metar=JSON.parse(k[0]);EFIS.std=k[1];EFIS.baro=k[2];S.active=k[3];return[a,b]})()")
+    assert r==[30945,31000],('STD: no QNH error',r)
     # fixed paths (G/S, FPA, V/S, DES): idle deceleration rules (kt per NM): gear up 10/5/0, gear down 15/10/5, landing configuration 20/15/10, 5 less for each further 1000 ft/min (the speed increases)
     r=await pg.evaluate("""(()=>{const g=FL.gear,c=FL.conf,o=[];for(const [gear,conf] of [[false,'0'],[false,'2'],[true,'2'],[true,'3'],[true,'FULL']]){FL.gear=gear;FL.conf=conf;
       o.push([0,-1000,-2000,-2500,-3000].map(v=>+idleDecel(v,200).toFixed(1)).join('/'))}
