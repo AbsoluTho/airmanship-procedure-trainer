@@ -116,10 +116,16 @@ function gwNowF(){return S.fuel.zfw+FL.fob}
 /* managed speed of the configuration set (approach phase, hold with flaps): green dot clean, S with flaps 1, F with flaps 2,
    the higher of Vapp and F - 10 with flaps 3, Vapp with flaps FULL */
 /* VAPP as on PERF APPR: the pilot's entry, else VLS + 1/3 of the headwind on the landing runway (5 to 15 kt) */
-function vappNow(sp,p2){if(p2.vapp!=null)return p2.vapp;const a=S.active,dl=a&&a.legs[idxK(a,'dest')],ap=dl&&DB.apt[dl.id],r=ap&&ap.rwy[dl.rwy];
+function vappNow(sp,p2){if(p2.vapp!=null)return p2.vapp;sp=Object.assign({},sp,{VLS:sp.VLSAPP??sp.VLS});const a=S.active,dl=a&&a.legs[idxK(a,'dest')],ap=dl&&DB.apt[dl.id],r=ap&&ap.rwy[dl.rwy];
   const hw=p2.wdir!=null&&r?Math.max(0,p2.wspd*Math.cos((p2.wdir-r.crs)*D2R)):0;return Math.round(sp.VLS)+Math.round(Math.min(15,Math.max(5,hw/3)))}
 function apprCfgSpd(sp,p2){const vapp=vappNow(sp,p2);return{'0':sp.GD,'1':sp.S,'1+F':sp.S,'2':sp.F,'3':Math.max(vapp,sp.F-10),FULL:vapp}[FL.conf]??sp.GD}
-function cfgSpeeds(){const w=gwNowF(),cs=charSpeeds(w);return{GD:cs.O,S:cs.S,F:cs.F,VLS:vls(w,S.p2.conf3)}}
+/* VLS of the present configuration, alpha prot and alpha max (FlyByWire NXSpeeds tables). The slats and flaps travel (FL.cfgP, lvStep), so
+   the speeds move with them from one configuration to the next instead of jumping with the lever; take-off VLS until the flap lever is
+   first moved in flight. Alpha prot 1.10 VS1g, alpha max 1.04 VS1g (normal law). VLSAPP: the landing VLS for VAPP. */
+function cfgSpeeds(){const w=gwNowF(),cs=charSpeeds(w),p=FL.cfgP??0,i=Math.floor(Math.min(3.999,p)),f=p-i,alt=FL.alt||0,ldg=!!FL.gear;
+  const idx=k=>k===1?(FL.conf==='1'?5:1):k,T=FL.toCfg?FBW_VLSTO:FBW_VLS,at=(Tb,k)=>fbwSpd(Tb,idx(k),w,ldg,alt),mix=Tb=>at(Tb,i)+(at(Tb,i+1)-at(Tb,i))*f;
+  const vl=FL.vlsD??mix(T),vs=mix(FBW_VS);
+  return{GD:cs.O,S:cs.S,F:cs.F,VLS:vl,AP:Math.min(vl-2,vs*1.10),AMAX:vs*1.04,VLSAPP:vls(w,S.p2.conf3)}}
 /* ground elevation: the airport nearer the aircraft (origin runway or destination runway) */
 function groundElev(){if(!FL.path)return elevO();const o=DB.apt[orig()],d=destRwy(),pos=FL.pos||o.pos;return gc(pos,o.pos)<gc(pos,d.r.pos)?(o.rwy[S.active.rwy].tdze??o.elev):d.tdze}
 
@@ -137,7 +143,7 @@ function flightReady(){const a=S.active,i=I(),q=S.perf,f=S.fuel,miss=[];
 /* V speeds: the pilot's entries are used as entered (any order); a blank one is computed from the take-off weight */
 function vFill(){const q=S.perf,f=S.fuel,tow=(f.zfw||58)+(f.block||8)-(f.taxi??0.2),v2=q.v2||Math.round(150*Math.sqrt(tow/66.8));
   if(!q.v2)q.v2=v2;if(!q.vr)q.vr=Math.min(q.v2,v2-4);if(!q.v1)q.v1=Math.min(q.vr,v2-9)}
-function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;
+function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;FL.cfgP=null;FL.vlsT=null;FL.vlsD=null;FL.toCfg=true;FL.toFlaps=S.perf.flaps||1;
   cockpitAudio.reset();
   const P=buildPath(),o=DB.apt[orig()],r=o.rwy[S.active.rwy],tr=r.crs+(o.var||0);
   Object.assign(FL,{active:true,running:true,destSeen:undefined,planNew:false,t:0,utc0:Date.now(),path:P,s:0,seg:1,xtk:0,pos:r.pos,hdgT:tr,trkT:tr,roll:0,pitch:0,alt:r.tdze??o.elev,vs:0,ias:0,tas:0,gs:0,mach:0,
@@ -186,6 +192,10 @@ function lvConf(){const n=LV.flaps;if(n!==1)return['0','1+F','2','3','FULL'][n];
   if(FL.conf==='1+F')return FL.ias>210&&!FL.ground?'1':'1+F';if(FL.conf==='1')return'1';
   return FL.ground||(FL.conf!=='0'&&FL.ias<210)?'1+F':'1'}
 function lvStep(dt){FL.conf=lvConf();
+  /* slats and flaps in transit: about 8 s from one configuration to the next (FL.cfgP 0 clean to 4 FULL); VLS follows at most 5 kt/s */
+  {const tg={'0':0,'1':1,'1+F':1,'2':2,'3':3,FULL:4}[FL.conf]??0;FL.cfgP=FL.cfgP==null?tg:FL.cfgP+Math.max(-dt/8,Math.min(dt/8,tg-FL.cfgP));
+    if(FL.toCfg&&!FL.ground&&LV.flaps!==FL.toFlaps)FL.toCfg=false;
+    if(typeof cfgSpeeds==='function'){const v=(FL.vlsD=null,cfgSpeeds().VLS);FL.vlsD=FL.vlsT==null?v:FL.vlsT+Math.max(-5*dt,Math.min(5*dt,v-FL.vlsT));FL.vlsT=FL.vlsD}}
   const tg=FL.ground?1:(LV.gear==='DOWN'?1:0);FL.gearPos=Math.max(0,Math.min(1,(FL.gearPos??1)+Math.sign(tg-(FL.gearPos??1))*dt/10));FL.gear=FL.gearPos>0}
 /* test-only pilot monitoring: the lever actions of the earlier automatic profile */
 function autoPM(dtg,sp){const st=FL.stage,h=FL.alt-groundElev();

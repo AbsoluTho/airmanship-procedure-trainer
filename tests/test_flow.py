@@ -147,6 +147,9 @@ async def run(url,b):
     # fuel envelope from the OFPs (perf.js): cruise FL350 at 65 t, holding at 60 t, climb to FL350 at 65 t, straight-in descent from FL340
     r=await pg.evaluate("[+PM.ff(350,15).toFixed(3),+PM.hold(60).toFixed(2),+PM.climb(350,65).f.toFixed(3),Math.round(PM.climb(350,65).t),+PM.desc(340).f.toFixed(3),Math.round(PM.clbFF(0,65))]")
     assert r==[2.16,1.75,1.487,22,0.236,3120],f'OFP fuel envelope: {r}'
+    # VLS by configuration (FlyByWire NXSpeeds): clean, CONF 1+F take-off, CONF FULL landing at 60 t; alpha prot and alpha max from VS1g
+    r=await pg.evaluate("[Math.round(fbwSpd(FBW_VLS,0,60,0,0)),Math.round(fbwSpd(FBW_VLSTO,1,64.4,0,0)),vls(60,false),vls(60,true),Math.round(fbwSpd(FBW_VS,4,60,1,0)*1.10),Math.round(fbwSpd(FBW_VS,4,60,1,0)*1.04),Math.round(fbwSpd(FBW_VLS,0,60,0,30000))]")
+    assert r==[192,131,124,134,111,105,202],f'VLS tables: {r}'
     # live weather (wx.js): METAR parsing, the METAR QNH is the actual pressure (PERF APPR QNH never changes the altimeter), surface wind, hourly refresh
     r=await pg.evaluate("""(()=>{const m=metarParse('OEGS 081800Z 31012G22KT CAVOK 22/03 Q1018 NOSIG'),u=metarParse('KJFK 081751Z VRB04KT 10SM M02/M08 A2992'),k=metarParse('UUEE 081800Z 24005MPS 9999 BKN020 M05/M07 Q0998');
       const keep=[JSON.stringify(WX.metar),S.active,S.p2.qnh,EFIS.baro,EFIS.std,WX.set,WX.hour];

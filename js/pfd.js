@@ -2,7 +2,8 @@
 /* ================= PFD =================
    Drawn in the pixel coordinates of the reference PFD photo (screen 573 x 573, origin 55,39),
    then scaled to the canvas. */
-const PC={bg:'#0a0c2b',sky:'#11bafe',gnd:'#c3544e',tape:'#8a8b9f',htape:'#857d82',w:'#ffffff',g:'#3df24e',b:'#3fd2ff',m:'#ff8cf0',a:'#ff9a1f',y:'#ffe600',r:'#ff2020'};
+const PC={bg:'#0a0c2b',sky:'#0698ff',gnd:'#9c480c',   /* sky and earth: FlyByWire SkyFill / EarthFill */
+  tape:'#8a8b9f',htape:'#857d82',w:'#ffffff',g:'#3df24e',b:'#3fd2ff',m:'#ff8cf0',a:'#ff9a1f',y:'#ffe600',r:'#ff2020'};
 const PF=(px,w)=>`${w||500} ${px}px "Helvetica Neue",Helvetica,Arial,sans-serif`;
 function vmaxFor(conf,alt){const v={'0':350,'1':230,'1+F':215,'2':200,'3':185,'FULL':177}[conf]||350;return conf==='0'?Math.min(v,iasOf(0.82*sos(alt),alt)):v}
 const VFE_NEXT={'0':230,'1':200,'1+F':200,'2':185,'3':177};
@@ -27,7 +28,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
      across the first three columns) */
   [170,290,423,537].forEach(x=>{const y0=F.land&&x===290?78:42,y1=F.msg&&x<423?98:120;L(x,y0,x,y1,'#c9ccd6',1.5)});
   /* mode change boxes: one fixed size for each column whatever the mode (FlyByWire FMA ModeChangedPath), clear of the division lines */
-  const boxIn=(t,xm,fs,x1,x2)=>box(x1+4,45,x2-x1-8,30,'w',1.5);
+  const boxIn=(t,xm,fs,x1,x2)=>box(x1+4,45,x2-x1-8,26,'w',1.5);   /* bottom at 71: room above the armed mode line */
   ['c1','c2','c3','c4','c5'].forEach((c,k)=>{const[x1,x2]=cols[k],xm=(x1+x2)/2;(F[c]||[]).forEach((ln,j)=>{if(!ln||!ln[0])return;
     const flash=ln[2]&&Math.floor(FL.t*2)%2===0,fs=k>=3?22:(ln[0].length>7&&k===1?21:25);if(!flash)T(ln[0],xm,60+27*j,ln[1],fs,'center');
     if(j===0&&k<3&&on&&FL.t-(FL.fmaT[c]??-99)<10)boxIn(ln[0],xm,fs,x1,x2)})});
@@ -49,9 +50,11 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   const tickAt=(a,r1,r2,w)=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);L(r1*s,-r1*c,r2*s,-r2*c,'w',w)};
   [-20,-10,10,20].forEach(a=>tickAt(a,160,170,6));[-30,30].forEach(a=>tickAt(a,158,172,6));[-45,45].forEach(a=>tickAt(a,152,174,2.5));
   [-67,67].forEach(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R),nx=c*4,ny=s*4;[-1,1].forEach(k=>L(150*s+k*nx,-150*c+k*ny,162*s+k*nx,-162*c+k*ny,'g',2))});
-  g.strokeStyle=PC.y;g.lineWidth=2;g.beginPath();g.moveTo(0,-163);g.lineTo(-9,-178);g.lineTo(9,-178);g.closePath();g.stroke();
-  g.rotate(-roll*D2R);g.beginPath();g.moveTo(0,-155);g.lineTo(-9,-141);g.lineTo(9,-141);g.closePath();g.stroke();
-  const ss=0;g.beginPath();g.moveTo(-11+ss,-138);g.lineTo(11+ss,-138);g.lineTo(15+ss,-131);g.lineTo(-15+ss,-131);g.closePath();g.stroke();
+  /* yellow symbols with a black outline under them (FlyByWire NormalOutline), for contrast on the sky */
+  const ol=path=>{g.lineJoin='round';g.strokeStyle='#000';g.lineWidth=5;g.beginPath();path();g.stroke();g.strokeStyle=PC.y;g.lineWidth=2.5;g.beginPath();path();g.stroke()};
+  ol(()=>{g.moveTo(0,-163);g.lineTo(-9,-178);g.lineTo(9,-178);g.closePath()});
+  g.rotate(-roll*D2R);ol(()=>{g.moveTo(0,-155);g.lineTo(-9,-141);g.lineTo(9,-141);g.closePath()});
+  const ss=0;ol(()=>{g.moveTo(-11+ss,-138);g.lineTo(11+ss,-138);g.lineTo(15+ss,-131);g.lineTo(-15+ss,-131);g.closePath()});
   g.restore();
   /* FD bars */
   /* FD bars: they show the command against the aircraft. Roll bar: (bank asked for - bank) 2 px per degree, so in a turn it moves to the
@@ -61,7 +64,8 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   if(EFIS.fd&&!FCU.trkFpa&&!['ROLLOUT','STOP'].includes(FL.stage)){const dr=on?Math.max(-60,Math.min(60,((FL.rollCmd??roll)-roll)*2)):0,
       dp=on&&FL.pitchCmd!=null?Math.max(-70,Math.min(70,(FL.pitchCmd-pitch)*ppd)):0,now=performance.now(),dt=Math.min(0.5,Math.max(0,(now-(FDB.t||now))/1000));FDB.t=now;
     FDB.r+=Math.max(-12*dt,Math.min(12*dt,dr-FDB.r));FDB.p+=Math.max(-6*ppd*dt,Math.min(6*ppd*dt,dp-FDB.p));
-    L(210,SY-FDB.p,390,SY-FDB.p,'g',3);L(CX+FDB.r,SY-90,CX+FDB.r,SY+90,'g',3)}else{FDB.r=0;FDB.p=0;FDB.t=null}
+    g.lineCap='round';L(210,SY-FDB.p,390,SY-FDB.p,'#000',7);L(CX+FDB.r,SY-90,CX+FDB.r,SY+90,'#000',7);   /* black outline under the green bars (FlyByWire ThickOutline) */
+    L(210,SY-FDB.p,390,SY-FDB.p,'g',3.5);L(CX+FDB.r,SY-90,CX+FDB.r,SY+90,'g',3.5);g.lineCap='butt'}else{FDB.r=0;FDB.p=0;FDB.t=null}
   /* flight path vector (bird) in TRK/FPA */
   if(FCU.trkFpa){const fpa=on?Math.atan2(FL.vs,Math.max(60,FL.gs)*101.27)/D2R:0,by=SY+(pitch-fpa)*ppd;g.save();g.translate(CX,by);g.rotate(-roll*D2R);g.strokeStyle=PC.g;g.lineWidth=3;
     g.beginPath();g.arc(0,0,8,0,7);g.moveTo(-8,0);g.lineTo(-26,0);g.moveTo(8,0);g.lineTo(26,0);g.moveTo(0,-8);g.lineTo(0,-18);g.stroke();g.restore()}
@@ -71,7 +75,8 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     if(s<0)g.lineTo(x0,346);g.closePath();g.fill();g.stroke()};
   wing(-1);wing(1);g.fillStyle='#000';g.fillRect(295,335,10,10);g.strokeStyle=PC.y;g.lineWidth=2.5;g.strokeRect(295,335,10,10);
   /* radio altitude */
-  if(on&&agl<2500&&!FL.ground){const ra=agl>50?Math.round(agl/10)*10:Math.max(0,Math.round(agl/5)*5);T(String(ra),CX,475,agl<(S.p2.radio>0?S.p2.radio:0)?'a':'g',28,'center')}
+  if(on&&agl<2500&&!FL.ground){const ra=agl>50?Math.round(agl/10)*10:Math.max(0,Math.round(agl/5)*5);g.font=PF(28);g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#000';g.lineWidth=5;g.lineJoin='round';g.strokeText(String(ra),CX,475);   /* FlyByWire TextOutline */
+    T(String(ra),CX,475,agl<(S.p2.radio>0?S.p2.radio:0)?'a':'g',28,'center')}
 
   /* ---- ILS deviation (on approach) ---- */
   if((FCU.appr||FCU.loc)&&!EFIS.ls&&hasLsSel()&&Math.floor(Date.now()/500)%2===0)T('LS',215,525,'a',22,'center',700);   /* ILS / LOC approaches only */
@@ -91,10 +96,10 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   if(on&&!FL.ground){const sp=cfgSpeeds(),vmax=Math.min(vmaxFor(FL.conf,FL.alt),FL.gear?280:999);   /* VFE of the configuration, VLE 280 with the gear down */
     for(let y=sy(vmax);y>170;y-=14){g.fillStyle=PC.r;g.fillRect(119,y-14,8,7);g.fillStyle='#000';g.fillRect(119,y-7,8,7)}
     const vfe=VFE_NEXT[FL.conf];if(vfe){const y=sy(vfe);L(108,y-2,118,y-2,'a',2);L(108,y+2,118,y+2,'a',2)}
-    /* VLS (amber), alpha prot (amber/black), VSW (red) */
-    const vl=sp.VLS,ap_=vl-8,vsw=vl-14;L(122,sy(vl),122,sy(ap_),'a',2.5);
-    for(let y=sy(ap_);y<sy(vsw);y+=10){g.fillStyle=PC.a;g.fillRect(120,y,8,5);g.fillStyle='#000';g.fillRect(120,y+5,8,5)}
-    g.fillStyle=PC.r;g.fillRect(120,sy(vsw),8,520-sy(vsw));
+    /* normal law (FlyByWire SpeedIndicator): VLS amber strip down to alpha prot, alpha prot amber/black down to alpha max, alpha max red */
+    const vl=sp.VLS,ap_=sp.AP,am=sp.AMAX;L(122,sy(vl),122,sy(ap_),'a',2.5);
+    for(let y=sy(ap_);y<sy(am);y+=10){g.fillStyle=PC.a;g.fillRect(120,y,8,Math.min(5,sy(am)-y));g.fillStyle='#000';g.fillRect(120,y+5,8,Math.max(0,Math.min(5,sy(am)-y-5)))}
+    g.fillStyle=PC.r;g.fillRect(120,sy(am),8,520-sy(am));
     FL._cs={conf:FL.conf,GD:sp.GD,S:sp.S,F:sp.F}}
   if(on&&FL.ground&&['LINEUP','ROLL'].includes(FL.stage)){if(S.perf.v1)T('1',124,sy(S.perf.v1),'b',22);   /* the pilot's V speeds: V1 '1', VR circle, V2 target */
     /* VR: cyan hollow circle, a little smaller than the green dot */
@@ -125,7 +130,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   const apx=0.278,ay=v=>SY-(v-alt)*apx;
   g.save();g.beginPath();g.rect(460,182,70,315);g.clip();g.fillStyle=PC.tape;g.fillRect(477,182,49,315);
   for(let v=Math.floor((alt-650)/100)*100;v<=alt+650;v+=100){const y=ay(v);L(515,y,526,y,'w',2);
-    if(v%500===0&&v>=0){T(String(Math.round(v/100)).padStart(3,'0'),488,y,'w',21);g.strokeStyle=PC.w;g.lineWidth=2;g.beginPath();g.moveTo(471,y-5);g.lineTo(477,y);g.lineTo(471,y+5);g.stroke()}}
+    if(v%500===0&&v>=0){g.save();g.translate(481,y);g.scale(0.82,1);T(String(Math.round(v/100)).padStart(3,'0'),0,0,'w',21);g.restore();   /* narrow digits, clear of the ticks on the right */g.strokeStyle=PC.w;g.lineWidth=2;g.beginPath();g.moveTo(471,y-5);g.lineTo(477,y);g.lineTo(471,y+5);g.stroke()}}
   /* FlyByWire A32NX AltitudeIndicator: landing elevation (earth fill, runway elevation and below) in the final approach and
      landing (below 800 ft in approach, until the end of the landing roll), within 570 ft; MDA: amber bar on the right edge of the
      tape in the approach, within 570 ft of the BARO minimum entered on PERF APPR */
