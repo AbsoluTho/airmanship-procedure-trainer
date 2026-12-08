@@ -19,6 +19,18 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   const L=(x1,y1,x2,y2,col,w)=>{g.strokeStyle=PC[col]||col;g.lineWidth=w||2;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()};
   const box=(x,y,w,h,col,lw)=>{g.strokeStyle=PC[col]||col;g.lineWidth=lw||2;g.strokeRect(x,y,w,h)};
   const CX=300,CY=346,SY=340;   /* sphere centre and aircraft symbol / reference line */
+  /* ---- attitude: FlyByWire port (pfdfbw.js), drawn first: its mask frames the attitude window and the rest is drawn over it ---- */
+  {const fdOn=EFIS.fd&&!FCU.trkFpa&&!['ROLLOUT','STOP'].includes(FL.stage),now=performance.now(),dt=Math.min(0.5,Math.max(0,(now-(FDB.t||now))/1000));FDB.t=now;
+    /* FD bars: command against the aircraft (FlyByWire 0.44 unit per deg of roll command, 0.89 per deg of pitch), travelling at 6 deg/s */
+    if(fdOn){const dr=on?Math.max(-45,Math.min(45,(FL.rollCmd??roll)-roll))*0.44:0,dp=on&&FL.pitchCmd!=null?-Math.max(-22.5,Math.min(22.5,FL.pitchCmd-pitch))*0.89:0;
+      FDB.r+=Math.max(-2.64*dt,Math.min(2.64*dt,dr-FDB.r));FDB.p+=Math.max(-5.34*dt,Math.min(5.34*dt,dp-FDB.p))}else{FDB.r=0;FDB.p=0}
+    const trkM=on?((FL.trkT-(ac.vr||0))%360+360)%360:hdgM,dh=S.p2&&S.p2.radio>0?S.p2.radio:null;
+    g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);g.beginPath();g.rect(0,0,158.75,158.75);g.clip();
+    fbwAttitude(g,{pitch,roll,on,hdg:hdgM,ra:on&&!FL.ground&&agl<2500?Math.max(0,agl):null,dh,ias,slip:0,
+      fd:{show:fdOn,roll:FDB.r,pitch:FDB.p},fpv:FCU.trkFpa?{fpa:on?Math.atan2(FL.vs,Math.max(60,FL.gs)*101.27)/D2R:0,da:on?((FL.trkT-FL.hdgT+540)%360)-180:0}:null,
+      hdgBug:!EFIS.fd&&!FCU.hdgMgd?(FCU.trkFpa?FCU.hdg+(trkM-hdgM):FCU.hdg):null,groundCursor:on&&FL.ground,
+      tailstrike:on&&agl<=400&&ias>=50&&!['TAKEOFF','GA','CLB','PREFLIGHT'].includes(S.phase),bg:PC.bg});
+    g.restore()}
 
   /* ---- FMA ---- */
   /* before the flight: with INIT B done and the FDs on, the FMA reads CLB and NAV armed (cyan) and 1 FD 2 */
@@ -34,49 +46,6 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     if(j===0&&k<3&&on&&FL.t-(FL.fmaT[c]??-99)<10)boxIn(ln[0],xm,fs,x1,x2)})});
   if(F.msg)T(F.msg,(55+423)/2,114,'w',23,'center');
   if(F.land){const xm=(170+423)/2;T(F.land,xm,60,'g',25,'center');if(on&&FL.t-(FL.fmaT.land??-99)<10)boxIn(F.land,xm,25,170,423)}
-
-  /* ---- attitude sphere: circle (r 151) cut by straight sides at x 167 and 433 ---- */
-  const ppd=6.2;
-  g.save();g.beginPath();g.rect(167,150,266,360);g.clip();g.beginPath();g.arc(CX,CY,151,0,Math.PI*2);g.clip();
-  g.translate(CX,SY);g.rotate(-roll*D2R);g.translate(0,pitch*ppd);
-  g.fillStyle=PC.sky;g.fillRect(-400,-900,800,900);g.fillStyle=PC.gnd;g.fillRect(-400,0,800,900);L(-400,0,400,0,'w',2);
-  for(let p=-30;p<=30;p+=2.5){if(!p)continue;const y=-p*ppd,hw=p%10===0?38:p%5===0?20:9;L(-hw,y,hw,y,'w',2);
-    if(p%10===0){T(String(Math.abs(p)),-64,y,'w',20,'center');T(String(Math.abs(p)),64,y,'w',20,'center')}}
-  /* pitch limits (green =) at +30 and -15 */
-  [[30],[-15]].forEach(([p])=>{const y=-p*ppd;[-1,1].forEach(s=>{L(s*48,y-3,s*60,y-3,'g',2);L(s*48,y+3,s*60,y+3,'g',2)})});
-  g.restore();
-  /* roll scale: ticks only, fixed index at the top */
-  g.save();g.translate(CX,CY);
-  const tickAt=(a,r1,r2,w)=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R);L(r1*s,-r1*c,r2*s,-r2*c,'w',w)};
-  [-20,-10,10,20].forEach(a=>tickAt(a,160,170,6));[-30,30].forEach(a=>tickAt(a,158,172,6));[-45,45].forEach(a=>tickAt(a,152,174,2.5));
-  [-67,67].forEach(a=>{const s=Math.sin(a*D2R),c=Math.cos(a*D2R),nx=c*4,ny=s*4;[-1,1].forEach(k=>L(150*s+k*nx,-150*c+k*ny,162*s+k*nx,-162*c+k*ny,'g',2))});
-  /* yellow symbols with a black outline under them (FlyByWire NormalOutline), for contrast on the sky */
-  const ol=path=>{g.lineJoin='round';g.strokeStyle='#000';g.lineWidth=5;g.beginPath();path();g.stroke();g.strokeStyle=PC.y;g.lineWidth=2.5;g.beginPath();path();g.stroke()};
-  ol(()=>{g.moveTo(0,-163);g.lineTo(-9,-178);g.lineTo(9,-178);g.closePath()});
-  g.rotate(-roll*D2R);ol(()=>{g.moveTo(0,-155);g.lineTo(-9,-141);g.lineTo(9,-141);g.closePath()});
-  const ss=0;ol(()=>{g.moveTo(-11+ss,-138);g.lineTo(11+ss,-138);g.lineTo(15+ss,-131);g.lineTo(-15+ss,-131);g.closePath()});
-  g.restore();
-  /* FD bars */
-  /* FD bars: they show the command against the aircraft. Roll bar: (bank asked for - bank) 2 px per degree, so in a turn it moves to the
-     side of the turn and comes back to the centre as the bank is reached. Pitch bar: (pitch asked for - pitch), on the pitch scale */
-  /* the bars never jump: they travel to a new command at 6 degrees per second (roll 12 px/s, pitch 37 px/s); the vertical bar is as long
-     above the centre as below it */
-  if(EFIS.fd&&!FCU.trkFpa&&!['ROLLOUT','STOP'].includes(FL.stage)){const dr=on?Math.max(-60,Math.min(60,((FL.rollCmd??roll)-roll)*2)):0,
-      dp=on&&FL.pitchCmd!=null?Math.max(-70,Math.min(70,(FL.pitchCmd-pitch)*ppd)):0,now=performance.now(),dt=Math.min(0.5,Math.max(0,(now-(FDB.t||now))/1000));FDB.t=now;
-    FDB.r+=Math.max(-12*dt,Math.min(12*dt,dr-FDB.r));FDB.p+=Math.max(-6*ppd*dt,Math.min(6*ppd*dt,dp-FDB.p));
-    g.lineCap='round';L(210,SY-FDB.p,390,SY-FDB.p,'#000',7);L(CX+FDB.r,SY-90,CX+FDB.r,SY+90,'#000',7);   /* black outline under the green bars (FlyByWire ThickOutline) */
-    L(210,SY-FDB.p,390,SY-FDB.p,'g',3.5);L(CX+FDB.r,SY-90,CX+FDB.r,SY+90,'g',3.5);g.lineCap='butt'}else{FDB.r=0;FDB.p=0;FDB.t=null}
-  /* flight path vector (bird) in TRK/FPA */
-  if(FCU.trkFpa){const fpa=on?Math.atan2(FL.vs,Math.max(60,FL.gs)*101.27)/D2R:0,by=SY+(pitch-fpa)*ppd;g.save();g.translate(CX,by);g.rotate(-roll*D2R);g.strokeStyle=PC.g;g.lineWidth=3;
-    g.beginPath();g.arc(0,0,8,0,7);g.moveTo(-8,0);g.lineTo(-26,0);g.moveTo(8,0);g.lineTo(26,0);g.moveTo(0,-8);g.lineTo(0,-18);g.stroke();g.restore()}
-  /* aircraft symbol */
-  const wing=s=>{const x0=s<0?173:368,x1=s<0?232:427,xs=s<0?222:368;g.fillStyle='#000';g.strokeStyle=PC.y;g.lineWidth=2.5;
-    g.beginPath();g.moveTo(x0,334);g.lineTo(x1,334);if(s<0){g.lineTo(x1,360);g.lineTo(xs,360);g.lineTo(xs,346)}else{g.lineTo(x1,346);g.lineTo(xs+11,346);g.lineTo(xs+11,360);g.lineTo(xs,360)}
-    if(s<0)g.lineTo(x0,346);g.closePath();g.fill();g.stroke()};
-  wing(-1);wing(1);g.fillStyle='#000';g.fillRect(295,335,10,10);g.strokeStyle=PC.y;g.lineWidth=2.5;g.strokeRect(295,335,10,10);
-  /* radio altitude */
-  if(on&&agl<2500&&!FL.ground){const ra=agl>50?Math.round(agl/10)*10:Math.max(0,Math.round(agl/5)*5);g.font=PF(28);g.textAlign='center';g.textBaseline='middle';g.strokeStyle='#000';g.lineWidth=5;g.lineJoin='round';g.strokeText(String(ra),CX,475);   /* FlyByWire TextOutline */
-    T(String(ra),CX,475,agl<(S.p2.radio>0?S.p2.radio:0)?'a':'g',28,'center')}
 
   /* ---- ILS deviation (on approach) ---- */
   if((FCU.appr||FCU.loc)&&!EFIS.ls&&hasLsSel()&&Math.floor(Date.now()/500)%2===0)T('LS',215,525,'a',22,'center',700);   /* ILS / LOC approaches only */

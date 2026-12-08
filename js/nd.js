@@ -146,13 +146,18 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
     g.strokeStyle=NC.w;g.lineWidth=3.5;g.beginPath();g.arc(V.cx,V.cy,V.R,-Math.PI/2-1.25,-Math.PI/2+1.25);g.stroke();
     for(let h=Math.ceil((hdg-70)/5)*5;h<=hdg+70;h+=5){const a=h-hdg;tick(a,V.R,V.R+(h%10?13:22));if(h%10===0)num(h,a)}
     selHdg(48);tick(0,V.R-18,V.R+20,'ac',6)}
-  else{const k=V.R/250;if(V.m!=='LS')ring(V.R/2,180,null);
-    /* range labels lower left of the rings (FlyByWire ROSE/PLAN underlay) */
-    if(V.m==='NAV'||V.m==='PLAN'){label(String(rl(EFIS.range/4)),V.cx-74*k,V.cy+84*k,'b',25);label(String(rl(EFIS.range/2)),V.cx-172*k,V.cy+166*k,'b',25)}
+  else{const k=V.R/250;ring(V.R/2,180,null);
+    /* range labels lower left of the rings (FlyByWire ROSE/PLAN underlay, every ROSE mode) */
+    if(V.m!=='ARC'){label(String(rl(EFIS.range/4)),V.cx-74*k,V.cy+84*k,'b',25);label(String(rl(EFIS.range/2)),V.cx-172*k,V.cy+166*k,'b',25)}
     g.strokeStyle=NC.w;g.lineWidth=3.5;g.beginPath();g.arc(V.cx,V.cy,V.R,0,Math.PI*2);g.stroke();
     if(V.m==='PLAN')[['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const[x,y]=pol(a,V.R*0.856);label(t,x,y,'w',29,'center');
       const[ax,ay]=pol(a,V.R*0.97),[b1x,b1y]=pol(a-1.4,V.R*0.932),[b2x,b2y]=pol(a+1.4,V.R*0.932);g.fillStyle=NC.w;g.beginPath();g.moveTo(ax,ay);g.lineTo(b1x,b1y);g.lineTo(b2x,b2y);g.closePath();g.fill()});
-    else{for(let h=0;h<360;h+=5){const a=h-hdg;tick(a,V.R,V.R+(h%10?13:22));if(h%10===0)num(h,a)}selHdg(180);tick(0,V.R-18,V.R+20,'ac',6)}}
+    else{for(let h=0;h<360;h+=5){const a=h-hdg;tick(a,V.R,V.R+(h%10?13:22));if(h%10===0)num(h,a)}selHdg(180);tick(0,V.R-18,V.R+20,'ac',6);
+      /* FlyByWire RoseModeUnderlay: fixed white triangles every 45 deg (not at 12 o'clock) and range ticks every 30 deg on the inner (R 62) ring */
+      g.save();g.translate(V.cx,V.cy);g.scale(k,k);g.fillStyle=NC.w;g.strokeStyle=NC.w;g.lineWidth=2;g.lineCap='round';
+      for(let a=45;a<360;a+=45){g.save();g.rotate(a*D2R);g.beginPath();g.moveTo(0,-252);g.lineTo(-5,-261);g.lineTo(5,-261);g.closePath();g.fill();g.restore()}
+      for(let a=0;a<360;a+=30){g.save();g.rotate(a*D2R);g.beginPath();g.moveTo(0,-57);g.lineTo(0,-67);g.stroke();g.restore()}
+      g.restore();if(V.m==='VOR'||V.m==='LS')ndRoseRadio(g,V,k)}}
   /* VOR / ADF bearing pointers (ROSE and ARC): VOR white, ADF green; 1 single line, 2 double line */
   if(V.m!=='PLAN')[1,2].forEach(n=>{const st=navStation(n);if(!st)return;const b=(brg(ac.pos,st.pos)-(ac.hdg+ac.vr)),col=st.adf?NC.g:NC.w,R1=V.R*0.92,R2=V.R*0.55;
     g.save();g.translate(V.cx,V.cy);g.rotate(b*D2R);g.strokeStyle=col;g.lineWidth=3;g.beginPath();
@@ -196,6 +201,48 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
   /* message box (GPS PRIMARY until cleared on the MCDU) */
   if(hasMsg('GPS PRIMARY')){const bw=438,bx=384-bw/2,by=Hg-70;g.strokeStyle=NC.w;g.lineWidth=2.5;g.strokeRect(bx,by,bw,33);label('GPS PRIMARY',384,by+18,'w',27,'center')}
   g.restore()}
+
+/* ---------- ROSE VOR / ROSE LS (FlyByWire RoseVorPage, RoseLSPage, VorInfoIndicator, IlsInfoIndicator, Glideslope) ----------
+   Drawn in FlyByWire's 768 grid (rose centre 384,384, R 250), scaled onto this ND's rose. Course pointer and deviation bar turn with
+   (course - heading); deviation dots at 74 px (VOR 5 deg a dot, LOC 0.8 deg a dot); glideslope scale at x 750, 64 px a dot (0.4 deg). */
+function ndRoseRadio(g,V,k){const ac=V.ac,hdg=ac.hdg,vor=V.m==='VOR',r=S.rad||{},wrap=a=>((a%360)+540)%360-180;
+  let st=null,crs=null,cdi=null,toward=true,gs=null,freq=null,ident='',man=false,ilsOk=false;
+  if(vor){st=(()=>{const sw=EFIS.nav1;EFIS.nav1='VOR';try{return navStation(1)}finally{EFIS.nav1=sw}})();   /* ROSE VOR shows VOR 1 whatever the VOR/ADF selector */
+    const tuned=r.vor1;man=!!(tuned&&tuned.id);if(st&&!st.adf){freq=st.freq||(tuned&&tuned.freq)||null;ident=st.id;crs=r.crs1}
+    if(st&&!st.adf&&crs!=null&&gc(ac.pos,st.pos)<130){const dev=wrap(brg(ac.pos,st.pos)-(st.var??ac.vr)-crs);
+      if(Math.abs(dev)<=90)cdi=dev;else{toward=false;cdi=-wrap(dev+180)}}}
+  else{const p=S.active,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],auto=ap&&/^(ILS|LOC)/.test(p.appr);
+    const ls=r.ls||(auto?{id:ap.nav,freq:ap.freq??null}:null);man=!!r.ls;
+    if(ls){freq=ls.freq;ident=ls.id||'';crs=r.lsCrs!=null?r.lsCrs:(auto?ap.crs:null);
+      if(auto){const d=destRwy(),thr=d.r.pos,crsT=d.r.crs+(d.a.var||0),pos0=flying()?FL.pos:ac.pos,dist=gc(pos0,thr),ang=wrap(brg(pos0,thr)-crsT);
+        if(dist<25&&Math.abs(ang)<35){ilsOk=true;cdi=ang/0.8*5;   /* in VOR degrees for the common scale: 0.8 deg of LOC = 1 dot */
+          if(/^ILS/.test(p.appr)){const alt0=flying()?FL.alt:(d.tdze),gsAng=Math.atan2(alt0-(d.tdze+50),Math.max(0.1,dist)*6076)/D2R;gs=(gsAng-3)/0.4}}}}}
+  const col=vor?NC.b:NC.m,sh='#000';
+  g.save();g.translate(V.cx,V.cy);g.scale(k,k);g.translate(-384,-384);g.lineCap='round';g.lineJoin='round';
+  const P=(d,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(d))};
+  if(crs!=null){g.save();g.translate(384,384);g.rotate(wrap(crs-hdg)*D2R);g.translate(-384,-384);
+    g.strokeStyle=NC.w;g.lineWidth=3;[236,310,458,532].forEach(x=>{g.beginPath();g.arc(x,384,5,0,7);g.stroke()});
+    if(freq){P('M352,256 L416,256 M384,134 L384,294 M384,474 L384,634',sh,4.5+3);P('M352,256 L416,256 M384,134 L384,294 M384,474 L384,634',col,4)}
+    if(cdi!=null){const px=Math.max(-12,Math.min(12,cdi))*74/5;
+      if(vor){g.save();g.translate(px,toward?0:160);if(!toward){g.translate(384,304);g.rotate(Math.PI);g.translate(-384,-304)}P('M372,322 L384,304 L396,322',sh,7.5);P('M372,322 L384,304 L396,322',col,4);g.restore()}
+      g.save();g.translate(px,0);P('M384,304 L384,464',sh,7.5);P('M384,304 L384,464',col,4);g.restore()}
+    g.restore()}
+  g.restore();
+  /* glideslope scale (LS only): at x 750 of the screen, beside the rose (not scaled with it) */
+  if(!vor){g.save();g.translate(750,V.cy);g.scale(1,k);g.translate(-750,-384);g.lineCap='round';g.lineJoin='round';
+    g.strokeStyle=NC.w;g.lineWidth=2.5;[-128,-64,64,128].forEach(y=>{g.beginPath();g.ellipse(750,384+y,4,4/k,0,0,7);g.stroke()});
+    g.strokeStyle=NC.y;g.lineWidth=5/k;g.beginPath();g.moveTo(738,384);g.lineTo(762,384);g.stroke();
+    if(gs!=null){const px=gs*64;g.save();g.translate(750,384);g.lineWidth=3;
+      if(px<128){g.save();g.translate(0,Math.max(-128,px));P('M10,0 L0,-16 L-10,0',NC.m,3);g.restore()}
+      if(px>-128){g.save();g.translate(0,Math.min(128,px));P('M-10,0 L0,16 L10,0',NC.m,3);g.restore()}g.restore()}g.restore()}
+  /* info top right (Layer 748,28) */
+  const T=(t,x,y,c,px,al)=>{g.font=NF(px);g.fillStyle=c;g.textAlign=al||'right';g.textBaseline='alphabetic';g.fillText(t,x,y)};
+  const X=748,Y=28;T((vor?'VOR':'ILS')+'1',X-102,Y,NC.w,25);
+  if(freq){const[a,b]=freq.toFixed(2).split('.');g.font=NF(20);const wb=g.measureText('.'+b).width;T('.'+b,X,Y,vor?NC.w:NC.m,20);T(a,X-wb,Y,vor?NC.w:NC.m,25)}
+  T('CRS',X-56,Y+30,NC.w,25);
+  {const ct=freq&&crs!=null?String(Math.round(crs)%360||360).padStart(3,'0'):'---';g.font=NF(25);const wd=g.measureText('°').width;T('°',X+20,Y+30,NC.b,25);T(ct,X+20-wd,Y+30,vor?NC.b:NC.m,25)}
+  if(freq&&man){T('M',X-80,Y+58,NC.w,20);g.font=NF(20);const w=g.measureText('M').width;g.strokeStyle=NC.w;g.lineWidth=1.5;g.beginPath();g.moveTo(X-80-w,Y+61);g.lineTo(X-80,Y+61);g.stroke()}
+  T(ident,X,Y+60,vor?NC.w:NC.m,25)}
 
 /* ---------- pseudo waypoints from the vertical profile ---------- */
 let _pwCache={sig:null,P:null};

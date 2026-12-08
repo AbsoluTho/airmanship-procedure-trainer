@@ -1,0 +1,103 @@
+'use strict';
+/* ================= PFD: FlyByWire A32NX port =================
+   Geometry, colours, stroke widths and logic from the FlyByWire A32NX PFD (fbw-a32nx/src/systems/instruments/src/PFD, GPL-3.0):
+   the SVG paths are used as they are (Path2D) in the FlyByWire drawing space, a 158.75 x 158.75 square (mm, 1 unit = 1 mm).
+   pfd.js maps that square onto its canvas and draws the parts not yet ported in its own space (FlyByWire units x 3.729 + (41, 39)). */
+const FBW={
+  /* colours: MsfsAvionicsCommon/definitions.scss (the background is the app's PFD background) */
+  c:{w:'#ffffff',a:'#e68000',c:'#00ffff',g:'#00ff00',m:'#ff94ff',r:'#ff0000',y:'#ffff00',grey:'#787878',sky:'#0698ff',earth:'#9c480c',out:'#040404'},
+  /* stroke widths: PFD/style.scss, in mm (1 mm = 1 unit) */
+  sw:{Small:0.10,Normal:0.16,Thick:0.22,Huge:0.32},ow:{Small:0.09,Normal:0.21,Thick:0.29,Huge:0.39},text:0.05,
+  /* font sizes (px = units): FontLargest 7, Large 6.5, Medium 6, MediumSmaller 5.4, Small 5, Smallest 4.5, Tiny 4 */
+  fs:{Largest:7,Large:6.5,Medium:6,MediumSmaller:5.4,Small:5,Smallest:4.5,Tiny:4},
+  K:592/158.75,cache:new Map()};
+/* the CSS mm of FlyByWire's stroke widths: 1 mm = 96/25.4 px in an SVG whose user unit is a px, so in user units */
+const FBW_MM=96/25.4;
+function fbwP(d){let p=FBW.cache.get(d);if(!p){p=new Path2D(d);FBW.cache.set(d,p)}return p}
+/* stroke a path: 'Normal' etc. width, colour key; outline first (black, the wider ...Outline class) when ol is set */
+function fbwS(g,d,col,w,ol,round){const p=fbwP(d);g.lineCap='round';g.lineJoin=round?'round':'miter';
+  if(ol){g.strokeStyle=FBW.c.out;g.lineWidth=FBW.ow[w||'Normal']*FBW_MM;g.stroke(p)}
+  g.strokeStyle=FBW.c[col]||col;g.lineWidth=FBW.sw[w||'Normal']*FBW_MM;g.stroke(p)}
+function fbwF(g,d,col,rule){g.fillStyle=FBW.c[col]||col;g.fill(fbwP(d),rule||'nonzero')}
+/* text at an SVG position (baseline), anchor 'start' | 'middle' | 'end', optional black outline (TextOutline) */
+function fbwT(g,t,x,y,size,col,anchor,ol){g.font=(FBW.fs[size]||size)+'px Ecam,"Helvetica Neue",Arial,sans-serif';g.textBaseline='alphabetic';
+  g.textAlign=anchor==='end'?'right':anchor==='middle'?'center':'left';
+  if(ol){g.lineJoin='round';g.strokeStyle=FBW.c.out;g.lineWidth=FBW.text*FBW_MM*4;g.strokeText(t,x,y)}
+  g.fillStyle=FBW.c[col]||col;g.fillText(t,x,y)}
+/* PFDUtils.tsx */
+function fbwHorizonOffset(p){if(p>-5&&p<=20)return p*1.8;if(p>20&&p<=30)return -0.04*p*p+3.4*p-16;if(p>30)return 20+p;if(p<-5&&p>=-15)return 0.04*p*p+2.2*p+1;return p-8}
+function fbwRollOffset(r){return Math.abs(r)>60?Math.max(0,41-35.87/Math.sin(Math.abs(r)/180*Math.PI)):0}
+
+/* ---------- attitude: AttitudeIndicatorHorizon.tsx, AttitudeIndicatorFixed.tsx, FlightPathVector.tsx, PFD.tsx Mask1 ----------
+   d: {pitch, roll, on, ground, hdg (deg), trk (deg), ra (ft, null when not shown), dh (ft or null), ias, fd:{show, roll, pitch} (bar offsets in
+   FlyByWire units), fpv:{fpa, da} or null, hdgBug (deg or null), tailstrike, groundCursor, bg (background colour) } */
+function fbwAttitude(g,d){
+  const pitch=d.pitch,roll=d.roll,cx=68.814,cy=80.730;
+  const yOff=Math.max(Math.min(fbwHorizonOffset(pitch),31.563),-31.563);
+  /* --- RollGroup: rotate(-roll 68.814 80.730) --- */
+  g.save();g.translate(cx,cy);g.rotate(-roll*Math.PI/180);g.translate(-cx,-cy);
+  /* PitchGroup: translate(0, offset) */
+  g.save();g.translate(0,fbwHorizonOffset(pitch));
+  fbwF(g,'m23.906 80.823v-160h90v160z','sky');fbwF(g,'m113.91 223.82h-90v-143h90z','earth');
+  ['m66.406 85.323h5h0','m64.406 89.823h9h0','m66.406 94.073h5h0','m59.406 97.823h19h0','m64.406 103.82h9h0','m59.406 108.82h19h0','m55.906 118.82h26h0',
+   'm52.906 138.82h32h0','m47.906 168.82h42h0','m66.406 76.323h5h0','m64.406 71.823h9h0','m66.406 67.323h5h0','m59.406 62.823h19h0','m66.406 58.323h5h0',
+   'm64.406 53.823h9h0','m66.406 49.323h5h0','m59.406 44.823h19h0','m66.406 40.573h5h0','m64.406 36.823h9h0','m66.406 33.573h5h0','m55.906 30.823h26h0',
+   'm52.906 10.823h32h0','m47.906-19.177h42h0'].forEach(p=>fbwS(g,p,'w'));
+  /* pitch protection (normal law): green = at +30 and -15 */
+  ['m51.506 31.523h4m-4-1.4h4','m86.306 31.523h-4m4-1.4h-4','m59.946 104.52h4m-4-1.4h4','m77.867 104.52h-4m4-1.4h-4'].forEach(p=>fbwS(g,p,'g'));
+  /* excessive pitch chevrons */
+  ['m68.906 121.82-8.0829 14h2.8868l5.1962-9 5.1962 9h2.8868z','m57.359 163.82 11.547-20 11.547 20h-4.0414l-7.5056-13-7.5056 13z',
+   'm71.906 185.32v3.5h15l-18-18-18 18h15v-3.5h-6.5l9.5-9.5 9.5 9.5z','m60.824 13.823h2.8868l5.1962 9 5.1962-9h2.8868l-8.0829 14z',
+   'm61.401-13.177h-4.0414l11.547 20 11.547-20h-4.0414l-7.5056 13z','m68.906-26.177-9.5-9.5h6.5v-3.5h-15l18 18 18-18h-15v3.5h6.5z'].forEach(p=>fbwS(g,p,'r'));
+  /* tailstrike pitch limit (below 400 ft RA, 50 kt or more, thrust levers below FLX/MCT) */
+  if(d.tailstrike)fbwS(g,'m72.682 50.223h2.9368l-6.7128 8-6.7128-8h2.9368l3.7759 4.5z','a');
+  fbwS(g,'m23.906 80.823h90h0','w','Normal',true);
+  [['10',55.729935,64.812828],['10',88.618317,64.812714],['20',54.710766,46.931034],['20',89.564583,46.930969],['30',50.867237,32.910896],['30',93.408119,32.910839],
+   ['50',48.308414,12.690886],['50',96.054962,12.690853],['80',43.050652,-17.138285],['80',101.48304,-17.138248],['10',55.781109,99.81395],['10',88.669487,99.813919],
+   ['20',54.645519,110.8641],['20',89.892426,110.86408],['30',51.001217,120.96314],['30',93.280037,120.96311],['50',48.220913,140.69778],['50',96.090324,140.69786],
+   ['80',43.125065,170.80962],['80',101.38947,170.80959]].forEach(([t,x,y])=>fbwT(g,t,x,y,'Small','w','end'));
+  g.restore();
+  /* the sky box under the roll index */
+  {const b='m40.952 49.249v-20.562h55.908v20.562z';g.strokeStyle=FBW.c.out;g.lineWidth=FBW.ow.Normal*FBW_MM;g.stroke(fbwP(b));fbwF(g,b,'sky');fbwS(g,b,'w')}
+  /* sideslip: roll index (sky pointer) and slip / beta target; lowered at big bank angles */
+  {const vo=fbwRollOffset(roll),ss=Math.max(-15,Math.min(15,d.slip||0));g.save();g.translate(0,vo);
+    fbwS(g,'m66.074 43.983 2.8604-4.2333 2.8604 4.2333z',d.betaTarget?'c':'y','Normal',false,true);
+    g.translate(ss,0);fbwS(g,'m73.974 47.208-1.4983-2.2175h-7.0828l-1.4983 2.2175z',d.betaTarget?'c':'y','Normal',false,true);g.restore()}
+  /* rising ground: the earth rectangle rises from the bottom from 0.1 deg of pitch per ft of RA */
+  {const tp=d.ra==null?200:0.1*d.ra,to=Math.max(Math.min(fbwHorizonOffset(pitch+tp)-31.563,0),-63.093);if(to>-63.093&&to<0||d.ra!=null&&d.ra<600){g.save();g.translate(0,to);
+    const r='m113.95 157.74h-90.08v-45.357h90.08z';g.strokeStyle=FBW.c.out;g.lineWidth=FBW.ow.Normal*FBW_MM;g.stroke(fbwP(r));fbwF(g,r,'earth');fbwS(g,r,'w');g.restore()}}
+  /* heading ticks on the horizon (every 10 deg, 1.5 units per deg), clamped with the horizon to +/-31.563 */
+  {g.save();g.translate(0,yOff);const h=d.hdg,first=Math.ceil((h-35)/10)*10;
+    for(let k=first;k<=h+35;k+=10){const x=(k-h)*1.5;g.save();g.translate(x,0);fbwS(g,'m68.906 80.823v1.8','w');g.restore()}
+    /* selected heading (track) bug on the horizon: only with the FD off */
+    if(d.hdgBug!=null){const dl=((d.hdgBug-h+540)%360)-180,x=dl*1.5;if(Math.abs(x)<=45){g.translate(x,0);fbwS(g,'m68.906 80.823v-9.0213','c','Thick',true)}}
+    g.restore()}
+  /* radio altitude and DH: amber below 400 ft (green above, or more than DH + 100), FontLargest below 400 ft */
+  if(d.ra!=null&&d.ra<2500){const ra=d.ra,dhv=d.dh!=null&&d.dh>=0,col=ra>400||(dhv&&ra>d.dh+100)?'g':'a',sz=ra<400?'Largest':'Large';
+    const t=ra<5?String(Math.round(ra)):ra<=50?String(Math.round(ra/5)*5):String(Math.round(ra/10)*10);g.save();g.translate(0,-fbwRollOffset(roll));
+    fbwT(g,t,69.202454,119.76205,sz,col,'middle',true);if(dhv&&ra<=d.dh)fbwT(g,'DH',73.511879,113.19068,'Largest','a','end',true);g.restore()}
+  g.restore();
+  /* --- AttitudeIndicatorFixedCenter --- */
+  if(d.groundCursor){fbwS(g,'m92.327 103.75h6.0441v-6.0476m-58.93 0v6.0476h6.0441m46.842-45.861h6.0441v6.0476m-58.93 0v-6.0476h6.0441','w');
+    fbwS(g,'m73.994 81.579h-4.3316v4.3341m-5.8426-4.3341h4.3316v4.3341m5.8426-5.846h-4.3316v-4.3341m-5.8426 4.3341h4.3316v-4.3341','w')}
+  /* FD bars (green, black outline): roll offset 0.44 unit per deg of command (+/-45), pitch 0.89 (+/-22.5) */
+  if(d.fd&&d.fd.show){g.save();g.translate(d.fd.roll,0);fbwS(g,'m68.903 61.672v38.302','g','Thick',true);g.restore();
+    g.save();g.translate(0,d.fd.pitch);fbwS(g,'m49.263 80.823h39.287','g','Thick',true);g.restore()}
+  /* flight path vector (TRK/FPA): drift x 1.5 (+/-21 deg), pitch - FPA on the pitch scale, both turned with the roll */
+  if(d.fpv){const da=Math.max(-21,Math.min(21,d.fpv.da))*1.5,pf=fbwHorizonOffset(pitch)-fbwHorizonOffset(d.fpv.fpa),rc=Math.cos(roll*Math.PI/180),rs=Math.sin(-roll*Math.PI/180);
+    g.save();g.translate(53.4+da*rc-pf*rs,65.3+pf*rc+da*rs);
+    const c='m17.766 15.501c8.59e-4 -1.2531-1.0142-2.2694-2.2665-2.2694-1.2524 0-2.2674 1.0163-2.2665 2.2694-8.57e-4 1.2531 1.0142 2.2694 2.2665 2.2694 1.2524 0 2.2674-1.0163 2.2665-2.2694z',w='m17.766 15.501h5.0367m-9.5698 0h-5.0367m7.3033-2.2678v-2.5199';
+    fbwS(g,c,'g','Thick',true);fbwS(g,w,'g','Thick',true);g.restore()}
+  /* aircraft reference (black fill, yellow outline) */
+  const sq='m67.647 82.083v-2.5198h2.5184v2.5198z',wr='m88.55 86.114h2.5184v-4.0317h12.592v-2.5198h-15.11z',wl='m34.153 79.563h15.11v6.5516h-2.5184v-4.0317h-12.592z';
+  fbwF(g,sq,'out');[sq,wr,wl].forEach(p=>{g.strokeStyle=FBW.c.out;g.lineWidth=FBW.ow.Normal*FBW_MM;g.stroke(fbwP(p))});
+  [wr,wl].forEach(p=>fbwF(g,p,'out'));[sq,wr,wl].forEach(p=>fbwS(g,p,'y'));
+  /* --- Mask1: everything outside the attitude window --- */
+  fbwF(g,'m32.138 101.25c7.4164 13.363 21.492 21.652 36.768 21.652 15.277 0 29.352-8.2886 36.768-21.652v-40.859c-7.4164-13.363-21.492-21.652-36.768-21.652-15.277 0-29.352 8.2886-36.768 21.652zm-32.046 57.498h158.66v-158.75h-158.66z',d.bg||FBW.c.out,'evenodd');
+  /* --- AttitudeIndicatorFixedUpper: roll scale and the fixed roll index --- */
+  ['m98.645 51.067 2.8492-2.8509','m39.168 51.067-2.8492-2.8509','m90.858 44.839a42.133 42.158 0 0 0-43.904 0','m89.095 43.819 1.8313-3.1738 1.7448 1.0079-1.8313 3.1738',
+   'm84.259 41.563 0.90817-2.4967-1.8932-0.68946-0.90818 2.4966','m75.229 39.142 0.46109-2.6165 1.9841 0.35005-0.46109 2.6165','m60.6 39.492-0.46109-2.6165 1.9841-0.35005 0.46109 2.6165',
+   'm53.553 41.563-0.90818-2.4967 0.9466-0.34474 0.9466-0.34472 0.90818 2.4966','m46.973 44.827-1.8313-3.1738 1.7448-1.0079 1.8313 3.1738'].forEach(p=>fbwS(g,p,'w','Small'));
+  /* roll protection (normal law): green = at 67 deg */
+  ['m105.64 62.887 1.5716-0.8008m-1.5716-0.78293 1.5716-0.8008','m32.064 61.303-1.5716-0.8008m1.5716 2.3845-1.5716-0.8008'].forEach(p=>fbwS(g,p,'g','Small'));
+  fbwS(g,'m68.906 38.650-2.5184-3.7000h5.0367l-2.5184 3.7000','y','Normal',false,true)}
