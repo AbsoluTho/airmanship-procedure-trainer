@@ -58,47 +58,20 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     if(rx){dia(CX+locDots*36,512,true);dia(450,SY+gsDots*36,false)}
     const ap2=S.active&&S.active.appr&&(APPRS[destId()]||{})[S.active.appr];T(ap2?ap2.nav:'',62,560,'m',18);T(dist.toFixed(1)+'NM',62,582,'m',18)}
 
-  /* ---- speed tape (x 55-119, y 182-497, 3.69 px/kt) ---- */
-  const sv=Math.max(30,ias),kpx=3.69,sy=v=>SY-(v-sv)*kpx;
-  g.save();g.beginPath();g.rect(55,182,90,315);g.clip();g.fillStyle=PC.tape;g.fillRect(55,182,64,315);
-  for(let v=Math.floor((sv-50)/10)*10;v<=sv+50;v+=10){if(v<30)continue;const y=sy(v);L(108,y,119,y,'w',2.5);if(v%20===0)T(String(v),97,y,'w',21,'right')}
-  if(on&&!FL.ground){const sp=cfgSpeeds(),vmax=Math.min(vmaxFor(FL.conf,FL.alt),FL.gear?280:999);   /* VFE of the configuration, VLE 280 with the gear down */
-    /* FlyByWire SpeedIndicator geometry (1 unit = 1 kt = 3.69 px here): overspeed barber pole 3.0 wide, red blocks 2.4 high, gaps 2.6 with the outer edge line */
-    {const y0=sy(vmax);g.fillStyle=PC.r;for(let y=y0;y>170;y-=18.6)g.fillRect(119,y-8.9,11.2,8.9);if(y0>170)L(130.2,Math.max(170,y0-1e3),130.2,y0,'r',1.5);
-      L(119,y0,130.2,y0,'r',1.5)}
-    const vfe=VFE_NEXT[FL.conf];if(vfe){const y=sy(vfe);L(108,y-2,118,y-2,'a',2);L(108,y+2,118,y+2,'a',2)}
-    /* normal law (FlyByWire SpeedIndicator): VLS amber strip down to alpha prot, alpha prot amber/black down to alpha max, alpha max red */
-    /* FlyByWire geometry: VLS a line 2.0 units right of the tape edge with a cap at the top; alpha prot barber pole 2.9 wide, amber blocks
-       1.4 high, gaps 1.5 with the outer edge line; alpha max a solid red bar 3.4 wide */
-    const vl=sp.VLS,ap_=sp.AP,am=sp.AMAX,yv=sy(vl),yp=sy(ap_),ym=sy(am);
-    L(119,yv,126.3,yv,'a',2.5);L(126.3,yv,126.3,yp,'a',2.5);
-    g.fillStyle=PC.a;for(let y=yp;y<ym;y+=10.8)g.fillRect(119,y,10.8,Math.min(5.2,ym-y));L(129.8,yp,129.8,ym,'a',1.5);
-    g.fillStyle=PC.r;g.fillRect(119,ym,12.7,520-ym);
-    FL._cs={conf:FL.conf,GD:sp.GD,S:sp.S,F:sp.F}}
-  if(on&&FL.ground&&['LINEUP','ROLL'].includes(FL.stage)){if(S.perf.v1)T('1',124,sy(S.perf.v1),'b',22);   /* the pilot's V speeds: V1 '1', VR circle, V2 target */
-    /* VR: cyan hollow circle, a little smaller than the green dot */
-    if(S.perf.vr){g.strokeStyle=PC.b;g.lineWidth=2.5;g.beginPath();g.arc(129,sy(S.perf.vr),4,0,7);g.stroke()}}
-  g.restore();
-  L(55,182,135,182,'w',2);L(55,497,135,497,'w',2);L(119,182,119,497,'w',2);
-  /* characteristic speeds, drawn in front of the attitude so they are not cut */
-  if(on&&!FL.ground&&FL._cs){const c=FL._cs,inT=y=>y>186&&y<493;
-    if(c.conf==='0'){const y=sy(c.GD);if(inT(y)){g.strokeStyle=PC.g;g.lineWidth=2.5;g.beginPath();g.arc(129,y,5,0,7);g.stroke()}}
-    else if(c.conf==='1'||c.conf==='1+F'){const y=sy(c.S);if(inT(y)){L(120,y,131,y,'g',2.5);g.fillStyle=PC.bg;g.fillRect(134,y-11,16,22);T('S',142,y,'g',22,'center')}}
-    else if(c.conf==='2'||c.conf==='3'){const y=sy(c.F);if(inT(y)){L(120,y,131,y,'g',2.5);g.fillStyle=PC.bg;g.fillRect(134,y-11,16,22);T('F',142,y,'g',22,'center')}}}
-  /* target speed: magenta triangle, or the value above or below the tape */
-  const sel=!FCU.spdMgd&&FCU.spd!=null&&!(on&&FL.stage==='ROLL'),tc=sel?'b':'m';   /* selected (cyan) also in SRS, below the acceleration altitude */
-  const tgt=sel?Math.round(FCU.mach?iasOf(FCU.spd*sos(alt),alt):FCU.spd):on?Math.round((FL.ver==='FLARE'||['ROLLOUT','STOP'].includes(FL.stage))&&FL.tdSpd!=null?FL.tdSpd:['LINEUP','ROLL'].includes(FL.stage)?S.perf.v2:(FL.ver==='SRS'&&S.phase!=='GA'?S.perf.v2:FL.ver==='SRS'?FL.gaSpd||S.perf.v2+10:(FL.spdT??FL.ias))):(S.perf.v2||null);
-  /* above the tape: SPEED or MACH and the target in that unit (magenta managed, cyan selected) */
-  const isM=on&&!FL.ground&&FL.ver!=='SRS'&&!!FL.spdIsMach,mTgt=isM?(sel?FCU.spd:FL.ver==='EXP DES'?0.80:S.phase==='DES'?mgd.desM():mgd.crzM()):null;
-  if(on&&!FL.ground&&tgt){T(isM?'MACH':'SPEED',87,140,'w',19,'center');T(isM?'.'+String(Math.round(mTgt*100)).padStart(2,'0'):String(tgt),87,166,tc,23,'center')}
-  if(tgt){const y=sy(tgt);if(y<182){if(!(on&&!FL.ground))T(String(tgt),120,170,tc,20,'center')}else if(y>497)T(String(tgt),120,510,tc,20,'center');
-    else{g.strokeStyle=PC[tc];g.lineWidth=3;g.lineJoin='miter';g.beginPath();g.moveTo(115,y);g.lineTo(141,y-11.5);g.lineTo(141,y+11.5);g.closePath();g.stroke();g.lineJoin='round'}}   /* hollow, the yellow speed triangle fits inside it on speed */
-  /* speed reference and trend */
-  L(47,SY,57,SY,'y',4);L(102,SY,122,SY,'y',3);g.fillStyle=PC.y;g.beginPath();g.moveTo(121,SY);g.lineTo(137,SY-7);g.lineTo(137,SY+7);g.closePath();g.fill();
-  /* speed trend: speed in 10 s, shown when it differs by more than 2 kt (takeoff roll and landing roll included) */
-  if(on&&FL.ias>=30&&FL.stage!=='STOP'){const dy=Math.max(-150,Math.min(150,(FL.acc||0)*10*kpx));
-    if(Math.abs(dy)>2*kpx){L(104,SY,104,SY-dy,'y',2.5);const s=Math.sign(dy);g.strokeStyle=PC.y;g.lineWidth=2.5;g.beginPath();g.moveTo(98,SY-dy+s*8);g.lineTo(104,SY-dy);g.lineTo(110,SY-dy+s*8);g.stroke()}}
-  if(on&&FL.mach>0.5)T('.'+Math.round(FL.mach*100),88,522,'g',22,'center');
+  /* ---- speed tape: FlyByWire port (pfdfbw.js fbwSpeed) ---- */
+  {const air=on&&!FL.ground,sp=air?cfgSpeeds():null,vmax=air?Math.min(vmaxFor(FL.conf,FL.alt),FL.gear?280:999):null;   /* VFE of the configuration, VLE 280 with the gear down */
+    const sel=!FCU.spdMgd&&FCU.spd!=null&&!(on&&FL.stage==='ROLL');   /* selected (cyan) also in SRS, below the acceleration altitude */
+    const tgt=sel?Math.round(FCU.mach?iasOf(FCU.spd*sos(alt),alt):FCU.spd):on?Math.round((FL.ver==='FLARE'||['ROLLOUT','STOP'].includes(FL.stage))&&FL.tdSpd!=null?FL.tdSpd:['LINEUP','ROLL'].includes(FL.stage)?S.perf.v2:(FL.ver==='SRS'&&S.phase!=='GA'?S.perf.v2:FL.ver==='SRS'?FL.gaSpd||S.perf.v2+10:(FL.spdT??FL.ias))):(S.perf.v2||null);
+    /* above the tape: SPEED or MACH and the target in that unit (magenta managed, cyan selected) */
+    const isM=air&&FL.ver!=='SRS'&&!!FL.spdIsMach,mTgt=isM?(sel?FCU.spd:FL.ver==='EXP DES'?0.80:S.phase==='DES'?mgd.desM():mgd.crzM()):null;
+    const tko=!on||['PREFLIGHT','TAKEOFF'].includes(S.phase)&&!(air&&agl>1500);
+    g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
+    fbwSpeed(g,{ias,on,bars:air,vmax,vls:sp&&sp.VLS,ap:sp&&sp.AP,amax:sp&&sp.AMAX,vfeNext:air?VFE_NEXT[FL.conf]:null,
+      gd:air&&FL.conf==='0'?sp.GD:null,sBug:air&&(FL.conf==='1'||FL.conf==='1+F')?sp.S:null,fBug:air&&(FL.conf==='2'||FL.conf==='3')?sp.F:null,
+      v1:tko&&S.perf.v1?S.perf.v1:null,vr:tko&&S.perf.vr?S.perf.vr:null,tgt:tgt||null,tgtCol:sel?'c':'m',noUpper:air,
+      label:air&&tgt?[isM?'MACH':'SPEED',isM?'.'+String(Math.round(mTgt*100)).padStart(2,'0'):String(tgt)]:null,
+      trend:on&&FL.ias>=30&&FL.stage!=='STOP'?(FL.acc||0)*10:null,mach:on?FL.mach:0,decel:on&&FL.stage==='ROLLOUT'&&!!LV.decel});
+    g.restore()}
 
   /* ---- altitude tape (x 477-526, y 182-497, 0.278 px/ft) ---- */
   const apx=0.278,ay=v=>SY-(v-alt)*apx;

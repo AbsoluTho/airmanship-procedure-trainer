@@ -101,3 +101,56 @@ function fbwAttitude(g,d){
   /* roll protection (normal law): green = at 67 deg */
   ['m105.64 62.887 1.5716-0.8008m-1.5716-0.78293 1.5716-0.8008','m32.064 61.303-1.5716-0.8008m1.5716 2.3845-1.5716-0.8008'].forEach(p=>fbwS(g,p,'g','Small'));
   fbwS(g,'m68.906 38.650-2.5184-3.7000h5.0367l-2.5184 3.7000','y','Normal',false,true)}
+const FBW_VAlphaProtBarberpole='m19.031 169.9v-1.4111h2.9213v1.4111zm2.9213-2.923v1.5119m0-4.4349v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-10.18h2.9213v1.4111h-2.9213zm2.9213 4.3341v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.846v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-5.846v-1.4111h2.9213v1.4111zm2.9213 0v1.5119m0-4.4349v1.5119m0-4.4349v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-10.18h2.9213v1.4111h-2.9213zm2.9213 4.3341v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.846v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-5.846v-1.4111h2.9213v1.4111zm2.9213 0v1.5119m0-4.4349v1.5119m0-4.4349v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-10.18h2.9213v1.4111h-2.9213zm2.9213 4.3341v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.846v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-5.846v-1.4111h2.9213v1.4111zm2.9213 0v1.5119m0-4.4349v1.5119m0-4.4349v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.8461v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-10.18h2.9213v1.4111h-2.9213zm2.9213 4.3341v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm2.9213-5.846v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm0-5.846v-1.4111h2.9213v1.4111zm2.9213 0v1.5119m0-4.4349v1.5119m0-4.4349v1.5119m-2.9213 1.4111v-1.4111h2.9213v1.4111zm1.9748-4.3341h0.94654v1.4111h-2.9213v-1.4111z';
+const FBW_OverspeedBarberpole='m22.053-2.2648v-2.6206m-3.022-2.419v2.419h3.022v-2.419zm3.022 10.079v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m0-12.498h-3.022v2.4191h3.022zm0 12.498v-2.4191h-3.022v2.4191zm0-7.4588v2.4191h-3.022v-2.4191zm-3.022-10.079v2.419h3.022v-2.419zm3.022 25.198v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m0-12.498h-3.022v2.4191h3.022zm0 12.498v-2.4191h-3.022v2.4191zm0-7.4588v2.4191h-3.022v-2.4191zm-3.022-10.079v2.419h3.022v-2.419zm3.022 25.198v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m0-12.498h-3.022v2.4191h3.022zm0 12.498v-2.4191h-3.022v2.4191zm0-7.4588v2.4191h-3.022v-2.4191zm-3.022-10.079v2.419h3.022v-2.419zm3.022 25.198v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m0 7.6603v-2.6206m-3.022 5.0397h3.022v-2.4191h-3.022zm3.022-17.538h-3.022v2.4191h3.022zm0 12.498v-2.4191h-3.022v2.4191zm0-7.4588v2.4191h-3.022v-2.4191zm-3.022-10.079v2.419h3.022v-2.419z';
+
+/* ---------- speed tape: SpeedIndicator.tsx (AirspeedIndicator, AirspeedIndicatorOfftape, MachNumber), VerticalTape.tsx ----------
+   1 unit = 1 kt, display range +/-42 kt, tape x 1.9058-19.031, y 38.086-123.56, reference line y 80.82.
+   d: {ias, on, bars (bands shown: airborne), vmax, vls, ap, amax, vfeNext, gd, sBug, fBug, v1, vr, tgt, tgtCol ('m'|'c'), noUpper, label, trend, mach, decel} */
+const FBW_SPD={trend:0,show:false,t:null,mach:false};
+function fbwSpeed(g,d){
+  const v=Math.max(30,d.ias||0),R=42,off=x=>v-x;   /* y offset of a speed from the reference (positive: below) */
+  fbwF(g,'m1.9058 123.56v-85.473h17.125v85.473z','grey');
+  fbwS(g,'m19.031 38.086v'+(42.9+Math.max(Math.max(Math.min(d.ias||0,72.1),30)-30,0)),'w');
+  g.save();g.beginPath();g.rect(1.9,38.086,27.55,85.474);g.clip();
+  /* graduations every 10 kt, labels every 20 (VerticalTape, display range 42 + 6) */
+  g.save();g.translate(0,v);
+  {let lo=Math.max(Math.round((v-48)/10)*10,30);if(lo<v-48)lo+=10;
+    for(let i=0;i<10;i++){const e=lo+i*10;g.save();g.translate(0,-e);fbwS(g,'m19.031 80.818h-2.8206','w');if(e%20===0)fbwT(g,String(e).padStart(3,'0'),8.0348943,82.936722,'Medium','w','middle');g.restore()}}
+  const at=(val,fn)=>{if(val==null||Math.abs(val-v)>R+6)return;g.save();g.translate(0,-val);fn();g.restore()};
+  at(d.v1,()=>{fbwS(g,'m16.613 80.82h5.4899','c');fbwT(g,'1',26.205544,82.96,'Large','c','middle')});
+  at(d.vr,()=>fbwS(g,'m21.549 80.82a1.2592 1.2599 0 1 0-2.5184 0 1.2592 1.2599 0 1 0 2.5184 0z','c'));
+  at(d.gd,()=>fbwS(g,'m20.29 80.85a1.2592 1.2599 0 1 0-2.5184 0 1.2592 1.2599 0 1 0 2.5184 0z','g','Thick',true));
+  at(d.sBug,()=>{fbwS(g,'m19.031 80.82h3.8279','g');fbwT(g,'S',27.536509,83.327988,'Large','g','middle')});
+  at(d.fBug,()=>{fbwS(g,'m19.031 80.82h3.8279','g');fbwT(g,'F',27.536509,83.327988,'Large','g','middle')});
+  at(d.vfeNext,()=>fbwS(g,'m19.031 81.34h-2.8709m0-1.0079h2.8709','a'));
+  g.restore();
+  const bar=(dd,col,w)=>{const p=fbwP(dd);g.fillStyle=FBW.c[col];g.fill(p);g.strokeStyle=FBW.c[col];g.lineWidth=w;g.stroke(p)};
+  /* overspeed barber pole (VMAX), alpha prot barber pole, alpha max red bar, VLS amber line (bands: airborne only) */
+  if(d.bars){
+    if(d.vmax!=null&&!(v-d.vmax<-R)){g.save();g.translate(0,Math.min(v-d.vmax,R));bar(FBW_OverspeedBarberpole,'r',0.11);g.restore()}
+    if(d.ap!=null&&!(v-d.ap>R)){g.save();g.translate(0,Math.max(v-d.ap,-R));bar(FBW_VAlphaProtBarberpole,'a',0.13);g.restore()}
+    if(d.amax!=null&&!(d.amax-v<-R))fbwF(g,'m19.031 123.56h3.425v'+(v-R-d.amax)+'h-3.425z','r');
+    if(d.vls!=null&&d.ap!=null)fbwS(g,'m19.031 '+(v-d.vls+80.818)+'h 1.9748v'+(d.vls-d.ap),'a')}
+  /* speed trend arrow: speed in 10 s, rate limited 12 kt/s, shown beyond 2 kt and hidden below 1 kt */
+  {const now=performance.now(),dt=Math.min(0.5,Math.max(0,(now-(FBW_SPD.t||now))/1000));FBW_SPD.t=now;const tr=d.trend==null?0:d.trend;
+    FBW_SPD.trend+=Math.max(-12*dt,Math.min(12*dt,tr-FBW_SPD.trend));if(d.trend==null)FBW_SPD.trend=0;
+    if(Math.abs(tr)<1||d.trend==null)FBW_SPD.show=false;else if(Math.abs(tr)>2)FBW_SPD.show=true;
+    if(FBW_SPD.show){const o=-FBW_SPD.trend,n=80.823;fbwS(g,'m15.455 80.823v'+o.toFixed(3),'y');
+      fbwS(g,FBW_SPD.trend>0?`m15.455 ${n+o} l -1.2531 2.4607 M15.455 ${n+o} l 1.2531 2.4607`:`m15.455 ${n+o} l 1.2531 -2.4607 M15.455 ${n+o} l -1.2531 -2.4607`,'y')}}
+  /* V1 beyond the top of the tape: its value, small cyan */
+  if(d.v1&&d.v1-v>R)fbwT(g,String(Math.round(d.v1)),21.271021,43.23,'Tiny','c','start');
+  g.restore();
+  /* --- offtape --- */
+  fbwS(g,'m1.9058 38.086h21.859','w');fbwS(g,'m1.9058 123.56h21.859','w');
+  if(d.tgt!=null){const t=d.tgt,c=d.tgtCol||'m',txt=String(Math.round(t)).padStart(3,'0');
+    if(v-t<-R){if(!d.noUpper)fbwT(g,txt,24.113895,36.670692,'Smallest',c,'end')}
+    else if(v-t>R&&!d.decel)fbwT(g,txt,24.078989,128.27917,'Smallest',c,'end');
+    else if(Math.abs(v-t)<R){g.save();g.translate(0,v-t);fbwS(g,'m19.274 81.895 5.3577 1.9512v-6.0476l-5.3577 1.9512',c,'Normal',false,true);g.restore()}}
+  if(d.label){fbwT(g,d.label[0],12.3,27.8,'Small','w','middle');fbwT(g,d.label[1],12.3,34.6,'Medium',d.tgtCol||'m','middle')}
+  if(d.decel)fbwT(g,'DECEL',20.53927,129.06996,'Medium','g','end');
+  /* yellow speed reference: triangle and left mark (SmallOutline under the fill) */
+  ['m13.994 80.46v0.7257h6.5478l3.1228 1.1491v-3.0238l-3.1228 1.1491z','m0.092604 81.185v-0.7257h2.0147v0.7257z'].forEach(p=>{g.lineJoin='miter';g.strokeStyle=FBW.c.out;g.lineWidth=FBW.ow.Small*FBW_MM;g.stroke(fbwP(p));fbwF(g,p,'y')});
+  /* Mach: above M.50, until below M.45 */
+  if(d.mach>0.5)FBW_SPD.mach=true;else if(!(d.mach>=0.45))FBW_SPD.mach=false;
+  if(FBW_SPD.mach)fbwT(g,'.'+Math.round(d.mach*1000),5.566751,137.03004,'Largest','g','start')}
