@@ -26,8 +26,8 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   /* division lines; none behind a mode spanning two columns (LAND, FLARE, ROLL OUT, FINAL APP across the vertical and lateral columns; a message
      across the first three columns) */
   [170,290,423,537].forEach(x=>{const y0=F.land&&x===290?78:42,y1=F.msg&&x<423?98:120;L(x,y0,x,y1,'#c9ccd6',1.5)});
-  /* mode boxes kept inside their column, clear of the division lines */
-  const boxIn=(t,xm,fs,x1,x2)=>{g.font=PF(fs);const tw=g.measureText(t).width,a=Math.max(x1+4,xm-tw/2-6),b=Math.min(x2-4,xm+tw/2+6);box(a,45,b-a,30,'w',1.5)};
+  /* mode change boxes: one fixed size for each column whatever the mode (FlyByWire FMA ModeChangedPath), clear of the division lines */
+  const boxIn=(t,xm,fs,x1,x2)=>box(x1+4,45,x2-x1-8,30,'w',1.5);
   ['c1','c2','c3','c4','c5'].forEach((c,k)=>{const[x1,x2]=cols[k],xm=(x1+x2)/2;(F[c]||[]).forEach((ln,j)=>{if(!ln||!ln[0])return;
     const flash=ln[2]&&Math.floor(FL.t*2)%2===0,fs=k>=3?22:(ln[0].length>7&&k===1?21:25);if(!flash)T(ln[0],xm,60+27*j,ln[1],fs,'center');
     if(j===0&&k<3&&on&&FL.t-(FL.fmaT[c]??-99)<10)boxIn(ln[0],xm,fs,x1,x2)})});
