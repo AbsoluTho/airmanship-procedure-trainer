@@ -329,3 +329,8 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 .kp.kp-turn{padding:7px 6px}
 .kp svg{width:20px;height:20px}
 .kp-cap{font-size:9px}
+
+/* live weather card (wx.js) */
+#wxLive{margin:0 0 16px}#wxLive .wx-st{margin:0 0 6px;color:var(--ink3);font-size:13px}
+#wxLive .wx-m{margin:4px 0;font:500 13px/1.35 var(--f-mono,monospace);word-break:break-word}#wxLive .wx-n{margin:8px 0;color:var(--ink3);font-size:12px}
+#wxLive .wx-k{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wxLive .wx-k input{flex:1 1 200px;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg,#111);color:inherit}

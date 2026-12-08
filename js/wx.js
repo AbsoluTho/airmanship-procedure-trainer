@@ -15,10 +15,57 @@ function wxTable(T,alt){const L=T.slice().sort((a,b)=>a[0]-b[0]),fl=alt/100;if(!
   if(fl<=L[0][0])return wvec(L[0][1],L[0][2]);if(fl>=L[L.length-1][0])return wvec(L[L.length-1][1],L[L.length-1][2]);
   for(let i=1;i<L.length;i++)if(fl<=L[i][0]){const a=wvec(L[i-1][1],L[i-1][2]),b=wvec(L[i][1],L[i][2]),k=(fl-L[i-1][0])/(L[i][0]-L[i-1][0]);return[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]}
   return[0,0]}
-/* A stable random surface wind for each airport, chosen again when a new flight starts. */
+/* ---------- live weather: METAR from CheckWX (the same service and API key as the Airmanship Briefings app) ----------
+   Downloaded for the FROM, TO and ALTN airports when the app opens, when they change, and 5 minutes after every new UTC hour.
+   A METAR gives the surface wind (through 1500 ft AAL), the actual QNH (the altimeter, nd.js actualQnh) and the surface temperature
+   (ecam.js satC). Without a key, offline, or with no report for an airport: a stable random surface wind, QNH 1013, ISA +10. */
+const WX_KEY='line-brief.wxkey.v1';                                     /* the Airmanship Briefings key: same origin on GitHub Pages */
+Object.assign(WX,{metar:{},hour:null,set:'',busy:false,msg:'',at:null});
+function wxKey(){try{return localStorage.getItem(WX_KEY)||''}catch(e){return''}}
+function wxSetKey(k){try{if(k)localStorage.setItem(WX_KEY,k);else localStorage.removeItem(WX_KEY)}catch(e){}}
+/* METAR text to {raw, icao, time, wind:{dir, spd, gust, vrb}, qnh (hPa), temp, dew} */
+function metarParse(raw){const t=' '+raw.replace(/=\s*$/,'')+' ',o={raw:raw.trim(),icao:(raw.trim().split(/\s+/).find(x=>/^[A-Z]{4}$/.test(x)&&x!=='METAR'&&x!=='SPECI'))||null};
+  let m=t.match(/ (\d{2})(\d{2})(\d{2})Z /);if(m)o.time=m[1]+m[2]+m[3]+'Z';
+  m=t.match(/ (\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS) /);
+  if(m){const k=m[4]==='MPS'?1.944:1;o.wind={vrb:m[1]==='VRB',dir:m[1]==='VRB'?null:+m[1],spd:Math.round(+m[2]*k),gust:m[3]?Math.round(+m[3]*k):null}}
+  else if(/ 00000KT /.test(t))o.wind={vrb:false,dir:0,spd:0,gust:null};
+  m=t.match(/ Q(\d{4}) /);if(m)o.qnh=+m[1];else{m=t.match(/ A(\d{4}) /);if(m)o.qnh=Math.round(+m[1]/100*33.8639)}
+  m=t.match(/ (M?\d{2})\/(M?\d{2})? /);if(m){const c=x=>x?(x[0]==='M'?-1:1)*+x.replace('M',''):null;o.temp=c(m[1]);o.dew=c(m[2])}
+  return o}
+function wxIcaos(){const p=S.active,i=typeof I==='function'?I():{},L=[];
+  if(p){L.push(p.legs[0].id);const d=p.legs[idxK(p,'dest')];if(d)L.push(d.id)}else{if(i.from)L.push(i.from);if(i.to)L.push(i.to)}
+  if(i.altn)L.push(i.altn);return[...new Set(L.filter(x=>/^[A-Z]{4}$/.test(x)))]}
+async function wxFetch(force){const ic=wxIcaos(),key=wxKey();if(!ic.length||WX.busy)return;
+  if(!key){WX.msg='No CheckWX key: surface wind random, QNH 1013.';wxShow();return}
+  WX.busy=true;WX.set=ic.join(',');WX.hour=new Date().getUTCHours();
+  try{const r=await fetch('https://api.checkwx.com/v2/metar/'+ic.join(',')+'?x-api-key='+encodeURIComponent(key));
+    const j=await r.json(),L=(j&&j.data)||[];let n=0;
+    ic.forEach(id=>{const raw=L.find(x=>typeof x==='string'&&x.trim().split(/\s+/).includes(id));if(raw){WX.metar[id]=metarParse(raw);n++}});
+    WX.at=Date.now();WX.msg=n?'METAR '+ic.filter(id=>WX.metar[id]).join(', ')+' at '+new Date().toISOString().slice(11,16)+'Z':'No current METAR for '+ic.join(', ')+'.'}
+  catch(e){WX.msg='Could not reach CheckWX: last METARs kept.'}
+  WX.busy=false;wxShow();if(typeof refreshAll==='function')refreshAll()}
+/* once a minute: new airports, or 5 minutes past a new UTC hour */
+function wxDue(d){const ic=wxIcaos().join(',');return!!ic&&(ic!==WX.set||(WX.hour!==d.getUTCHours()&&d.getUTCMinutes()>=5))}
+function wxTick(d){if(wxDue(d||new Date()))wxFetch()}
+setInterval(wxTick,60000);setTimeout(wxTick,1500);
+function wxShow(){const el=document.getElementById('wxLive');if(el)el.outerHTML=wxCard()}
+function wxCard(){const ic=wxIcaos(),k=wxKey();
+  return'<div class="card" id="wxLive"><h2>Live weather</h2><p class="wx-st">'+(WX.busy?'Downloading…':WX.msg||'')+'</p>'+
+    (ic.map(id=>WX.metar[id]?'<p class="wx-m"><b>'+id+'</b> '+WX.metar[id].raw.replace(/</g,'')+'</p>':'').join(''))+
+    '<p class="wx-n">METAR from CheckWX for FROM, TO and ALTN, updated every hour. The surface wind applies through 1500 ft AAL; the METAR QNH is the actual pressure for the altimeter (the PERF APPR QNH does not change it).</p>'+
+    '<div class="wx-k"><input id="wxKeyIn" type="password" autocomplete="off" placeholder="'+(k?'CheckWX key saved':'Paste your CheckWX API key')+'"><button type="button" class="btn sm" data-wx-key>Save key</button><button type="button" class="btn sm" data-wx-now>Update now</button></div></div>'}
+document.addEventListener('click',e=>{if(e.target.closest('[data-wx-now]'))wxFetch(true);
+  if(e.target.closest('[data-wx-key]')){const v=(document.getElementById('wxKeyIn')||{}).value||'';if(v.trim()){wxSetKey(v.trim());WX.set='';wxFetch(true)}}});
+/* the airport the weather comes from: departure on the first half of the route, destination on the second (the nearest when not flying) */
+function wxApt(pos){const p=S.active;if(!p)return null;const from=p.legs[0].id,to=p.legs[idxK(p,'dest')].id;
+  if(typeof flying==='function'&&flying()&&FL.path)return FL.s>FL.path.sThr/2?to:from;
+  const A=[from,to].filter(id=>DB.apt[id]);if(!A.length)return null;return pos?A.reduce((a,b)=>gc(pos,DB.apt[a].pos)<=gc(pos,DB.apt[b].pos)?a:b):from}
+/* surface wind: the METAR of the nearest airport (FROM, TO or ALTN) (VRB: a steady direction kept for the airport), else a stable random wind for each
+   airport, chosen again when a new flight starts. */
 function surfaceWind(pos){const p=S.active;if(!p)return{dir:0,spd:0};const from=p.legs[0].id,to=p.legs[idxK(p,'dest')].id;
-  const airports=[from,to].map(id=>({id,a:DB.apt[id]})).filter(x=>x.a);if(!airports.length)return{dir:0,spd:0};
-  const nearest=airports.reduce((a,b)=>gc(pos,a.a.pos)<=gc(pos,b.a.pos)?a:b).id;
+  const airports=[from,to,I().altn].filter(Boolean).map(id=>({id,a:DB.apt[id]})).filter(x=>x.a);if(!airports.length)return{dir:0,spd:0};
+  const nearest=airports.reduce((a,b)=>gc(pos,a.a.pos)<=gc(pos,b.a.pos)?a:b).id,m=WX.metar[nearest];
+  if(m&&m.wind){if(!m.wind.vrb)return{dir:m.wind.dir,spd:m.wind.spd};const r=WX.surface[nearest]||(WX.surface[nearest]={dir:Math.random()*360,spd:0});return{dir:r.dir,spd:m.wind.spd}}
   return WX.surface[nearest]||(WX.surface[nearest]={dir:Math.random()*360,spd:3+Math.random()*16})}
 /* True wind {dir, spd}. The stable surface wind applies through 1500 ft AAL, then blends into the OFP or frozen wind by 3000 ft AAL. */
 function windAt(pos,alt,aal,phase){if(!WX.on||!pos)return{dir:0,spd:0};const low=surfaceWind(pos);if(aal!=null&&aal<=1500)return low;

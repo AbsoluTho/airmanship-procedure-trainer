@@ -4,8 +4,9 @@
    Drawn on a 768 x 768 design grid, scaled to whatever canvas it is given. */
 const EFIS={mode:'ARC',range:10,cstr:false,wpt:false,vord:false,ndb:false,arpt:false,ctr:null,fd:true,ls:false,baro:1013,std:false,inhg:false,nav1:'OFF',nav2:'OFF'};
 const baroHpa=()=>EFIS.baro;
-/* actual QNH: 1013 near the departure, the PERF APPR QNH (hPa) near the destination when it was entered */
-function actualQnh(){const q=S.p2&&S.p2.qnh;return flying()&&FL.path&&FL.s>FL.path.sThr/2&&typeof q==='number'?q:1013}
+/* actual QNH: the METAR QNH of the departure on the first half of the route, of the destination on the second (wx.js), else 1013.
+   The PERF APPR QNH is the pilot's entry for the FMS and never changes the altimeter. */
+function actualQnh(){const id=typeof wxApt==='function'&&wxApt(flying()?FL.pos:null),m=id&&WX.metar[id];return m&&m.qnh?m.qnh:1013}
 function indicatedAltitude(alt){return alt+((EFIS.std?1013:baroHpa())-actualQnh())*27.3}
 /* VOR/ADF stations: manual RAD NAV tuning, otherwise the nearest station is autotuned */
 function navStation(n){const r=S.rad||{},sw=EFIS['nav'+n];if(sw==='OFF')return null;const ac=acState().pos,isA=sw==='ADF';
