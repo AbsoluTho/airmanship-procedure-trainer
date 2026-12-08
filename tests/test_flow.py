@@ -1,4 +1,4 @@
-"""End-to-end check of the MCDU exercise and the 3D cockpit.
+"""End-to-end check of the MCDU exercise, the METAR tab and the flight.
 Needs Python Playwright and Chrome. Run from the repository root: python3 tests/test_flow.py [url]
 Without a url it serves the repository on http://127.0.0.1:8765/ and tests index.html and dist/index.html."""
 import asyncio,sys,threading,http.server,functools,os
@@ -695,10 +695,16 @@ async def run(url,b):
     await P('PERF');await P('MENU');assert 'MCDU MENU' in await pg.evaluate("[...document.querySelectorAll('#scr .ln')].map(l=>l.textContent).join(' ')")
     await P('L1');assert await pg.evaluate("window.__S().page")=='PERFTO','MCDU MENU: FMGC returns to the last FMGC page'
     await pg.evaluate("localStorage.removeItem('airmanship.stored.v1')")
-    await pg.click('text=Cockpit 3D');await pg.wait_for_timeout(2500)
-    await pg.evaluate('window.__dbg3d.goView(3)');await pg.wait_for_timeout(2500)
-    x,y=await pg.evaluate('window.__dbg3d.proj("elec",0.624,0.79)');await pg.mouse.click(x,y);await pg.wait_for_timeout(200)
-    assert await pg.evaluate('window.__S().elec.ext'),'EXT PWR tap'
+    # METAR tab (the Cockpit 3D tab is gone): decoded reports for FROM, TO, ALTN
+    await pg.evaluate("WX.metar.OEJN=metarParse('OEJN 081800Z 33014G24KT 6000 -TSRA BKN030CB SCT040 31/22 Q1009 TEMPO 3000 TSRA')")
+    await pg.click('.tab[data-v="wx"]');await pg.wait_for_timeout(200)
+    t=await pg.evaluate("[document.querySelectorAll('.tab').length,!!document.querySelector('.tab[data-v=\"3d\"]'),typeof THREE,document.querySelector('#v-wx').classList.contains('on'),document.querySelector('#wxLive').textContent]")
+    assert t[:4]==[3,False,'undefined',True],t[:4]
+    for w in ['330° 14 kt gusting 24 kt','6 km','light thunderstorm rain','broken 3,000 ft CB','31 °C / 22 °C','1009 hPa','TEMPO 3000 TSRA']:assert w in t[4],(w,t[4][:400])
+    # full screen: one small icon at the top left enters and leaves it
+    r=await pg.evaluate("(()=>{const b=document.querySelector('#fsTog'),r0=b.getBoundingClientRect();b.click();const a=document.body.classList.contains('fs');b.click();return[!!document.querySelector('#fsBtn'),!!document.querySelector('#fsExit'),r0.left<40&&r0.top<40,a,document.body.classList.contains('fs')]})()")
+    assert r==[False,False,True,True,False],('full screen icon',r)
+    await pg.click('.tab[data-v="mcdu"]')
     assert not errs,errs
     print('PASS',url);await pg.close()
 async def check_audio(url,b):
