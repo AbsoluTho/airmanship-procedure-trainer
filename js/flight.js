@@ -495,7 +495,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       FL.spdIsMach=!FCU.spdMgd&&FCU.spd!=null?FCU.mach:mm;if(FCU.spdMgd)FCU.mach=mm;
       /* speed constraint (managed speed only); the unconstrained managed speed is kept for the deceleration point of the next one */
       FL.spdU=spdT;
-      if((FCU.spdMgd||FCU.spd==null)&&CK.spd!=null&&!['EXP CLB','EXP DES'].includes(FL.ver))spdT=Math.max(sp.VLS,Math.min(spdT,CK.spd));
+      if((FCU.spdMgd||FCU.spd==null)&&CK.spd!=null&&!['EXP CLB','EXP DES'].includes(FL.ver))spdT=S.phase==='APPR'?Math.min(spdT,CK.spd):Math.max(sp.VLS,Math.min(spdT,CK.spd));   /* approach phase: the configuration speed directly (not held up by the VLS moving while the flaps travel) */
       if(FL.ver==='FLARE')spdT=Math.min(spdT,FL.ias-dt)}   /* about 1 kt/s lost in the flare */
     /* ---- phases ---- */
     if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-crz)<50)S.phase='CRZ';
