@@ -345,7 +345,10 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
   const agl=()=>FL.alt-gnd;
   if(PM_AUTO)autoPM(P.sThr-FL.s,sp);lvStep(dt);
   /* LOC, LAND and ROLL OUT never search back along the path (after a go-around the path starts on the final approach) */
-  const pr=['NAV','RWY','RWY TRK'].includes(FL.lat)?project(P,FL.pos,FL.seg-2,FL.seg+6):['LOC*','LOC','LAND','ROLL OUT'].includes(FL.lat)?project(P,FL.pos,FL.seg-1,P.pts.length-1):project(P,FL.pos,1,P.pts.length-1);
+  let pr=['NAV','RWY','RWY TRK'].includes(FL.lat)?project(P,FL.pos,FL.seg-2,FL.seg+6):['LOC*','LOC','LAND','ROLL OUT'].includes(FL.lat)?project(P,FL.pos,FL.seg-1,P.pts.length-1):project(P,FL.pos,1,P.pts.length-1);
+  /* NAV never jumps ahead along the path: where the path comes back close to itself (an approach that overflies the airport VOR and turns back
+     onto the final), the nearest point can lie far ahead; progress then stays on the present segment and the next one */
+  if(pr&&FL.lat==='NAV'&&pr.s>FL.s+5){const p1=project(P,FL.pos,FL.seg,FL.seg+1);if(p1&&p1.s>=FL.s-0.5&&p1.d<pr.d+3)pr=p1}
   if(pr){FL.s=FL.lat==='NAV'?Math.max(FL.s,pr.s):pr.s;FL.seg=pr.i;FL.xtk=pr.xtk;
     /* HDG/TRK: a leg is sequenced only inside the sequencing area, within 7 NM of it and tracking within 90 deg of it (FBW LnavDriver).
        Outside it, e.g. on a downwind beside the final, nothing is sequenced: the distance runs direct to the TO waypoint, then along the path. */
