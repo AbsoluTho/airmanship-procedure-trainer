@@ -147,6 +147,14 @@ async def run(url,b):
     # fuel envelope from the OFPs (perf.js): cruise FL350 at 65 t, holding at 60 t, climb to FL350 at 65 t, straight-in descent from FL340
     r=await pg.evaluate("[+PM.ff(350,15).toFixed(3),+PM.hold(60).toFixed(2),+PM.climb(350,65).f.toFixed(3),Math.round(PM.climb(350,65).t),+PM.desc(340).f.toFixed(3),Math.round(PM.clbFF(0,65))]")
     assert r==[2.16,1.75,1.487,22,0.236,3120],f'OFP fuel envelope: {r}'
+    # live weather (wx.js): METAR parsing, the METAR QNH is the actual pressure (PERF APPR QNH never changes the altimeter), surface wind, hourly refresh
+    r=await pg.evaluate("""(()=>{const m=metarParse('OEGS 081800Z 31012G22KT CAVOK 22/03 Q1018 NOSIG'),u=metarParse('KJFK 081751Z VRB04KT 10SM M02/M08 A2992'),k=metarParse('UUEE 081800Z 24005MPS 9999 BKN020 M05/M07 Q0998');
+      const keep=[JSON.stringify(WX.metar),S.active,S.p2.qnh,EFIS.baro,EFIS.std,WX.set,WX.hour];
+      WX.metar={OEGS:m};S.active=newPlan('OEGS','OEJN');S.p2.qnh=1030;EFIS.std=false;EFIS.baro=1013;const a=Math.round(indicatedAltitude(2126));EFIS.baro=1018;const b=Math.round(indicatedAltitude(2126));
+      const w=surfaceWind(DB.apt.OEGS.pos);WX.set=wxIcaos().join(',');WX.hour=18;const due=[wxDue(new Date('2026-12-08T18:40:00Z')),wxDue(new Date('2026-12-08T19:03:00Z')),wxDue(new Date('2026-12-08T19:05:00Z'))];
+      WX.metar=JSON.parse(keep[0]);S.active=keep[1];S.p2.qnh=keep[2];EFIS.baro=keep[3];EFIS.std=keep[4];WX.set=keep[5];WX.hour=keep[6];
+      return[m.wind.dir,m.wind.spd,m.wind.gust,m.qnh,m.temp,u.wind.vrb,u.qnh,u.temp,k.wind.spd,k.qnh,k.temp,a,b,w.dir,w.spd,due.join()]})()""")
+    assert r==[310,12,22,1018,22,True,1013,-2,10,998,-5,1990,2126,310,12,'false,false,true'],f'live weather METAR, QNH and refresh: {r}'
     # fixed paths (G/S, FPA, V/S, DES): idle deceleration rules (kt per NM): gear up 10/5/0, gear down 15/10/5, landing configuration 20/15/10, 5 less for each further 1000 ft/min (the speed increases)
     r=await pg.evaluate("""(()=>{const g=FL.gear,c=FL.conf,o=[];for(const [gear,conf] of [[false,'0'],[false,'2'],[true,'2'],[true,'3'],[true,'FULL']]){FL.gear=gear;FL.conf=conf;
       o.push([0,-1000,-2000,-2500,-3000].map(v=>+idleDecel(v,200).toFixed(1)).join('/'))}

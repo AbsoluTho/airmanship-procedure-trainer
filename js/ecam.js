@@ -59,7 +59,12 @@ function engStep(){const tg=engTarget(),t=flying()?FL.t:0,dt=EC.t==null?99:Math.
 const fobKg=()=>Math.round((flying()?FL.fob:(S.fuel.block!=null?S.fuel.block:null))*1000);
 function tanks(kg){/* fill order outer, inner, centre; used in reverse */let r=kg;const o=Math.min(r/2,691);r-=2*o;const n=Math.min(r/2,5436);r-=2*n;return{o,n,c:Math.max(0,r)}}
 const isaAt=a=>15-1.98*Math.min(36089,a)/1000;
-function satC(){const alt=flying()?FL.alt:elevO(),dev=I().temp!=null&&I().crz?I().temp-isaAt(I().crz*100):10;return isaAt(alt)+dev}
+/* SAT: ISA plus a deviation. Near the airport the METAR temperature (wx.js) sets the deviation, blending by 10000 ft above the
+   airport into the INIT A deviation at the cruise level (or the METAR one when INIT A has none); without a METAR, INIT A or ISA +10. */
+function satC(){const alt=flying()?FL.alt:elevO(),crz=I().temp!=null&&I().crz?I().temp-isaAt(I().crz*100):null;
+  const id=typeof wxApt==='function'&&wxApt(flying()?FL.pos:null),m=id&&WX.metar[id],ap=id&&DB.apt[id];
+  if(!m||m.temp==null||!ap)return isaAt(alt)+(crz??10);
+  const sfc=m.temp-isaAt(ap.elev||0),k=Math.max(0,Math.min(1,(alt-(ap.elev||0))/10000));return isaAt(alt)+sfc+((crz??sfc)-sfc)*k}
 function cabin(){const on=flying()&&!FL.ground,alt=on?FL.alt:elevO(),o=elevO(),d=(S.active&&idxK(S.active,'dest')>0)?destRwy().tdze:o;
   if(!on)return{alt:Math.round(o/10)*10,vs:0,dp:0,ldg:d};
   const ca=Math.max(Math.min(o,d)-200,Math.min(8000,alt*0.19+(S.phase==='CLB'||S.phase==='TAKEOFF'?o*0.5:d*0.6)));
