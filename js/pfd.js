@@ -143,10 +143,13 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   if(on&&!FL.ground&&(['DES','APPR'].includes(S.phase)||S.phase==='CRZ'&&(FL.s>=FL.td-25||DESCENDING.includes(FL.ver)))&&!['G/S*','G/S','LAND','FLARE','ROLL OUT'].includes(FL.ver)&&FL.path){const dtg=FL.path.sThr-FL.s;
     if(dtg>0.5){const pa=profileAlt(dtg)+(alt-FL.alt),y=Math.max(196,Math.min(484,ay(pa)));g.fillStyle=PC.g;g.beginPath();g.arc(470,y,6.5,0,7);g.fill()}}
   /* readout window: black band with yellow top and bottom, drum box on the right */
-  g.fillStyle='#000';g.fillRect(477,323,49,34);g.fillRect(526,313,32,54);
-  L(477,323,526,323,'y',2.5);L(477,357,526,357,'y',2.5);box(526,313,32,54,'y',2.5);
+  /* one open outline round both parts, no line between the hundreds and the tens drum, no left side (FlyByWire AltReadoutOutline) */
+  g.fillStyle='#000';g.fillRect(477,323,50,34);g.fillRect(526,313,32,54);
+  g.strokeStyle=PC.y;g.lineWidth=2.5;g.lineJoin='miter';g.beginPath();g.moveTo(477,323);g.lineTo(526,323);g.lineTo(526,313);g.lineTo(558,313);g.lineTo(558,367);
+  g.lineTo(526,367);g.lineTo(526,357);g.lineTo(477,357);g.stroke();
   const a0=Math.max(0,alt),big=String(Math.floor(a0/100)),d20=Math.floor((a0%100)/20)*20;
-  T(big,523,SY,'g',30,'right');
+  /* the hundreds of feet in three fixed digit places inside the window (FlyByWire: x 2.5, 7.2, 11.6 of 13.5), narrow digits as the ECAM font */
+  [...big.slice(-3)].reverse().forEach((ch,k)=>{g.save();g.translate([519,503,487][k],SY);g.scale(0.82,1);T(ch,0,0,'g',30,'center');g.restore()});
   g.save();g.beginPath();g.rect(527,314,30,52);g.clip();const frac=((a0%20)/20)*16;
   [-2,-1,0,1,2].forEach(k=>{const v=((d20+k*20)%100+100)%100;T(String(v).padStart(2,'0'),542,SY-k*16+frac,'g',18,'center')});g.restore();
   L(440,SY,470,SY,'y',5);
