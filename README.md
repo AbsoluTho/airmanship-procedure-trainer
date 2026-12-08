@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.22)
+## Status: Phase 3 prototype (v0.25.23)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,11 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.23**: PFD speed tape protections, altitude tape labels, FMA box room and contrast.
+  - VLS of the present configuration from the FlyByWire NXSpeeds tables (clean, CONF 1, 1+F, 2, 3, FULL; take-off VLS until the flap lever is first moved in flight; + 1 kt per 1000 ft above FL200), in place of one CONF FULL formula for every configuration. Alpha prot 1.10 and alpha max 1.04 times the 1 g stall speed of the configuration (normal law), in place of VLS - 8 and VLS - 14 kt. The slats and flaps travel about 8 s from one configuration to the next, so VLS and the bands move with them instead of jumping with the lever. Landing VLS for VAPP from the same tables (CONF FULL 124 kt at 60 t; was 131).
+  - Altitude tape: the hundreds of feet in narrow digits, clear of the ticks on the right of the tape.
+  - FMA: the mode change box ends higher, leaving room above the armed mode line.
+  - Contrast: sky and earth in the FlyByWire colours (deeper blue, brown); FD bars, sky pointer, roll index, slip index and radio altitude with a black outline under them, as FlyByWire.
 - **v0.25.22**: FMA mode change boxes of one fixed size for each column, whatever the mode (FlyByWire ModeChangedPath): the CLB box is the size of the ALT CRZ box, in the thrust, vertical and lateral columns; LAND, FLARE and ROLL OUT across the vertical and lateral columns.
 - **v0.25.21**: PFD altitude readout as FlyByWire (DigitalAltitudeReadout): one open yellow outline round the hundreds and the tens drum, without the yellow line between them; the three large digits in fixed narrow places, so FL320 stays inside the window.
 - **v0.25.20**: live weather from the METAR; the PERF APPR QNH no longer changes the altimeter.

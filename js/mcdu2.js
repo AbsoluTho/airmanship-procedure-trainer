@@ -190,7 +190,7 @@ P.PERFDES={render(){const i=I(),pr=predict();ttl('DES',phaseIs('DES'));
     if(/^\d{1,3}$/.test(v)){const b=K(v);if(b===null)return err('ENTRY OUT OF RANGE');q.desSpd=b;q.desM=0.8;return ok()}
     return err('FORMAT ERROR')}
   return err('NOT ALLOWED')}};
-function vls(lw,conf3){return Math.round(0.95*lw+74+(conf3?4:0))}
+function vls(lw,conf3){return Math.round(fbwSpd(FBW_VLS,conf3?3:4,lw,1,0))}   /* landing VLS, gear down (FlyByWire NXSpeedsApp) */
 P.PERFAPPR={render(){const q=S.p2,pr=predict(),d=destId(),lw=pr?pr.lw:null,cs=lw?charSpeeds(lw):null;ttl('APPR',phaseIs('APPR'));
   const req=['DES','APPR'].includes(S.phase);   /* QNH and TEMP become amber boxes once DES is active */
   put(2,0,'QNH','w','S');put(3,0,q.qnh!=null?String(q.qnh):(req?'____':'[    ]'),q.qnh!=null||!req?'b':'a');
