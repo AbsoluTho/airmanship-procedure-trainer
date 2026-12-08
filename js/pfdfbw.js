@@ -227,3 +227,66 @@ function fbwVs(g,d){
   const cx=162.74,cy=80.822,dxF=12,dxB=5;fbwS(g,`m${cx-dxB} ${cy+(dxB/dxF)*y} l ${dxB-dxF} ${(1-dxB/dxF)*y}`,col,'Huge',true);
   if(a>=200){g.save();g.translate(0,y-Math.sign(vs)*2.4);fbwF(g,'m158.4 83.011h-7.0514v-4.3989h7.0514z',d.bg||FBW.c.out);
     fbwT(g,(Math.round(a/100)<10?'0':'')+Math.round(a/100),155.14055,82.554756,'Smallest',col,'middle');g.restore()}}
+
+/* ---------- heading: HeadingIndicator.tsx, HorizontalTape.tsx (heading tape) ----------
+   7.555 units per 5 deg, display range +/-24 (+3 for the ticks), tape x 32.138-105.67, y 145.34-155.72.
+   d: {hdg, trkDelta (track - heading, deg, or null), sel (selected heading/track or null), ils (ILS course or null)} */
+function fbwHeading(g,d){const h=d.hdg,K=7.555/5,wrap=a=>((a%360)+540)%360-180;
+  fbwF(g,'m32.138 145.34h73.536v10.382h-73.536z','grey');
+  g.save();g.beginPath();g.rect(32.138,145.34,73.536,10.382);g.clip();
+  for(let k=Math.ceil((h-27)/5)*5;k<=h+27;k+=5){const x=(k-h)*K,big=((k%10)+10)%10===0;g.save();g.translate(x,0);fbwS(g,'m68.913 145.34v'+(big?4:4*0.42),'w');
+    if(big){const hv=((k%360)+360)%360;fbwT(g,hv!==0?String(hv/10):'0',68.979425,154.64206,hv%30===0?'Medium':'Smallest','w','middle')}g.restore()}
+  g.restore();
+  fbwS(g,'m32.138 156.23v-10.886h73.536v10.886','w');
+  /* actual track (green diamond) */
+  if(d.trkDelta!=null&&Math.abs(d.trkDelta)<24){g.save();g.translate(d.trkDelta*K,0);fbwS(g,'m68.906 145.75-1.2592 1.7639 1.2592 1.7639 1.2592-1.7639z','g','Thick',true,true);g.restore()}
+  /* ILS course: magenta pointer on the tape, or its value boxed at the side */
+  if(d.ils!=null){const dl=wrap(d.ils-h),t=String(Math.round(d.ils)%360||360).padStart(3,'0');
+    if(Math.abs(dl)<=24){g.save();g.translate(dl*K,0);fbwS(g,'m66.992 152.82h3.8279m-1.914-6.5471v9.4518','m','Thick',true);g.restore()}
+    else if(dl>0){fbwF(g,'m100.57 149.68h12.088v6.5516h-12.088z','out');fbwS(g,'m100.57 149.68h12.088v6.5516h-12.088z','w');fbwT(g,t,106.95047,155.22305,'Medium','m','middle')}
+    else{fbwF(g,'m26.094 156.18v-6.5516h12.088v6.5516z','out');fbwS(g,'m26.094 156.18v-6.5516h12.088v6.5516z','w');fbwT(g,t,32.406616,155.22305,'Medium','m','middle')}}
+  /* selected heading / track: cyan triangle, or its value at the side */
+  if(d.sel!=null){const dl=wrap(d.sel-h),t=String(Math.round(d.sel)%360||360).padStart(3,'0');
+    if(Math.abs(dl)<24){g.save();g.translate(dl*K,0);fbwS(g,'m69.978 145.1 1.9501-5.3609h-6.0441l1.9501 5.3609','c','Normal',false,true);g.restore()}
+    else if(dl>0)fbwT(g,t,101.70432,144.34792,'Smallest','c','middle');else fbwT(g,t,36.418198,144.32108,'Smallest','c','middle')}
+  fbwF(g,'m69.61 147.31h-1.5119v-8.0635h1.5119z','y')}
+
+/* ---------- landing system: LandingSystemIndicator.tsx ----------
+   d: {ls (LS pushbutton on), loc (dots or null), gs (dots or null), ident, freq, dme (NM or null)} */
+function fbwLs(g,d){
+  if(d.ls){
+    if(d.ident)fbwT(g,d.ident,1.184,145.11522,'Large','m','start');
+    if(d.freq){const[a,b]=d.freq.toFixed(2).split('.');fbwT(g,a,1.3610243,151.11575,'Large','m','start');fbwT(g,'.'+b,12.964463,151.24084,'Smallest','m','start')}
+    if(d.dme!=null){const L=d.dme<20?String(Math.trunc(d.dme)):String(Math.round(d.dme)),T=d.dme<20?'.'+Math.round((d.dme-Math.trunc(d.dme))*10)%10:'';
+      g.font=FBW.fs.Large+'px Ecam,monospace';const w=g.measureText(L).width;fbwT(g,L,1.3685881,157.26602,'Large','m','start');if(T)fbwT(g,T,1.3685881+w,157.26602,'Smallest','m','start');fbwT(g,'NM',17.159119,157.22606,'Smallest','c','start')}
+    /* localizer scale */
+    ['m54.804 130.51a1.0073 1.0079 0 1 0-2.0147 0 1.0073 1.0079 0 1 0 2.0147 0z','m39.693 130.51a1.0074 1.0079 0 1 0-2.0147 0 1.0074 1.0079 0 1 0 2.0147 0z',
+     'm85.024 130.51a1.0073 1.0079 0 1 0-2.0147 0 1.0073 1.0079 0 1 0 2.0147 0z','m100.13 130.51a1.0074 1.0079 0 1 0-2.0147 0 1.0074 1.0079 0 1 0 2.0147 0z'].forEach(p=>fbwS(g,p,'w'));
+    if(d.loc!=null){const k=d.loc;if(k>2)fbwS(g,'m99.127 133.03 3.7776-2.5198-3.7776-2.5198','m');else if(k<-2)fbwS(g,'m38.686 133.03-3.7776-2.5198 3.7776-2.5198','m');
+      else{g.save();g.translate(k*30.221/2,0);fbwS(g,'m65.129 130.51 3.7776 2.5198 3.7776-2.5198-3.7776-2.5198z','m');g.restore()}}
+    fbwF(g,'m 68.14059,133.69116 v -6.35451 h 1.531629 v 6.35451 z','y');
+    /* glideslope scale */
+    ['m110.71 50.585a1.0074 1.0079 0 1 0-2.0147 0 1.0074 1.0079 0 1 0 2.0147 0z','m110.71 65.704a1.0074 1.0079 0 1 0-2.0147 0 1.0074 1.0079 0 1 0 2.0147 0z',
+     'm110.71 95.942a1.0074 1.0079 0 1 0-2.0147 0 1.0074 1.0079 0 1 0 2.0147 0z','m110.71 111.06a1.0074 1.0079 0 1 0-2.0147 0 1.0074 1.0079 0 1 0 2.0147 0z'].forEach(p=>fbwS(g,p,'w'));
+    if(d.gs!=null){const k=d.gs;if(k>2)fbwS(g,'m107.19 111.06 2.5184 3.7798 2.5184-3.7798','m');else if(k<-2)fbwS(g,'m107.19 50.585 2.5184-3.7798 2.5184 3.7798','m');   /* beyond 2 dots: the half diamond at the end the glideslope is (above the path: at the bottom) */
+      else{g.save();g.translate(0,k*30.238/2);fbwS(g,'m109.7 77.043-2.5184 3.7798 2.5184 3.7798 2.5184-3.7798z','m');g.restore()}}}
+  /* yellow reference line left of the altitude tape */
+  fbwF(g,'m 114.84887,80.06669 v 1.51188 h -8.43284 v -1.51188 z','y')}
+
+/* ---------- FMA: FMA.tsx layout (columns, rows, fonts, mode-change boxes, borders); the modes themselves come from setFma ----------
+   F: {c1..c5: [[text, colour, flash], ...] rows 1-3, msg (row 3 across the first columns), land (mode across the vertical and lateral columns)}
+   box: {c1, c2, c3, land} mode-change box shown; flashOn: the flashing phase */
+function fbwFma(g,F,box,flashOn){
+  const col=c=>c==='b'?'c':c==='y'?'y':c,ROW=[6.9873109,14.351689,21.641243],X=[16.782249,49.921795,84.856567,118.45866,145.61546],W=[33.117,33.124,36.279,31.2,25.03];
+  const shared=!!F.land,msg=!!F.msg;
+  g.strokeStyle=FBW.c.grey;g.lineWidth=FBW.sw.Normal*FBW_MM;g.lineCap='round';
+  [[33.117,msg?15.766:20.864],shared?null:[66.241,msg?15.766:20.864],[102.52,20.864],[133.72,20.864]].forEach(b=>{if(!b)return;g.beginPath();g.moveTo(b[0],0.33732);g.lineTo(b[0],0.33732+b[1]);g.stroke()});
+  const BOX=['m3.3 1.8143h27.127v6.0476h-27.127z','m35.756 1.8143h27.918v6.0476h-27.918z','m99.87 1.8143v6.0476h-31.025l1e-6 -6.0476z'];
+  ['c1','c2','c3','c4','c5'].forEach((c,k)=>{(F[c]||[]).forEach((ln,j)=>{if(!ln||!ln[0])return;if(ln[2]&&!flashOn)return;
+    let sz=j===0&&k<3?'Medium':(k>=3?'Medium':'MediumSmaller');g.font=FBW.fs[sz]+'px Ecam,monospace';if(g.measureText(ln[0]).width>W[k]-1.5)sz='MediumSmaller';
+    g.font=FBW.fs[sz]+'px Ecam,monospace';const wd=g.measureText(ln[0]).width,fit=W[k]-1.5;
+    /* still too wide (1 FD 2, FlyByWire word-spacing -1.98): narrowed to the column */
+    if(wd>fit){g.save();g.translate(X[k],0);g.scale(fit/wd,1);fbwT(g,ln[0],0,ROW[j]??ROW[2],sz,col(ln[1]),'middle');g.restore()}else fbwT(g,ln[0],X[k],ROW[j]??ROW[2],sz,col(ln[1]),'middle')});
+    if(k<3&&box[c])fbwS(g,BOX[k],'w')});
+  if(F.land){fbwT(g,F.land,67.9795,6.8893085,'Medium','g','middle');if(box.land)fbwS(g,'m50.178 1.8143h35.174v6.0476h-35.174z','w')}
+  if(F.msg)fbwT(g,F.msg,51.5,21.627102,'Medium','w','middle')}

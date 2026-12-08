@@ -35,28 +35,20 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   /* ---- FMA ---- */
   /* before the flight: with INIT B done and the FDs on, the FMA reads CLB and NAV armed (cyan) and 1 FD 2 */
   const preF=!on&&EFIS.fd&&S.fuel&&S.fuel.zfw!=null&&S.fuel.block!=null?{c1:[],c2:[null,['CLB','b']],c3:[null,S.active&&!S.active.noSid&&FCU.hdgMgd!==false?['NAV','b']:null],c4:[],c5:[null,['1 FD 2','w']]}:null;
-  const cols=[[55,170],[170,290],[290,423],[423,537],[537,628]],F=preF||FL.fma;
-  /* division lines; none behind a mode spanning two columns (LAND, FLARE, ROLL OUT, FINAL APP across the vertical and lateral columns; a message
-     across the first three columns) */
-  [170,290,423,537].forEach(x=>{const y0=F.land&&x===290?78:42,y1=F.msg&&x<423?98:120;L(x,y0,x,y1,'#c9ccd6',1.5)});
-  /* mode change boxes: one fixed size for each column whatever the mode (FlyByWire FMA ModeChangedPath), clear of the division lines */
-  const boxIn=(t,xm,fs,x1,x2)=>box(x1+4,45,x2-x1-8,26,'w',1.5);   /* bottom at 71: room above the armed mode line */
-  ['c1','c2','c3','c4','c5'].forEach((c,k)=>{const[x1,x2]=cols[k],xm=(x1+x2)/2;(F[c]||[]).forEach((ln,j)=>{if(!ln||!ln[0])return;
-    const flash=ln[2]&&Math.floor(FL.t*2)%2===0,fs=k>=3?22:(ln[0].length>7&&k===1?21:25);if(!flash)T(ln[0],xm,60+27*j,ln[1],fs,'center');
-    if(j===0&&k<3&&on&&FL.t-(FL.fmaT[c]??-99)<10)boxIn(ln[0],xm,fs,x1,x2)})});
-  if(F.msg)T(F.msg,(55+423)/2,114,'w',23,'center');
-  if(F.land){const xm=(170+423)/2;T(F.land,xm,60,'g',25,'center');if(on&&FL.t-(FL.fmaT.land??-99)<10)boxIn(F.land,xm,25,170,423)}
+  /* FlyByWire FMA layout (pfdfbw.js fbwFma); boxes for 10 s after a mode change in the first three columns and the shared mode */
+  {const F=preF||FL.fma,bx={};['c1','c2','c3','land'].forEach(c=>{bx[c]=on&&FL.t-(FL.fmaT[c]??-99)<10});
+    g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);fbwFma(g,F,bx,!(Math.floor(FL.t*2)%2===0));g.restore()}
 
   /* ---- ILS deviation (on approach) ---- */
   if((FCU.appr||FCU.loc)&&!EFIS.ls&&hasLsSel()&&Math.floor(Date.now()/500)%2===0)T('LS',215,525,'a',22,'center',700);   /* ILS / LOC approaches only */
-  if(EFIS.ls&&hasLsSel()){const d=destRwy(),thr=d.r.pos,crsT=d.r.crs+(d.a.var||0),pos0=on?FL.pos:acState().pos,alt0=alt,dist=gc(pos0,thr);
-    const ang=((brg(pos0,thr)-crsT+540)%360)-180,locDots=Math.max(-2.2,Math.min(2.2,ang/0.8))   /* aircraft left of the course: localizer (diamond) to the right */;
-    const gsAng=Math.atan2(alt0-(d.tdze+50),Math.max(0.1,dist)*6076)/D2R,gsDots=Math.max(-2.2,Math.min(2.2,(gsAng-3)/0.4)),rx=dist<25&&Math.abs(ang)<35;
-    for(let k=-2;k<=2;k++)if(k){g.strokeStyle=PC.w;g.lineWidth=2;g.beginPath();g.arc(CX+k*36,512,4,0,7);g.stroke();g.beginPath();g.arc(450,SY-k*36,4,0,7);g.stroke()}
-    L(CX,502,CX,522,'y',3);L(440,SY,460,SY,'y',3);
-    const dia=(x,y,hz)=>{g.strokeStyle=PC.m;g.lineWidth=2.5;g.beginPath();if(hz){g.moveTo(x-12,y);g.lineTo(x,y-7);g.lineTo(x+12,y);g.lineTo(x,y+7)}else{g.moveTo(x,y-12);g.lineTo(x+7,y);g.lineTo(x,y+12);g.lineTo(x-7,y)}g.closePath();g.stroke()};
-    if(rx){dia(CX+locDots*36,512,true);dia(450,SY+gsDots*36,false)}
-    const ap2=S.active&&S.active.appr&&(APPRS[destId()]||{})[S.active.appr];T(ap2?ap2.nav:'',62,560,'m',18);T(dist.toFixed(1)+'NM',62,582,'m',18)}
+  /* ---- landing system: FlyByWire port (pfdfbw.js fbwLs) ---- */
+  const lsInfo=(()=>{const r=S.rad||{},p=S.active,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],auto=!!(ap&&/^(ILS|LOC)/.test(p.appr)),ls=r.ls||(auto?{id:ap.nav,freq:ap.freq??null}:null);
+    if(!ls)return null;const o={ident:ls.id||'',freq:ls.freq,crs:r.lsCrs!=null?r.lsCrs:(auto?ap.crs:null),loc:null,gs:null,dme:null};
+    if(auto){const d=destRwy(),thr=d.r.pos,crsT=d.r.crs+(d.a.var||0),pos0=on?FL.pos:acState().pos,dist=gc(pos0,thr),ang=((brg(pos0,thr)-crsT+540)%360)-180;o.dme=dist;
+      /* aircraft left of the course: localizer diamond to the right; above the glideslope: diamond low */
+      if(dist<25&&Math.abs(ang)<35){o.loc=ang/0.8;if(/^ILS/.test(p.appr))o.gs=(Math.atan2(alt-(d.tdze+50),Math.max(0.1,dist)*6076)/D2R-3)/0.4}}
+    return o})();
+  g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);fbwLs(g,EFIS.ls&&lsInfo?Object.assign({ls:true},lsInfo):{ls:false});g.restore();
 
   /* ---- speed tape: FlyByWire port (pfdfbw.js fbwSpeed) ---- */
   {const air=on&&!FL.ground,sp=air?cfgSpeeds():null,vmax=air?Math.min(vmaxFor(FL.conf,FL.alt),FL.gear?280:999):null;   /* VFE of the configuration, VLE 280 with the gear down */
@@ -89,15 +81,10 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     fbwVs(g,{vs,ra:air?agl:null,bg:PC.bg});
     g.restore()}
 
-  /* ---- heading tape (x 168-434, y 579-614, 5.5 px/deg) ---- */
-  const hpx=5.5;g.save();g.beginPath();g.rect(168,579,266,35);g.clip();g.fillStyle=PC.htape;g.fillRect(168,579,266,35);
-  for(let h=Math.floor((hdgM-30)/5)*5;h<=hdgM+30;h+=5){const x=CX+(h-hdgM)*hpx;L(x,579,x,579+(h%10?6:10),'w',2);
-    if(h%10===0){const n=((h%360)+360)%360/10;T(String(n),x,600,'w',20,'center')}}
-  g.restore();L(CX,556,CX,590,'y',5);
-  const dTrk=on?((FL.trkT-(FL.hdgT))):0;g.strokeStyle=PC.g;g.lineWidth=2.5;const tx=CX+dTrk*hpx;g.beginPath();g.moveTo(tx,578);g.lineTo(tx+6,586);g.lineTo(tx,594);g.lineTo(tx-6,586);g.closePath();g.stroke();
-  /* selected heading (FCU later): value at the side when off scale */
-  const shv=selHdgVal(),dh=shv==null?0:((shv-hdgM+540)%360)-180;if(shv==null){}else if(Math.abs(dh)>24)T(String(shv).padStart(3,'0'),dh<0?182:418,568,'b',18,'center');
-  else{g.fillStyle=PC.b;const x=CX+dh*hpx;g.beginPath();g.moveTo(x,578);g.lineTo(x-6,568);g.lineTo(x+6,568);g.closePath();g.fill()}
+  /* ---- heading tape: FlyByWire port (pfdfbw.js fbwHeading) ---- */
+  g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
+  fbwHeading(g,{hdg:hdgM,trkDelta:on?((FL.trkT-FL.hdgT+540)%360)-180:null,sel:selHdgVal(),ils:EFIS.ls&&lsInfo?lsInfo.crs:null});
+  g.restore();
   g.restore()}
 
 /* ---------- 2D PFD (inside the display-unit photo) ---------- */
