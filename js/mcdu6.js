@@ -24,7 +24,9 @@ const CO_RTES={
   OEAHOEJN1:{from:'OEAH',to:'OEJN',altn:'OEMA',rwy:'34',sid:'RWYHDG',route:[['DCT','HSA'],['DCT','DEMKA'],['N687','KFA'],['A776','OTISU'],['N112','GETOT'],['Q212','KSA'],['G782','VEMEM']],star:'VEME1A',appr:'ILS34L',via:'ITUXI'},
   OETBOEJN1:{from:'OETB',to:'OEJN',altn:'OEMA',rwy:'24',route:[['DCT','TBK'],['V54','WEJ'],['T510','RBG'],['B544','NOMDA']],star:'NOMD1A',appr:'ILS34L',via:'ITUXI'},
   OEJNOERK1:{from:'OEJN',to:'OERK',altn:'OEJN',rwy:'16R',sid:'EGRE2F',route:[['T532','ORDEM']],star:'ORDE1A',appr:'ILS15LY',via:'RK621'},
-  OERKOEJN1:{from:'OERK',to:'OEJN',altn:'OEMA',rwy:'15L',sid:'UMAS1E',route:[['Y155','VEMEM']],star:'VEME1A',appr:'ILS34L',via:'ITUXI'}};
+  OERKOEJN1:{from:'OERK',to:'OEJN',altn:'OEMA',rwy:'15L',sid:'UMAS1E',route:[['Y155','VEMEM']],star:'VEME1A',appr:'ILS34L',via:'ITUXI'},
+  /* OFP of 8 Dec 2026 */
+  OEGSOEJN1:{from:'OEGS',to:'OEJN',altn:'OEMA',rwy:'15',sid:'RWYHDG',route:[['DCT','GAS'],['H616','PMA'],['B544','NOMDA']],star:'NOMD1A',appr:'ILS34L',via:'ITUXI'}};
 /* AOC answers to INIT REQUEST, by flight number (company route and INIT A data) */
 const AOC_OFP={TRN385:{rte:'OEJNOETB1',ci:20,crz:340,temp:-46,tropo:36000},
   FAD385:{rte:'OEJNOETB1',ci:20,crz:340,temp:-45,tropo:36090},
@@ -40,7 +42,8 @@ const AOC_OFP={TRN385:{rte:'OEJNOETB1',ci:20,crz:340,temp:-46,tropo:36000},
   FAD13:{rte:'OERKOEAB1',ci:15,crz:320,temp:-40,tropo:36090},
   FAD14:{rte:'OEABOERK1',ci:15,crz:170,temp:-8,tropo:36090},
   FAD429:{rte:'OEJNOEAH1',ci:15,crz:370,temp:-54,tropo:36090},
-  FAD430:{rte:'OEAHOEJN1',ci:15,crz:380,temp:-57,tropo:36090}};
+  FAD430:{rte:'OEAHOEJN1',ci:15,crz:380,temp:-57,tropo:36090},
+  FAD400:{rte:'OEGSOEJN1',ci:15,crz:320,temp:-38,tropo:36090}};
 
 /* ---------- pilot data kept in this browser: stored waypoints and stored routes ---------- */
 const STORE_KEY='airmanship.stored.v1';
