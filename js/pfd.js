@@ -36,7 +36,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   /* before the flight: with INIT B done and the FDs on, the FMA reads CLB and NAV armed (cyan) and 1 FD 2 */
   const preF=!on&&EFIS.fd&&S.fuel&&S.fuel.zfw!=null&&S.fuel.block!=null?{c1:[],c2:[null,['CLB','b']],c3:[null,S.active&&!S.active.noSid&&FCU.hdgMgd!==false?['NAV','b']:null],c4:[],c5:[null,['1 FD 2','w']]}:null;
   /* FlyByWire FMA layout (pfdfbw.js fbwFma); boxes for 10 s after a mode change in the first three columns and the shared mode */
-  {const F=preF||FL.fma,bx={};['c1','c2','c3','land'].forEach(c=>{bx[c]=on&&FL.t-(FL.fmaT[c]??-99)<10});
+  {const F=preF||FL.fma,bx={};['c1','c2','c3','land','c5_0','c5_1','c5_2'].forEach(c=>{bx[c]=on&&FL.t-(FL.fmaT[c]??-99)<10});
     g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);fbwFma(g,F,bx,!(Math.floor(FL.t*2)%2===0));g.restore()}
 
   /* ---- ILS deviation (on approach) ---- */
