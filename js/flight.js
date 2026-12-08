@@ -551,7 +551,8 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
        aircraft pitch follows it and meets it */
     {const fpaC=Math.atan2(FL.vsCmd??FL.vs,Math.max(60,FL.gs)*101.27)/D2R;FL.pitchCmd=FL.ver==='SRS'?15:FL.ver==='FLARE'?6:fpaC+aoa}}
   else{FL.pitchCmd=null;FL.rollCmd=FL.ground?0:FL.rollCmd}
-  const ff=FL.stage==='ROLL'||FL.thr==='TO'?5.6:CLIMBING.includes(FL.ver)||FL.ver==='SRS'?3.2:DESCENDING.includes(FL.ver)?0.7:FL.ground?0.4:FL.alt>20000?PM.ff(I().crz,I().ci)*PM.wf(gwNowF()):2.4;
+  /* fuel burnt = the fuel flow of the running engines on the E/WD (ecam.js engTarget), calibrated on the OFP envelope (perf.js) */
+  const ff=(typeof engTarget==='function'?engTarget().ff*(FL.eoEng?1:2)/1000:2.4);
   FL.fob=Math.max(0,FL.fob-ff*dt/3600);FL.t+=dt;
   /* speed trend (kt/s), smoothed, for the PFD trend arrow */
   const aNow=(FL.ias-ias0)/(dt||1);FL.acc=(FL.acc??0)+(aNow-(FL.acc??0))*Math.min(1,dt*1.2)}

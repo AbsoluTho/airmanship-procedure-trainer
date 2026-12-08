@@ -16,10 +16,10 @@ function engTarget(){const on=flying(),alt=on?FL.alt:elevO(),q=S.perf,flx=q.flex
   if(FL.stage==='ROLLOUT')return LV.thr==='REVMAX'?{n1:71,n2:88,egt:560,ff:1300}:LV.thr==='REVIDLE'?{n1:25,n2:63,egt:440,ff:350}:{n1:21,n2:60,egt:420,ff:300};
   if(FL.thr==='TO')return flx&&LV.thr!=='TOGA'?{n1:Math.max(80,92.4-(q.flex-30)*0.26),n2:96.2,egt:715,ff:2750}:{n1:92.8,n2:98.4,egt:760,ff:3000};
   const climb=CLIMBING.includes(FL.ver)||FL.ver==='SRS'||(['V/S','FPA'].includes(FL.ver)&&FL.vs>500);
-  if(climb)return{n1:Math.min(91.5,87.4+alt/1e4*1.2),n2:94+alt/1e4*0.8,egt:690-alt/1e4*25,ff:Math.max(1050,1650-alt/1e4*180)};
+  if(climb)return{n1:Math.min(91.5,87.4+alt/1e4*1.2),n2:94+alt/1e4*0.8,egt:690-alt/1e4*25,ff:PM.clbFF(alt,gwNowF())};   /* OFP climb envelope (perf.js) */
   /* idle: OP DES and EXP DES (speed on elevator). A descent on the path (DES, V/S, FPA) keeps the thrust the path needs (see engHold) */
-  if(FL.soe&&DESCENDING.includes(FL.ver))return{n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:280+alt/1e4*25};
-  const gw=gwNowF(),k=gw/64,idleE={n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:280+alt/1e4*25};
+  if(FL.soe&&DESCENDING.includes(FL.ver))return{n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:330+alt/1e4*15};
+  const gw=gwNowF(),k=gw/64,idleE={n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:330+alt/1e4*15};
   /* speed reduction (FL.thrIdle, flight.js): idle while more than 3 kt are left; then out of idle, back to the thrust that holds the speed
      over the last 3 kt. A reduction of 10 kt or less: half-way between idle and that thrust, then the same build-up. */
   const over=(FL.ias||0)-(FL.spdT??FL.ias),hold=engHold(alt,gw,k);
@@ -35,18 +35,18 @@ function engHold(alt,gw,k){
      the idle deceleration at this rate of descent over the level one (level: all of it; 2000 ft/min clean: none, idle) */
   const vsD=flying()?FL.vs:0,conf=FL.conf==='0'?0:FL.conf==='FULL'?4:+FL.conf[0]||1;
   if(vsD<-100&&conf<3&&typeof idleDecel==='function'){const lvl=engHoldL(alt,gw,k,true),fr=Math.max(0,Math.min(1,idleDecel(vsD,FL.gs)/(idleBase()*(1+spbEff())))),
-      idle={n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:280+alt/1e4*25},m=(a,b)=>a+(b-a)*fr;
-    return{n1:m(idle.n1,lvl.n1),n2:m(idle.n2,lvl.n2),egt:m(idle.egt,lvl.egt),ff:m(idle.ff,lvl.ff)}}
+      idle={n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:330+alt/1e4*15},m=(a,b)=>a+(b-a)*fr;
+    return{n1:m(idle.n1,lvl.n1),n2:m(idle.n2,lvl.n2),egt:m(idle.egt,lvl.egt),ff:idle.ff+(lvl.ff-idle.ff)*fr*fr}}   /* fuel flow near idle on the descent path, as the OFP descent (perf.js) */
   return engHoldL(alt,gw,k,false)}
 /* thrust that holds the speed in level flight (lvl) or on the present path; approach thrust in landing configuration */
 function engHoldL(alt,gw,k,lvl){
-  if(alt>20000)return{n1:58+alt/34000*25*k,n2:84+alt/34000*7,egt:520+alt/34000*90,ff:FL.ver==='ALT'||FL.ver.startsWith('ALT')?(PM.ff(I().crz,I().ci)*PM.wf(gw)*500):1100};
+  if(alt>20000)return{n1:58+alt/34000*25*k,n2:84+alt/34000*7,egt:520+alt/34000*90,ff:FL.ver==='ALT'||FL.ver.startsWith('ALT')?(PM.ff(alt/100,I().ci)*PM.wf(gw)*500):1100};   /* level: OFP cruise envelope at the present level */
   const conf=FL.conf==='0'?0:FL.conf==='FULL'?4:+FL.conf[0]||1,fpa=lvl?0:FL.vs/Math.max(100,FL.gs)/101.27*57.3;
   /* approach in landing configuration, stabilised on a 3 degree path at VAPP: CONF 3 45 to 55 % N1, CONF FULL 55 to 63 % N1, rising with the
      gross weight (50 t to 66 t). More on a shallower path or in level flight, towards idle while still decelerating. */
   if(conf>=3){const kw=Math.max(0,Math.min(1,(gw-50)/16)),base=conf===4?55+8*kw:45+10*kw;
-    const n1=FL.ver==='FLARE'?30:Math.max(30,Math.min(88,base+(fpa+3)*6));return{n1,n2:68+n1*0.24,egt:440+n1*2.4,ff:Math.max(350,n1*n1*0.36)}}
-  return{n1:Math.max(30,52+conf*2.5+fpa*6+alt/1e4*6),n2:78+conf,egt:500+conf*10,ff:Math.max(350,900+conf*80+fpa*240)}}
+    const n1=FL.ver==='FLARE'?30:Math.max(30,Math.min(88,base+(fpa+3)*6));return{n1,n2:68+n1*0.24,egt:440+n1*2.4,ff:Math.max(350,n1*n1*0.22)}}   /* about 800 kg/h per engine on a 3 degree path in CONF FULL */
+  return{n1:Math.max(30,52+conf*2.5+fpa*6+alt/1e4*6),n2:78+conf,egt:500+conf*10,ff:Math.max(350,PM.ff(alt/100,I().ci)*PM.wf(gw)*500+conf*80+fpa*240)}}   /* OFP level envelope below FL200 */
 function engStep(){const tg=engTarget(),t=flying()?FL.t:0,dt=EC.t==null?99:Math.max(0,t-EC.t);EC.t=t;
   for(let i=0;i<2;i++){const e=EC.eng[i];if(!e||dt>60||!flying()){EC.eng[i]=Object.assign({},tg);continue}
     const mv=(k,r)=>{e[k]+=Math.max(-r*dt,Math.min(r*dt,tg[k]-e[k]))};mv('n1',6);mv('n2',4);mv('egt',30);mv('ff',400)}
