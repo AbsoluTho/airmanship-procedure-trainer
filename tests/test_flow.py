@@ -146,7 +146,7 @@ async def run(url,b):
     assert r==['GAS MUNPI ROSUL EMURI KUKNI PMA SISUD ASLAD RBG NOMDA','NOMD1A','ILS34L','OEGSOEJN',7900,'OEMA',0],f'FAD400 Gassim - Jeddah: airways H616 and B544 through PMA: {r}'
     # fuel envelope from the OFPs (perf.js): cruise FL350 at 65 t, holding at 60 t, climb to FL350 at 65 t, straight-in descent from FL340
     r=await pg.evaluate("[+PM.ff(350,15).toFixed(3),+PM.hold(60).toFixed(2),+PM.climb(350,65).f.toFixed(3),Math.round(PM.climb(350,65).t),+PM.desc(340).f.toFixed(3),Math.round(PM.clbFF(0,65))]")
-    assert r==[2.16,1.75,1.487,22,0.236,3120],f'OFP fuel envelope: {r}'
+    assert r==[2.111,1.75,1.384,21,0.218,3120],f'OFP fuel envelope (A320neo OFPs): {r}'
     # VLS by configuration (FlyByWire NXSpeeds): clean, CONF 1+F take-off, CONF FULL landing at 60 t; alpha prot and alpha max from VS1g
     r=await pg.evaluate("[Math.round(fbwSpd(FBW_VLS,0,60,0,0)),Math.round(fbwSpd(FBW_VLSTO,1,64.4,0,0)),vls(60,false),vls(60,true),Math.round(fbwSpd(FBW_VS,4,60,1,0)*1.10),Math.round(fbwSpd(FBW_VS,4,60,1,0)*1.04),Math.round(fbwSpd(FBW_VLS,0,60,0,30000))]")
     assert r==[192,131,124,134,111,105,202],f'VLS tables: {r}'
