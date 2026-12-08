@@ -144,8 +144,8 @@ function flightReady(){const a=S.active,i=I(),q=S.perf,f=S.fuel,miss=[];
 /* V speeds: the pilot's entries are used as entered (any order); a blank one is computed from the take-off weight */
 function vFill(){const q=S.perf,f=S.fuel,tow=(f.zfw||58)+(f.block||8)-(f.taxi??0.2),v2=q.v2||Math.round(150*Math.sqrt(tow/66.8));
   if(!q.v2)q.v2=v2;if(!q.vr)q.vr=Math.min(q.v2,v2-4);if(!q.v1)q.v1=Math.min(q.vr,v2-9)}
-function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;FL.tdSpd=null;FL.cfgP=null;FL.vlsT=null;FL.vlsD=null;FL.toCfg=true;FL.toFlaps=S.perf.flaps||1;
-  cockpitAudio.reset();
+function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;FL.tdSpd=null;FL.spdCstOn={};FL.spdU=0;FL.cfgP=null;FL.vlsT=null;FL.vlsD=null;FL.toCfg=true;FL.toFlaps=S.perf.flaps||1;
+  cockpitAudio.reset();FL.spdCstOn={};
   const P=buildPath(),o=DB.apt[orig()],r=o.rwy[S.active.rwy],tr=r.crs+(o.var||0);
   Object.assign(FL,{active:true,running:true,destSeen:undefined,planNew:false,t:0,utc0:Date.now(),path:P,s:0,seg:1,xtk:0,pos:r.pos,hdgT:tr,trkT:tr,roll:0,pitch:0,alt:r.tdze??o.elev,vs:0,ias:0,tas:0,gs:0,mach:0,
     ground:true,lat:'RWY',latArm:FCU.hdgMgd&&!S.active.noSid&&!(S.active.legs[1]&&S.active.legs[1].k==='disc')?'NAV':null,ver:'SRS',verArm:[FCU.lvlch?'CLB':'OP CLB'],thr:'IDLE',conf:['0','1+F','2','3','FULL'][LV.flaps],gear:true,gearPos:1,gaFlap:false,pmGearT:null,pmF3T:null,revDone:false,
@@ -219,7 +219,13 @@ function flightReset(){S.eo=false;Object.assign(FL,{active:false,running:false,d
 /* ---------- go-around (thrust levers to TOGA) ----------
    MAN TOGA, SRS, GA TRK with NAV armed; GA phase. The missed approach becomes the active route (green) from the go-around point,
    and the approach is strung again after it (behind a discontinuity), to be flown once the approach phase is activated again. */
-const DECEL_NM=25;
+const DECEL_NM=25;   /* the farthest the DECEL point can be */
+/* DECEL pseudo waypoint (decelerated approach): where the deceleration from the speed flown before it (the descent speed, the speed
+   limit or a speed constraint) to VAPP must begin for VAPP at 1000 ft AAL (about 3 NM), at about 8 kt per NM on the approach path with
+   the configuration changes; 10 to 25 NM from the threshold. A speed constraint before it is flown until the DECEL point. */
+function decelNm(){let va=135,v0=250;try{if(typeof flying==='function'&&flying()){va=vappNow(cfgSpeeds(),S.p2)||135;
+    v0=Math.min(250,FL.spdU||250,FL.cst&&FL.cst.spd?FL.cst.spd:999)}else{va=S.p2&&S.p2.vapp?S.p2.vapp:135}}catch(e){}
+  return Math.max(10,Math.min(DECEL_NM,3+(v0-va)/8))}
 /* ---- deceleration at idle (kt lost per NM flown), from the configuration and the rate of descent ----
    gear up (clean, CONF 1, CONF 2): level 10, 1000 ft/min down 5, 2000 ft/min down 0;
    gear down: 5 more (15, 10, 5); landing configuration (CONF 3 or FULL with the gear down): 10 more (20, 15, 10);
@@ -480,13 +486,14 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       /* engine out (FMGC EO condition): managed speed green dot in climb and cruise */
       if(FL.eoEng&&S.eo&&(FCU.spdMgd||FCU.spd==null)&&['CLB','CRZ'].includes(S.phase)){spdT=sp.GD;mm=false}
       FL.spdIsMach=!FCU.spdMgd&&FCU.spd!=null?FCU.mach:mm;if(FCU.spdMgd)FCU.mach=mm;
-      /* speed constraint (managed speed only) */
+      /* speed constraint (managed speed only); the unconstrained managed speed is kept for the deceleration point of the next one */
+      FL.spdU=spdT;
       if((FCU.spdMgd||FCU.spd==null)&&CK.spd!=null&&!['EXP CLB','EXP DES'].includes(FL.ver))spdT=Math.max(sp.VLS,Math.min(spdT,CK.spd));
       if(FL.ver==='FLARE')spdT=Math.min(spdT,FL.ias-dt)}   /* about 1 kt/s lost in the flare */
     /* ---- phases ---- */
     if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-crz)<50)S.phase='CRZ';
     if((S.phase==='CRZ'||S.phase==='CLB')&&FL.s>FL.path.len*0.4&&(vsT<0||FL.vs<-300)&&(DESCENDING.includes(FL.ver)||FL.ver==='V/S'||FL.ver==='FPA')&&FL.alt<crz-200)S.phase='DES';
-    if(S.phase==='DES'&&dtg<DECEL_NM&&['NAV','LOC*','LOC'].includes(FL.lat))S.phase='APPR';   /* DECEL: approach phase in NAV or LOC, else ACTIVATE APPR PHASE */
+    if(S.phase==='DES'&&dtg<decelNm()&&['NAV','LOC*','LOC'].includes(FL.lat))S.phase='APPR';   /* DECEL: approach phase in NAV or LOC, else ACTIVATE APPR PHASE */
     /* ---- configuration (PM) ---- */
     /* configuration: flaps and landing gear on the pilot's commands (LEVERS panel), no automatic sequence */
     /* any other vertical mode (FPA, V/S, DES, FINAL) near the runway: flare at 40 ft, then touchdown and rollout */
