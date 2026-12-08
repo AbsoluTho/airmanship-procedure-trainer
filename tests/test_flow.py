@@ -136,7 +136,7 @@ async def run(url,b):
         for(const[c,w]of[['3',50],['3',66],['FULL',50],['FULL',66]]){FL.conf=c;window.gwNowF=()=>w;r.push(Math.round(engTarget().n1))}Object.assign(FL,f0);window.gwNowF=g0;return r})();
       S.active=A0;S.init=I0;S.page=pg0;S.sp=sp0;S.prog.to=pr0;S.fpOff=off0;S.msg='';S.tmpy=null;S.coRte=null;render();return out})()""")
     assert v22=={'prog':['OEDF34R',0],'bad':'OEDF34R','vor':[True,True,3],'lr':'ALTLR','aw':'ALTAWY','alt':'PEGUR SIGRO IVUDA WEJ LABUN NETOL DEMSU TBK|Z712V54','next':'PEGUR WEJ','cg':[True,True],'n1':[45,55,55,63]},f'v0.22 checks: {v22}'
-    assert await pg.evaluate("[!document.querySelector('#v-mcdu .side'),!!document.querySelector('#v-mcdu #deck'),OFPS.length,AOC_OFP.FAD122.rte,buildRoute(CO_RTES.OERKOEJN1).star].join()")=='true,true,15,OEJNOERK1,VEME1A','MCDU tab without the Exercise and How to cards; 14 OFP flights'
+    assert await pg.evaluate("[!document.querySelector('#v-mcdu .side'),!!document.querySelector('#v-mcdu #deck'),OFPS.length,AOC_OFP.FAD122.rte,buildRoute(CO_RTES.OERKOEJN1).star,AOC_OFP.FAD399.rte].join()")=='true,true,16,OEJNOERK1,VEME1A,OEJNOEGS1','MCDU tab without the Exercise and How to cards; 16 OFP flights'
     r=await pg.evaluate("""(()=>{const a=buildRoute(CO_RTES.OERKOEAB1),b=buildRoute(CO_RTES.OEABOERK1),w=p=>p.legs.filter(l=>l.k==='wpt'&&l.seg==='enr').map(l=>l.id).join(' ');
       return[AOC_OFP.FAD13.rte,a.sid,w(a),AOC_OFP.FAD14.rte,w(b),b.star,b.appr,(b.legs.find(l=>l.id==='ALMIN')||{}).step]})()""")
     assert r==['OERKOEAB1','MERV2E','ASMIS PUSUM OBSAM RAKLI SENRA EMEKO KEDAS','OEABOERK1','ABH DUMSI IRBAB KATIX ALMIN EGMOT ULDUP DANOM UMRAN','MOBA1A','ILS15LY',33000],f'FAD13 / FAD14 Riyadh - Abha: airways Z414, V40, H75, Q313 and the step climb at ALMIN: {r}'

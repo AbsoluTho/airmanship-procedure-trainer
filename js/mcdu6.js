@@ -26,7 +26,8 @@ const CO_RTES={
   OEJNOERK1:{from:'OEJN',to:'OERK',altn:'OEJN',rwy:'16R',sid:'EGRE2F',route:[['T532','ORDEM']],star:'ORDE1A',appr:'ILS15LY',via:'RK621'},
   OERKOEJN1:{from:'OERK',to:'OEJN',altn:'OEMA',rwy:'15L',sid:'UMAS1E',route:[['Y155','VEMEM']],star:'VEME1A',appr:'ILS34L',via:'ITUXI'},
   /* OFP of 8 Dec 2026 */
-  OEGSOEJN1:{from:'OEGS',to:'OEJN',altn:'OEMA',rwy:'15',sid:'RWYHDG',route:[['DCT','GAS'],['H616','PMA'],['B544','NOMDA']],star:'NOMD1A',appr:'ILS34L',via:'ITUXI'}};
+  OEGSOEJN1:{from:'OEGS',to:'OEJN',altn:'OEMA',rwy:'15',sid:'RWYHDG',route:[['DCT','GAS'],['H616','PMA'],['B544','NOMDA']],star:'NOMD1A',appr:'ILS34L',via:'ITUXI'},
+  OEJNOEGS1:{from:'OEJN',to:'OEGS',altn:'OEMA',rwy:'16R',sid:'EGRE2F',route:[['B417','GAS']],appr:'ILS15',via:'GAS'}};
 /* AOC answers to INIT REQUEST, by flight number (company route and INIT A data) */
 const AOC_OFP={TRN385:{rte:'OEJNOETB1',ci:20,crz:340,temp:-46,tropo:36000},
   FAD385:{rte:'OEJNOETB1',ci:20,crz:340,temp:-45,tropo:36090},
@@ -43,7 +44,8 @@ const AOC_OFP={TRN385:{rte:'OEJNOETB1',ci:20,crz:340,temp:-46,tropo:36000},
   FAD14:{rte:'OEABOERK1',ci:15,crz:170,temp:-8,tropo:36090},
   FAD429:{rte:'OEJNOEAH1',ci:15,crz:370,temp:-54,tropo:36090},
   FAD430:{rte:'OEAHOEJN1',ci:15,crz:380,temp:-57,tropo:36090},
-  FAD400:{rte:'OEGSOEJN1',ci:15,crz:320,temp:-38,tropo:36090}};
+  FAD400:{rte:'OEGSOEJN1',ci:15,crz:320,temp:-38,tropo:36090},
+  FAD399:{rte:'OEJNOEGS1',ci:15,crz:310,temp:-35,tropo:36090}};
 
 /* ---------- pilot data kept in this browser: stored waypoints and stored routes ---------- */
 const STORE_KEY='airmanship.stored.v1';

@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.25)
+## Status: Phase 3 prototype (v0.25.26)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,7 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.26**: FAD399 Jeddah to Gassim (OFP of 08DEC26, FL310, CI15): company route OEJNOEGS1, 16R EGRE2F, B417 to GAS, ILS 15 via GAS, alternate OEMA; INIT REQUEST FAD399 uplinks it. NAV no longer jumps ahead along the path where it comes back close to itself (an approach that overflies the airport VOR, such as GAS for the ILS 15 at Gassim): progress stays on the present segment and the next one; before, the F-PLN sequenced straight to the destination over GAS and the approach was lost.
 - **v0.25.25**: NAV armed never turns the aircraft back to a route it is moving away from: after a SEC F-PLN is activated (or swapped) or a DIR TO RADIAL IN is inserted, the aircraft keeps its heading with NAV armed, and NAV captures only on a converging intercept (with the turn lead) or when the route is under the aircraft (within 0.3 NM); FlyByWire's capture within 2 turn radii while diverging is dropped. NAV engaged dashes the FCU HDG/TRK window. With the LOC captured (LOC*, LOC, LAND, FLARE, ROLL OUT) the HDG/TRK window shows dashes with the managed dot. The PFD speed target stays at VAPP from the flare to the stop instead of following the speed down (FlyByWire keeps the FMGC target).
 - **v0.25.24**: speed tape bands with the FlyByWire SpeedIndicator geometry (1 unit = 1 kt): alpha max a solid red bar 3.4 wide, alpha prot a barber pole 2.9 wide (amber blocks 1.4 high, gaps 1.5 with the outer edge line), VLS a line 2.0 right of the tape edge with a cap at the top, overspeed barber pole 3.0 wide (red blocks 2.4, gaps 2.6 with the outer edge line). They were 8 px wide.
 - **v0.25.23**: PFD speed tape protections, altitude tape labels, FMA box room and contrast.
