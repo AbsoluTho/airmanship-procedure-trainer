@@ -30,8 +30,10 @@ function drawFcu(){if(!fcuG)return;const g=fcuG,c=g.canvas,k=c.width/(917-82);g.
   /* HDG/TRK */
   lbl(FCU.trkFpa?'TRK':'HDG',275,50);lbl('LAT',355,50);lbl(FCU.trkFpa?'TRK':'HDG',443,68);
   const hdgPre=FCU.hdgPre!=null&&now<FCU.hdgPreT;
-  if(FCU.hdgMgd&&!hdgPre)seg('---',278,84);else seg(String(hdgPre?FCU.hdgPre:FCU.hdg).padStart(3,'0'),278,84);
-  if(FCU.hdgMgd)dot(372,70);
+  /* LOC captured (LOC*, LOC, LAND, FLARE, ROLL OUT): the HDG/TRK window is dashed and the lateral managed dot is lit */
+  const locCap=typeof FL!=='undefined'&&['LOC*','LOC','LAND','FLARE','ROLL OUT'].includes(FL.lat);
+  if((FCU.hdgMgd||locCap)&&!hdgPre)seg('---',278,84);else seg(String(hdgPre?FCU.hdgPre:FCU.hdg).padStart(3,'0'),278,84);
+  if(FCU.hdgMgd||locCap)dot(372,70);
   /* ALT and V/S */
   lbl(FCU.trkFpa?'FPA':'V/S',516,68);lbl('ALT',668,50);lbl('LVL/CH',733,50);lbl(FCU.trkFpa?'FPA':'V/S',840,50);
   g.strokeStyle=FAMB;g.lineWidth=2;g.beginPath();g.moveTo(705,48);g.lineTo(705,40);g.lineTo(728,40);g.moveTo(796,40);g.lineTo(836,40);g.lineTo(836,48);g.stroke();
