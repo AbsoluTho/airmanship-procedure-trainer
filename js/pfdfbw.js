@@ -154,3 +154,76 @@ function fbwSpeed(g,d){
   /* Mach: above M.50, until below M.45 */
   if(d.mach>0.5)FBW_SPD.mach=true;else if(!(d.mach>=0.45))FBW_SPD.mach=false;
   if(FBW_SPD.mach)fbwT(g,'.'+Math.round(d.mach*1000),5.566751,137.03004,'Largest','g','start')}
+
+/* ---------- altitude: AltitudeIndicator.tsx, DigitalAltitudeReadout.tsx, LinearDeviationIndicator.tsx ----------
+   7.5 units per 100 ft, display range +/-570 ft, tape x 117.75-130.85, y 38.086-123.56, reference y 80.82.
+   d: {alt, std, baro (text), flash (altimeter reference flashing), tgt, tgtCol ('c'|'m'|'w'), landElev, mda, ra, vdev, metric, metricTgt} */
+function fbwAltitude(g,d){
+  const a=d.alt,K=7.5/100,R=570;
+  fbwF(g,'m130.85 123.56h-13.096v-85.473h13.096z','grey');
+  g.save();g.beginPath();g.rect(115.23,38.086,20.35,85.474);g.clip();
+  /* landing elevation (earth) within 570 ft in the approach and landing */
+  if(d.landElev!=null&&a-d.landElev<=R)fbwF(g,'m130.85 123.56h-13.096v'+((a-d.landElev-R)*K)+'h13.096z','earth');
+  /* graduations every 100 ft, labels every 500 ft in hundreds (VerticalTape, display range 570 + 60) */
+  g.save();g.translate(0,a*K);
+  {const cv=Math.max(Math.min(a,50000),-1500);let lo=Math.max(Math.round((cv-630)/100)*100,-1500);if(lo<a-630)lo+=100;
+    for(let i=0;i<13;i++){const e=lo+i*100;g.save();g.translate(0,-e*K);fbwS(g,'m130.85 80.819h-2.0147','w');
+      if(e%500===0)fbwT(g,String(Math.abs(e)/100).padStart(3,'0'),123.28826,82.64006,'Medium','w','middle');g.restore()}}
+  g.restore();g.restore();
+  /* --- offtape --- */
+  fbwS(g,'m117.75 123.56h17.83m-4.7345-85.473v85.473m-13.096-85.473h17.83','w');
+  if(d.mda!=null&&Math.abs(d.mda-a)<=R)fbwF(g,'m 127.9276,'+(80.249604-(d.mda-a)*K)+' h 5.80948 v 1.124908 h -5.80948 z','a');
+  /* selected altitude (or constraint): the target box on the tape within 570 ft, else its value above or below */
+  if(d.tgt!=null){const c=d.tgtCol||'c',txt=d.std?String(Math.round(d.tgt/100)).padStart(3,'0'):String(Math.round(d.tgt)).padStart(5,' ');
+    if(a-d.tgt>R){fbwT(g,txt.trim(),135.7511,128.70299,'Medium',c,'end');if(d.std)fbwT(g,'FL',120.87094,128.71681,'Small',c,'middle')}
+    else if(a-d.tgt<-R){fbwT(g,txt.trim(),136.22987,37.250134,'Medium',c,'end');if(d.std)fbwT(g,'FL',120.85925,37.125755,'Small',c,'middle')}
+    else{g.save();g.beginPath();g.rect(115.23,38.086,20.35,85.474);g.clip();g.translate(0,(a-d.tgt)*K);const L=d.std?12.5:19.14;fbwF(g,`m117.75 77.784h${L}v6.0476h-${L}z`,'out');
+      fbwS(g,'m122.79 83.831v6.5516h-7.0514v-8.5675l2.0147-1.0079m4.8441-3.0238v-6.5516h-6.8588v8.5675l2.0147 1.0079',c);
+      g.font=FBW.fs.Medium+'px Ecam,monospace';g.fillStyle=FBW.c[c];g.textAlign='left';g.textBaseline='alphabetic';
+      /* white-space: pre — the padded digits keep their places */
+      const cw=g.measureText('0').width;[...txt].forEach((ch,i)=>{if(ch!==' ')g.fillText(ch,118.228+i*cw,83.067062)});g.restore()}}
+  /* altimeter reference: STD (yellow box) or QNH and its value, flashing above the transition altitude / below the transition level */
+  if(!(d.flash&&Math.floor(Date.now()/500)%2)){if(d.std){fbwS(g,'m124.79 131.74h13.096v7.0556h-13.096z','y');fbwT(g,'STD',125.75785,137.36,'Medium','c','start')}
+    else{fbwT(g,'QNH',118.23066,138.11342,'Medium','w','start');fbwT(g,d.baro,141.25583,138.09006,'Medium','c','middle')}}
+  /* metric altitude */
+  if(d.metric){fbwS(g,'m116.56 140.22h29.213v7.0556h-29.213z','y');fbwT(g,'M',142.03537,145.8689,'Medium','c','middle');fbwT(g,String(Math.round(a*0.3048/10)*10),128.64708,145.86191,'Medium','g','middle');
+    if(d.metricTgt!=null){fbwT(g,String(Math.round(d.metricTgt*0.3048/10)*10),94.088852,37.926617,'Smallest','c','middle');fbwT(g,'M',105.25774,37.872921,'Smallest','c','middle')}}
+  /* readout background, ground reference (RA, red), readout drums */
+  fbwF(g,'m130.85 85.308h-13.13v-8.9706h13.13v-2.671h8.8647v14.313h-8.8647z','out');
+  if(d.ra!=null&&d.ra<=R)fbwF(g,'m131.15 123.56h2.8709v'+((d.ra-R)*K)+'h-2.8709z','r');
+  {const col=d.mda!=null&&a<d.mda?'a':'g',abs=Math.abs(Math.max(Math.min(a,50000),-1500)),tens=abs%100,hv=Math.floor((abs/100)%10);
+    const hp=tens>80?tens/20-4:0,tv=Math.floor((abs/1000)%10),tp=hv>=9?hp:0,ttv=Math.floor((abs/10000)%10),ttp=tv>=9?tp:0;
+    /* Drum: digits at -elementPosition*ds/vs, the group at +position*ds/vs, inside its window */
+    const drum=(ox,oy,w,h,pos,val,vs,ds,rng,amount,x,y,size,txt,showZero)=>{g.save();g.translate(ox,oy);g.beginPath();g.rect(0,0,w,h);g.clip();g.translate(0,pos*ds/vs);
+      let hP=Math.round((pos+rng)/vs)*vs;if(hP>pos+rng)hP-=vs;let hV=Math.round((val+rng)/vs)*vs;if(hV>val+rng)hV-=vs;
+      for(let i=0;i<amount;i++){let ev=hV-i*vs;const ep=hP-i*vs;if(!showZero&&ev===0)ev=NaN;const t=txt(ev);if(t!=='')fbwT(g,t,x,y-ep*ds/vs,size,col,'middle')}g.restore()};
+    const hund=v=>v<0?String(v+1):v>=10?String(v-10):String(v),tns=v=>v<0?String(v+100):v>=100?String(v-100).padEnd(2,'0'):String(v).padEnd(2,'0');
+    drum(117.754,76.3374,13.5,8.9706,ttp,ttv,1,7,1,2,2.498,7.1,'Largest',v=>Number.isNaN(v)?'':String(v),false);
+    drum(117.754,76.3374,13.5,8.9706,tp,tv,1,7,1,2,7.18,7.1,'Largest',v=>Number.isNaN(v)?'':String(v%10),ttv!==0);
+    drum(117.754,76.3374,13.5,8.9706,hp,hv,1,7,1,10,11.631,7.1,'Largest',hund,true);
+    drum(130.85,73.6664,8.8647,14.313,tens,tens,20,4.7,40,4,4.5894,8.9133,'Smallest',tns,true)}
+  fbwS(g,'m117.75 76.337h13.096v-2.671h8.8647v14.313h-8.8647v-2.671h-13.096','y');
+  if(a<0){fbwT(g,'N',121.51714,77.956947,'Large','w','end');fbwT(g,'E',121.7,83.251389,'Large','w','end');fbwT(g,'G',121.63675,88.486031,'Large','w','end')}
+  /* vertical deviation from the managed descent path: green dot, 40.5 units for 500 ft (dot low: above the path); half dot and the value beyond */
+  if(d.vdev!=null){const dv=d.vdev,po=Math.max(-500,Math.min(500,dv))*40.5/500,rd=String(Math.min(99,Math.round(Math.abs(dv)/100))).padStart(2,'0');
+    g.save();g.translate(0,po);
+    if(dv>540){fbwF(g,'m116.24 80.796c4.9e-4 0.83465 0.67686 1.511 1.511 1.511 0.83418 0 1.5105-0.67636 1.511-1.511h-1.511z','g')}
+    else if(dv<-540){fbwF(g,'m116.24 80.796c4.9e-4 -0.83466 0.67686-1.511 1.511-1.511 0.83418 0 1.5105 0.67635 1.511 1.511h-1.511z','g')}
+    else if(Math.abs(dv)<500)fbwF(g,'m119.26 80.796a1.511 1.5119 0 1 0-3.022 0 1.511 1.5119 0 1 0 3.022 0z','g');g.restore();
+    if(dv>540)fbwT(g,rd,110,123,'Smallest','g','start');else if(dv<-540)fbwT(g,rd,110,42.5,'Smallest','g','start')}}
+
+/* ---------- vertical speed: VerticalSpeedIndicator.tsx ---------- */
+function fbwVsY(v){const a=Math.abs(v),s=Math.sign(v);if(a<1000)return v/1000*-27.22;if(a<2000)return(v-s*1000)/1000*-10.1-s*27.22;if(a<6000)return(v-s*2000)/4000*-10.1-s*37.32;return s*-47.37}
+/* d: {vs, ra} */
+function fbwVs(g,d){
+  fbwF(g,'m151.84 131.72 4.1301-15.623v-70.556l-4.1301-15.623h-5.5404v101.8z','grey');
+  ['m149.92 54.339v-1.4615h1.9151v1.4615z','m149.92 44.26v-1.4615h1.9151v1.4615z','m149.92 34.054v-1.2095h1.9151v1.2095z','m151.84 107.31h-1.9151v1.4615h1.9151z',
+   'm151.84 117.39h-1.9151v1.4615h1.9151z','m151.84 127.59h-1.9151v1.2095h1.9151z'].forEach(p=>fbwF(g,p,'w'));
+  ['m149.92 67.216h1.7135h0','m151.84 48.569h-1.9151h0','m151.84 38.489h-1.9151h0','m149.92 94.43h1.7135h0','m151.84 113.08h-1.9151h0','m151.84 123.16h-1.9151h0'].forEach(p=>fbwS(g,p,'w','Small'));
+  [['1',148.47067,109.72845],['2',148.24495,119.8801],['6',148.27068,129.90607],['1',148.49667,55.316456],['2',148.26495,45.356102],['6',148.21367,35.195072]].forEach(([t,x,y])=>fbwT(g,t,x,y,'Smallest','w','middle'));
+  fbwF(g,'m145.79 80.067h6.0476v1.5119h-6.0476z','y');
+  const vs=d.vs||0,y=fbwVsY(vs),a=Math.abs(vs),raOk=d.ra!=null;
+  const exc=a>=6000||(vs<=-2000&&raOk&&d.ra<=2500&&d.ra>=1000)||(vs<=-1200&&raOk&&d.ra<=1000),col=exc?'a':'g';
+  const cx=162.74,cy=80.822,dxF=12,dxB=5;fbwS(g,`m${cx-dxB} ${cy+(dxB/dxF)*y} l ${dxB-dxF} ${(1-dxB/dxF)*y}`,col,'Huge',true);
+  if(a>=200){g.save();g.translate(0,y-Math.sign(vs)*2.4);fbwF(g,'m158.4 83.011h-7.0514v-4.3989h7.0514z',d.bg||FBW.c.out);
+    fbwT(g,(Math.round(a/100)<10?'0':'')+Math.round(a/100),155.14055,82.554756,'Smallest',col,'middle');g.restore()}}

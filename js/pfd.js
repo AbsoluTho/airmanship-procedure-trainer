@@ -73,56 +73,21 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
       trend:on&&FL.ias>=30&&FL.stage!=='STOP'?(FL.acc||0)*10:null,mach:on?FL.mach:0,decel:on&&FL.stage==='ROLLOUT'&&!!LV.decel});
     g.restore()}
 
-  /* ---- altitude tape (x 477-526, y 182-497, 0.278 px/ft) ---- */
-  const apx=0.278,ay=v=>SY-(v-alt)*apx;
-  g.save();g.beginPath();g.rect(460,182,70,315);g.clip();g.fillStyle=PC.tape;g.fillRect(477,182,49,315);
-  for(let v=Math.floor((alt-650)/100)*100;v<=alt+650;v+=100){const y=ay(v);L(515,y,526,y,'w',2);
-    if(v%500===0&&v>=0){g.save();g.translate(481,y);g.scale(0.82,1);T(String(Math.round(v/100)).padStart(3,'0'),0,0,'w',21);g.restore();   /* narrow digits, clear of the ticks on the right */g.strokeStyle=PC.w;g.lineWidth=2;g.beginPath();g.moveTo(471,y-5);g.lineTo(477,y);g.lineTo(471,y+5);g.stroke()}}
-  /* FlyByWire A32NX AltitudeIndicator: landing elevation (earth fill, runway elevation and below) in the final approach and
-     landing (below 800 ft in approach, until the end of the landing roll), within 570 ft; MDA: amber bar on the right edge of the
-     tape in the approach, within 570 ft of the BARO minimum entered on PERF APPR */
-  {const ld=on&&(FL.stage==='ROLLOUT'||FL.stage==='STOP'&&S.phase==='DONE'||!FL.ground&&['APPR','DES','GA'].includes(S.phase)&&FL.alt-groundElev()<800);
-    if(ld){const ge=groundElev()+(alt-FL.alt),yg=ay(ge);if(alt-ge<=570&&yg<497){g.fillStyle='#6b5638';g.fillRect(477,Math.max(182,yg),49,497-Math.max(182,yg));L(477,yg,526,yg,'#d9c39a',2)}}}
-  if(on&&!FL.ground&&S.p2&&S.p2.baro!=null&&['APPR','DES','GA'].includes(S.phase)&&Math.abs(S.p2.baro-alt)<=570){const ym=ay(S.p2.baro);g.fillStyle=PC.a;g.fillRect(506,ym-3,20,6)}
-  g.restore();
-  L(477,182,543,182,'w',2);L(477,497,543,497,'w',2);L(526,182,526,497,'w',2);
-  /* target altitude (cyan) on the tape, drawn before the readout window so it never crosses the present altitude */
-  /* an altitude constraint that is the next level-off replaces it, in magenta */
-  const cstT=on&&typeof cstTarget==='function'?cstTarget():null,tgtA=cstT??FCU.alt,tgtC=cstT!=null?'m':'b';
-  {const fcu=tgtA,y=ay(fcu);if(y>=182&&y<=497){g.save();g.beginPath();g.rect(477,182,49,315);g.clip();g.strokeStyle=PC[tgtC];g.lineWidth=2.5;g.strokeRect(478,y-10,46,20);g.restore()}}
-  /* vertical deviation (green dot): the managed descent path on the altitude tape; low dot = aircraft above the path */
-  /* also in cruise from 25 NM before T/D: the path comes down from the top of the tape and meets the aircraft at T/D */
-  if(on&&!FL.ground&&(['DES','APPR'].includes(S.phase)||S.phase==='CRZ'&&(FL.s>=FL.td-25||DESCENDING.includes(FL.ver)))&&!['G/S*','G/S','LAND','FLARE','ROLL OUT'].includes(FL.ver)&&FL.path){const dtg=FL.path.sThr-FL.s;
-    if(dtg>0.5){const pa=profileAlt(dtg)+(alt-FL.alt),y=Math.max(196,Math.min(484,ay(pa)));g.fillStyle=PC.g;g.beginPath();g.arc(470,y,6.5,0,7);g.fill()}}
-  /* readout window: black band with yellow top and bottom, drum box on the right */
-  /* one open outline round both parts, no line between the hundreds and the tens drum, no left side (FlyByWire AltReadoutOutline) */
-  g.fillStyle='#000';g.fillRect(477,323,50,34);g.fillRect(526,313,32,54);
-  g.strokeStyle=PC.y;g.lineWidth=2.5;g.lineJoin='miter';g.beginPath();g.moveTo(477,323);g.lineTo(526,323);g.lineTo(526,313);g.lineTo(558,313);g.lineTo(558,367);
-  g.lineTo(526,367);g.lineTo(526,357);g.lineTo(477,357);g.stroke();
-  const a0=Math.max(0,alt),big=String(Math.floor(a0/100)),d20=Math.floor((a0%100)/20)*20;
-  /* the hundreds of feet in three fixed digit places inside the window (FlyByWire: x 2.5, 7.2, 11.6 of 13.5), narrow digits as the ECAM font */
-  [...big.slice(-3)].reverse().forEach((ch,k)=>{g.save();g.translate([519,503,487][k],SY);g.scale(0.82,1);T(ch,0,0,'g',30,'center');g.restore()});
-  g.save();g.beginPath();g.rect(527,314,30,52);g.clip();const frac=((a0%20)/20)*16;
-  [-2,-1,0,1,2].forEach(k=>{const v=((d20+k*20)%100+100)%100;T(String(v).padStart(2,'0'),542,SY-k*16+frac,'g',18,'center')});g.restore();
-  L(440,SY,470,SY,'y',5);
-  if(FCU.metric){const m=Math.round(alt*0.3048/10)*10,tm=Math.round(FCU.alt*0.3048/10)*10;g.fillStyle='#000';g.fillRect(478,286,64,24);box(478,286,64,24,'y',1.5);T(m+'M',540,298,'g',17,'right');T(tm+'M',540,150,'b',17,'right')}
-  /* target altitude and baro reference */
-  const fcu=tgtA;
-  if(fcu!=null){const t=fcu>=(TA[o]||13000)?'FL'+String(Math.round(fcu/100)).padStart(3,'0'):String(Math.round(fcu)),y=ay(fcu);
-    if(y<182)T(t,517,166,tgtC,27,'center');else if(y>497)T(t,517,514,tgtC,27,'center')}
-  {const ta=TA[o]||13000,tl=(TA[destId()]||13000)+2000,blink=Math.floor(Date.now()/500)%2===0;
-   const climbAbove=on&&!EFIS.std&&altT>ta+200&&['CLB','CRZ'].includes(S.phase),descBelow=on&&EFIS.std&&altT<tl-200&&['DES','APPR'].includes(S.phase);
-   if(EFIS.std){if(!(descBelow&&blink)){box(492,530,56,26,'y',2);T('STD',520,543,'b',20,'center')}}
-   else if(!(climbAbove&&blink)){T('QNH',480,543,'w',20);T(EFIS.inhg?(baroHpa()*0.02953).toFixed(2):String(Math.round(baroHpa())),537,543,'b',20)}}
-
-  /* ---- vertical speed (x 582-617) ---- */
-  const vf=v=>{const a=Math.abs(v),y=a<=1000?a*0.1:a<=2000?100+(a-1000)*0.039:Math.min(174,139+(a-2000)*0.00875);return v>=0?-y:y};
-  g.fillStyle=PC.tape;g.beginPath();g.moveTo(582,155);g.lineTo(602,155);g.lineTo(615,200);g.lineTo(615,480);g.lineTo(602,525);g.lineTo(582,525);g.closePath();g.fill();
-  [[1000,'1'],[2000,'2'],[6000,'6']].forEach(([v,t])=>[1,-1].forEach(s=>{const y=SY+vf(s*v);T(t,592,y,'w',18,'center');g.fillStyle=PC.w;g.fillRect(598,y-2,6,4)}));
-  [500,1500,4000].forEach(v=>[1,-1].forEach(s=>{const y=SY+vf(s*v);L(596,y,604,y,'w',2)}));
-  L(580,SY,600,SY,'y',5);
-  const ny=SY+vf(vs);L(655,SY,598,ny,'g',3.5);
-  if(Math.abs(vs)>=200){const yy=ny+(vs>0?-8:8);g.fillStyle=PC.bg;g.fillRect(600,yy-10,26,20);T(String(Math.round(Math.abs(vs)/100)).padStart(2,'0'),613,yy,'g',18,'center')}
+  /* ---- altitude tape, readout and V/S: FlyByWire port (pfdfbw.js fbwAltitude, fbwVs) ---- */
+  {const air=on&&!FL.ground,cstT=on&&typeof cstTarget==='function'?cstTarget():null,ign=on&&['G/S*','G/S','LAND','FLARE','ROLL OUT','FINAL APP'].includes(FL.ver);
+    const tgtA=ign?FCU.alt:(cstT??FCU.alt),tgtC=ign?'w':cstT!=null?'m':'c';
+    const ta=TA[o]||13000,tl=(TA[destId()]||13000)+2000;
+    const climbAbove=on&&!EFIS.std&&altT>ta+200&&['CLB','CRZ'].includes(S.phase),descBelow=on&&EFIS.std&&altT<tl-200&&['DES','APPR'].includes(S.phase);
+    /* landing elevation in the final approach and landing (below 800 ft in approach, until the end of the landing roll) */
+    const ld=on&&(FL.stage==='ROLLOUT'||FL.stage==='STOP'&&S.phase==='DONE'||air&&['APPR','DES','GA'].includes(S.phase)&&FL.alt-groundElev()<800);
+    const mda=air&&S.p2&&S.p2.baro!=null&&['APPR','DES','GA'].includes(S.phase)?S.p2.baro:null;
+    let vdev=null;if(air&&(['DES','APPR'].includes(S.phase)||S.phase==='CRZ'&&(FL.s>=FL.td-25||DESCENDING.includes(FL.ver)))&&!['G/S*','G/S','LAND','FLARE','ROLL OUT'].includes(FL.ver)&&FL.path){const dtg=FL.path.sThr-FL.s;
+      if(dtg>0.5)vdev=alt-(profileAlt(dtg)+(alt-FL.alt))}
+    g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
+    fbwAltitude(g,{alt,std:EFIS.std,baro:EFIS.inhg?(baroHpa()*0.02953).toFixed(2):String(Math.round(baroHpa())),flash:climbAbove||descBelow,tgt:tgtA,tgtCol:tgtC,
+      landElev:ld?groundElev()+(alt-FL.alt):null,mda,ra:air?Math.max(0,agl):null,vdev,metric:!!FCU.metric,metricTgt:FCU.alt});
+    fbwVs(g,{vs,ra:air?agl:null,bg:PC.bg});
+    g.restore()}
 
   /* ---- heading tape (x 168-434, y 579-614, 5.5 px/deg) ---- */
   const hpx=5.5;g.save();g.beginPath();g.rect(168,579,266,35);g.clip();g.fillStyle=PC.htape;g.fillRect(168,579,266,35);
