@@ -94,12 +94,17 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   g.save();g.beginPath();g.rect(55,182,90,315);g.clip();g.fillStyle=PC.tape;g.fillRect(55,182,64,315);
   for(let v=Math.floor((sv-50)/10)*10;v<=sv+50;v+=10){if(v<30)continue;const y=sy(v);L(108,y,119,y,'w',2.5);if(v%20===0)T(String(v),97,y,'w',21,'right')}
   if(on&&!FL.ground){const sp=cfgSpeeds(),vmax=Math.min(vmaxFor(FL.conf,FL.alt),FL.gear?280:999);   /* VFE of the configuration, VLE 280 with the gear down */
-    for(let y=sy(vmax);y>170;y-=14){g.fillStyle=PC.r;g.fillRect(119,y-14,8,7);g.fillStyle='#000';g.fillRect(119,y-7,8,7)}
+    /* FlyByWire SpeedIndicator geometry (1 unit = 1 kt = 3.69 px here): overspeed barber pole 3.0 wide, red blocks 2.4 high, gaps 2.6 with the outer edge line */
+    {const y0=sy(vmax);g.fillStyle=PC.r;for(let y=y0;y>170;y-=18.6)g.fillRect(119,y-8.9,11.2,8.9);if(y0>170)L(130.2,Math.max(170,y0-1e3),130.2,y0,'r',1.5);
+      L(119,y0,130.2,y0,'r',1.5)}
     const vfe=VFE_NEXT[FL.conf];if(vfe){const y=sy(vfe);L(108,y-2,118,y-2,'a',2);L(108,y+2,118,y+2,'a',2)}
     /* normal law (FlyByWire SpeedIndicator): VLS amber strip down to alpha prot, alpha prot amber/black down to alpha max, alpha max red */
-    const vl=sp.VLS,ap_=sp.AP,am=sp.AMAX;L(122,sy(vl),122,sy(ap_),'a',2.5);
-    for(let y=sy(ap_);y<sy(am);y+=10){g.fillStyle=PC.a;g.fillRect(120,y,8,Math.min(5,sy(am)-y));g.fillStyle='#000';g.fillRect(120,y+5,8,Math.max(0,Math.min(5,sy(am)-y-5)))}
-    g.fillStyle=PC.r;g.fillRect(120,sy(am),8,520-sy(am));
+    /* FlyByWire geometry: VLS a line 2.0 units right of the tape edge with a cap at the top; alpha prot barber pole 2.9 wide, amber blocks
+       1.4 high, gaps 1.5 with the outer edge line; alpha max a solid red bar 3.4 wide */
+    const vl=sp.VLS,ap_=sp.AP,am=sp.AMAX,yv=sy(vl),yp=sy(ap_),ym=sy(am);
+    L(119,yv,126.3,yv,'a',2.5);L(126.3,yv,126.3,yp,'a',2.5);
+    g.fillStyle=PC.a;for(let y=yp;y<ym;y+=10.8)g.fillRect(119,y,10.8,Math.min(5.2,ym-y));L(129.8,yp,129.8,ym,'a',1.5);
+    g.fillStyle=PC.r;g.fillRect(119,ym,12.7,520-ym);
     FL._cs={conf:FL.conf,GD:sp.GD,S:sp.S,F:sp.F}}
   if(on&&FL.ground&&['LINEUP','ROLL'].includes(FL.stage)){if(S.perf.v1)T('1',124,sy(S.perf.v1),'b',22);   /* the pilot's V speeds: V1 '1', VR circle, V2 target */
     /* VR: cyan hollow circle, a little smaller than the green dot */
