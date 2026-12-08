@@ -150,6 +150,10 @@ async def run(url,b):
     # VLS by configuration (FlyByWire NXSpeeds): clean, CONF 1+F take-off, CONF FULL landing at 60 t; alpha prot and alpha max from VS1g
     r=await pg.evaluate("[Math.round(fbwSpd(FBW_VLS,0,60,0,0)),Math.round(fbwSpd(FBW_VLSTO,1,64.4,0,0)),vls(60,false),vls(60,true),Math.round(fbwSpd(FBW_VS,4,60,1,0)*1.10),Math.round(fbwSpd(FBW_VS,4,60,1,0)*1.04),Math.round(fbwSpd(FBW_VLS,0,60,0,30000))]")
     assert r==[192,131,124,134,111,105,202],f'VLS tables: {r}'
+    # NAV armed: moving away from the route, no capture (no turn back) unless the route is under the aircraft; converging, the usual lead
+    r=await pg.evaluate("""(()=>{const k=activeLeg,t=FL.tas,o=[];FL.tas=300;const T=(d,xte,tae)=>{activeLeg=()=>({q:{d},xte,tae});const c=navCapture({});activeLeg=k;return c};
+      o.push(T(1.0,1.0,10),T(0.2,0.2,10),T(0.5,0.5,-30),T(4.0,4.0,-30));FL.tas=t;return o.join(',')})()""")
+    assert r=='false,true,true,false',('NAV capture',r)
     # live weather (wx.js): METAR parsing, the METAR QNH is the actual pressure (PERF APPR QNH never changes the altimeter), surface wind, hourly refresh
     r=await pg.evaluate("""(()=>{const m=metarParse('OEGS 081800Z 31012G22KT CAVOK 22/03 Q1018 NOSIG'),u=metarParse('KJFK 081751Z VRB04KT 10SM M02/M08 A2992'),k=metarParse('UUEE 081800Z 24005MPS 9999 BKN020 M05/M07 Q0998');
       const keep=[JSON.stringify(WX.metar),S.active,S.p2.qnh,EFIS.baro,EFIS.std,WX.set,WX.hour];
