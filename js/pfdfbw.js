@@ -273,21 +273,43 @@ function fbwLs(g,d){
   /* yellow reference line left of the altitude tape */
   fbwF(g,'m 114.84887,80.06669 v 1.51188 h -8.43284 v -1.51188 z','y')}
 
-/* ---------- FMA: FMA.tsx layout (columns, rows, fonts, mode-change boxes, borders); the modes themselves come from setFma ----------
+/* ---------- FMA: FMA.tsx layout (columns, rows, fonts, boxes, borders); the modes themselves come from setFma ----------
    F: {c1..c5: [[text, colour, flash], ...] rows 1-3, msg (row 3 across the first columns), land (mode across the vertical and lateral columns)}
-   box: {c1, c2, c3, land} mode-change box shown; flashOn: the flashing phase */
+   box: {c1, c2, c3, land, c5_0, c5_1, c5_2} mode-change box shown; flashOn: the flashing phase.
+   Every text is fitted inside its box (or its column), measured with the font it is drawn in. */
+const FBW_FONT=sz=>(FBW.fs[sz]||sz)+'px Ecam,"Helvetica Neue",Arial,sans-serif';
+function fbwFit(g,t,x,y,sz,col,maxW,anchor){g.font=FBW_FONT(sz);const w=g.measureText(t).width;
+  if(w<=maxW){fbwT(g,t,x,y,sz,col,anchor||'middle');return}
+  g.save();g.translate(x,0);g.scale(maxW/w,1);fbwT(g,t,0,y,sz,col,anchor||'middle');g.restore()}
 function fbwFma(g,F,box,flashOn){
-  const col=c=>c==='b'?'c':c==='y'?'y':c,ROW=[6.9873109,14.351689,21.641243],X=[16.782249,49.921795,84.856567,118.45866,145.61546],W=[33.117,33.124,36.279,31.2,25.03];
+  const col=c=>c==='b'?'c':c,ROW=[6.9873109,14.351689,21.641243];
   const shared=!!F.land,msg=!!F.msg;
   g.strokeStyle=FBW.c.grey;g.lineWidth=FBW.sw.Normal*FBW_MM;g.lineCap='round';
   [[33.117,msg?15.766:20.864],shared?null:[66.241,msg?15.766:20.864],[102.52,20.864],[133.72,20.864]].forEach(b=>{if(!b)return;g.beginPath();g.moveTo(b[0],0.33732);g.lineTo(b[0],0.33732+b[1]);g.stroke()});
-  const BW=[27.127,27.918,31.025],BOX=['m3.3 1.8143h27.127v6.0476h-27.127z','m35.756 1.8143h27.918v6.0476h-27.918z','m99.87 1.8143v6.0476h-31.025l1e-6 -6.0476z'];
-  ['c1','c2','c3','c4','c5'].forEach((c,k)=>{(F[c]||[]).forEach((ln,j)=>{if(!ln||!ln[0])return;if(ln[2]&&!flashOn)return;
-    let sz=j===0&&k<3?'Medium':(k>=3?'Medium':'MediumSmaller');g.font=FBW.fs[sz]+'px Ecam,monospace';if(g.measureText(ln[0]).width>(j===0&&k<3?BW[k]-1.2:W[k]-1.5))sz='MediumSmaller';
-    /* row 1 of the first three columns fits inside the mode-change box (V/S +1500, ALT CRZ*), boxed or not */
-    g.font=FBW.fs[sz]+'px Ecam,monospace';const wd=g.measureText(ln[0]).width,fit=j===0&&k<3?BW[k]-1.2:W[k]-1.5;
-    /* still too wide (1 FD 2, FlyByWire word-spacing -1.98): narrowed to the column */
-    if(wd>fit){g.save();g.translate(X[k],0);g.scale(fit/wd,1);fbwT(g,ln[0],0,ROW[j]??ROW[2],sz,col(ln[1]),'middle');g.restore()}else fbwT(g,ln[0],X[k],ROW[j]??ROW[2],sz,col(ln[1]),'middle')});
-    if(k<3&&box[c])fbwS(g,BOX[k],'w')});
-  if(F.land){fbwT(g,F.land,67.9795,6.8893085,'Medium','g','middle');if(box.land)fbwS(g,'m50.178 1.8143h35.174v6.0476h-35.174z','w')}
-  if(F.msg)fbwT(g,F.msg,51.5,21.627102,'Medium','w','middle')}
+  const P=(t)=>t&&t[0]&&!(t[2]&&!flashOn);
+  /* --- A: thrust. MAN TOGA / MCT / FLX xx / GA SOFT: two lines in a permanent white box sized to the mode (FlyByWire A1 cell) --- */
+  {const c=F.c1||[],r0=c[0],r1=c[1];
+    if(r0&&r0[0]==='MAN'&&r1&&r1[0]){const m=r1[0],flx=/^FLX/.test(m),ga=m==='GA SOFT';
+      const bx=ga?[1.304,30.217]:flx?[3.304,27.217]:[8.162,16.952];fbwS(g,`m${bx[0]+bx[1]} 1.8143v13.506h-${bx[1]}v-13.506z`,r0[1]==='a'?'a':'w');
+      fbwFit(g,'MAN',17.052249,7.1280665,'Medium','w',bx[1]-2);
+      if(flx){fbwT(g,'FLX',9.669141,14.351689,'Medium','w','middle');fbwT(g,m.replace(/^FLX\s*/,''),24.099141,14.351689,'Medium','c','middle')}
+      else fbwFit(g,m,16.869141,14.351689,'Medium','w',bx[1]-2)}
+    else{if(P(r0)){const sm=/^THR IDLE$/.test(r0[0]);fbwFit(g,r0[0],16.782249,ROW[0],sm?'MediumSmaller':'Medium',col(r0[1]),27.127-2);
+        if(box.c1)fbwS(g,'m3.3 1.8143h27.127v6.0476h-27.127z','w')}
+      if(P(r1))fbwFit(g,r1[0],16.782249,ROW[1],'Medium',col(r1[1]),31.5)}
+    if(P(c[2]))fbwFit(g,c[2][0],16.989958,21.641243,'Medium',col(c[2][1]),31.5)}
+  /* --- B: vertical, C: lateral --- */
+  [['c2',49.921795,27.918,'m35.756 1.8143h27.918v6.0476h-27.918z',33.124,40.777474],['c3',84.856567,31.025,'m99.87 1.8143v6.0476h-31.025l1e-6 -6.0476z',36.279,84.234184]].forEach(([k,x,bw,bp,cw,x2])=>{
+    const c=F[k]||[];if(P(c[0])){fbwFit(g,c[0][0],x,ROW[0],'Medium',col(c[0][1]),bw-2);if(box[k])fbwS(g,bp,'w')}
+    if(P(c[1]))fbwFit(g,c[1][0],x,13.629653,'MediumSmaller',col(c[1][1]),cw-1.5);
+    if(P(c[2]))fbwFit(g,c[2][0],x,ROW[2],'Medium',col(c[2][1]),cw-1.5)});
+  /* shared mode across B and C (LAND, FLARE, ROLL OUT, FINAL APP) */
+  if(F.land){fbwFit(g,F.land,67.9795,6.8893085,'Medium','g',35.174-2);if(box.land)fbwS(g,'m50.178 1.8143h35.174v6.0476h-35.174z','w')}
+  /* --- D: approach capability and minimum --- */
+  (F.c4||[]).forEach((ln,j)=>{if(P(ln))fbwFit(g,ln[0],118.45866,[7.125926,14.289783,20.75][j],'Medium',col(ln[1]),31.2-1.5)});
+  /* --- E: AP / FD / A/THR, each line boxed for 10 s when it changes (20.81 wide boxes) --- */
+  (F.c5||[]).forEach((ln,j)=>{if(!P(ln))return;fbwFit(g,ln[0],145.61546,[6.9559975,14.417698,21.641243][j],'Medium',col(ln[1]),20.81-2);
+    if(box['c5_'+j])fbwS(g,['m156.13 1.8143v6.0476h-20.81v-6.0476z','m156.13 9.0715v6.0476h-20.81v-6.0476z','m135.32 16.329h20.81v6.0476h-20.81z'][j],'w')});
+  if(F.msg)fbwFit(g,F.msg,51.5,21.627102,'Medium','w',100)}
+/* the ECAM font must be loaded before texts are measured: redraw the PFD once it is */
+if(typeof document!=='undefined'&&document.fonts)document.fonts.load('6px Ecam').then(()=>{if(typeof drawPFD2D==='function')drawPFD2D()}).catch(()=>{});

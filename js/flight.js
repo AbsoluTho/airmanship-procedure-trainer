@@ -331,6 +331,8 @@ function setFma(){const st=FL.stage,a=S.perf,fx=a.flex!=null&&S.phase!=='GA'?'FL
   if(st!=='STOP'){f.c5=[[FCU.ap1&&FCU.ap2?'AP1+2':FCU.ap1?'AP1':FCU.ap2?'AP2':'','w'],[(EFIS.fd?'1':'-')+' FD 2','w'],FCU.athr?['A/THR',FL.thr==='CL'&&st!=='IDLE'?'w':'b']:null]}
   for(const c of['c1','c2','c3'])if(JSON.stringify((f[c]||[])[0])!==JSON.stringify((FL.fma[c]||[])[0]))FL.fmaT[c]=FL.t;
   if(f.land!==FL.fma.land)FL.fmaT.land=FL.t;
+  /* automation column: AP, FD and A/THR lines each boxed for 10 s when they change (FlyByWire E1-E3 cells) */
+  [0,1,2].forEach(j=>{const a=(f.c5||[])[j],b=(FL.fma.c5||[])[j];if(JSON.stringify(a&&a[0]?a:null)!==JSON.stringify(b&&b[0]?b:null)&&a&&a[0])FL.fmaT['c5_'+j]=FL.t});
   FL.fma=f}
 
 /* ALT armed in magenta, and the PFD target altitude in magenta, when the next level-off is a constraint */
