@@ -31,7 +31,18 @@ function metarParse(raw){const t=' '+raw.replace(/=\s*$/,'')+' ',o={raw:raw.trim
   else if(/ 00000KT /.test(t))o.wind={vrb:false,dir:0,spd:0,gust:null};
   m=t.match(/ Q(\d{4}) /);if(m)o.qnh=+m[1];else{m=t.match(/ A(\d{4}) /);if(m)o.qnh=Math.round(+m[1]/100*33.8639)}
   m=t.match(/ (M?\d{2})\/(M?\d{2})? /);if(m){const c=x=>x?(x[0]==='M'?-1:1)*+x.replace('M',''):null;o.temp=c(m[1]);o.dew=c(m[2])}
+  m=t.match(/ (\d{4}) /);if(/ CAVOK /.test(t))o.vis='CAVOK';else if(m&&!/ \d{4} \d{4} /.test(' '+(o.time||'')))o.vis=+m[1]>=9999?'10 km or more':(+m[1]>=5000?(+m[1]/1000)+' km':+m[1]+' m');
+  else{m=t.match(/ (\d+(?:\/\d)?)SM /);if(m)o.vis=m[1]+' SM'}
+  const body=t.split(/ (?:NOSIG|BECMG|TEMPO|RMK) /)[0];
+  o.wx=(body.match(/ (?:\+|-|VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS)+(?= )/g)||[]).map(x=>x.trim());
+  o.clouds=(body.match(/ (?:FEW|SCT|BKN|OVC|VV)\d{3}(?:CB|TCU)?(?= )/g)||[]).map(x=>x.trim());if(/ (?:NSC|SKC|CLR|NCD) /.test(body))o.clouds=['no significant cloud'];
+  m=t.match(/ (NOSIG|BECMG.*?|TEMPO.*?)(?: RMK|=| $)/);if(m)o.trend=m[1].trim();
   return o}
+const WXCODE={'-':'light ','+':'heavy ',VC:'nearby ',MI:'shallow ',BC:'patches ',PR:'partial ',DR:'drifting ',BL:'blowing ',SH:'showers of ',TS:'thunderstorm ',FZ:'freezing ',
+  DZ:'drizzle',RA:'rain',SN:'snow',SG:'snow grains',PL:'ice pellets',GR:'hail',GS:'small hail',UP:'precipitation',BR:'mist',FG:'fog',FU:'smoke',VA:'volcanic ash',DU:'dust',SA:'sand',HZ:'haze',PO:'dust whirls',SQ:'squalls',FC:'funnel cloud',SS:'sandstorm',DS:'duststorm'};
+function wxWords(c){let o='',r=c;for(const k of['+','-','VC']){if(r.startsWith(k)){o+=WXCODE[k];r=r.slice(k.length)}}while(r.length>=2){const k=r.slice(0,2);o+=(WXCODE[k]||k)+(r.length>2&&!['MI','BC','PR','DR','BL','SH','TS','FZ'].includes(k)?' and ':'');r=r.slice(2)}return o.trim()}
+function wxCloud(c){if(!/^[A-Z]{2,3}\d{3}/.test(c))return c;const t={FEW:'few',SCT:'scattered',BKN:'broken',OVC:'overcast',VV:'vertical visibility'}[c.replace(/\d.*/,'')],h=+c.match(/\d{3}/)[0]*100,x=/CB$/.test(c)?' CB':/TCU$/.test(c)?' TCU':'';return t+' '+h.toLocaleString('en-US')+' ft'+x}
+function wxAge(tm){if(!tm)return'';const n=new Date(),d=+tm.slice(0,2),h=+tm.slice(2,4),mi=+tm.slice(4,6);let t=Date.UTC(n.getUTCFullYear(),n.getUTCMonth(),d,h,mi);if(t>n.getTime()+3600e3)t=Date.UTC(n.getUTCFullYear(),n.getUTCMonth()-1,d,h,mi);const a=Math.round((n.getTime()-t)/60000);return a<0?'':a<120?a+' min ago':Math.round(a/60)+' h ago'}
 function wxIcaos(){const p=S.active,i=typeof I==='function'?I():{},L=[];
   if(p){L.push(p.legs[0].id);const d=p.legs[idxK(p,'dest')];if(d)L.push(d.id)}else{if(i.from)L.push(i.from);if(i.to)L.push(i.to)}
   if(i.altn)L.push(i.altn);return[...new Set(L.filter(x=>/^[A-Z]{4}$/.test(x)))]}
@@ -48,11 +59,22 @@ async function wxFetch(force){const ic=wxIcaos(),key=wxKey();if(!ic.length||WX.b
 function wxDue(d){const ic=wxIcaos().join(',');return!!ic&&(ic!==WX.set||(WX.hour!==d.getUTCHours()&&d.getUTCMinutes()>=5))}
 function wxTick(d){if(wxDue(d||new Date()))wxFetch()}
 setInterval(wxTick,60000);setTimeout(wxTick,1500);
-function wxShow(){const el=document.getElementById('wxLive');if(el)el.outerHTML=wxCard()}
-function wxCard(){const ic=wxIcaos(),k=wxKey();
-  return'<div class="card" id="wxLive"><h2>Live weather</h2><p class="wx-st">'+(WX.busy?'Downloading…':WX.msg||'')+'</p>'+
-    (ic.map(id=>WX.metar[id]?'<p class="wx-m"><b>'+id+'</b> '+WX.metar[id].raw.replace(/</g,'')+'</p>':'').join(''))+
-    '<p class="wx-n">METAR from CheckWX for FROM, TO and ALTN, updated every hour. The surface wind applies through 1500 ft AAL; the METAR QNH is the actual pressure for the altimeter (the PERF APPR QNH does not change it).</p>'+
+function wxShow(){const el=document.getElementById('wxLive');if(el)el.innerHTML=wxCard()}
+/* the METAR tab: for FROM, TO and ALTN the raw report and its decode, what the simulation uses from it, and the CheckWX key */
+function wxCard(){const ic=wxIcaos(),k=wxKey(),p=S.active,i=typeof I==='function'?I():{},from=p?p.legs[0].id:i.from,to=p?(p.legs[idxK(p,'dest')]||{}).id:i.to;
+  const role=id=>[id===from?'FROM':'',id===to?'TO':'',id===i.altn?'ALTN':''].filter(Boolean).join(' / '),f3=v=>String(v).padStart(3,'0');
+  const row=(a,b)=>b==null||b===''?'':'<dt>'+a+'</dt><dd>'+b+'</dd>';
+  const apt=id=>{const m=WX.metar[id],n=(DB.apt[id]||{}).name||'';if(!m)return'<div class="wx-a"><h3>'+id+'<small>'+role(id)+'</small></h3><p class="wx-st">No METAR'+(k?'':' (no CheckWX key)')+'.</p></div>';
+    const w=m.wind,wind=w?(w.spd===0?'calm':(w.vrb?'variable':f3(w.dir)+'°')+' '+w.spd+' kt'+(w.gust?' gusting '+w.gust+' kt':'')):null;
+    return'<div class="wx-a"><h3>'+id+'<small>'+role(id)+(n?' · '+n:'')+'</small></h3><p class="wx-m">'+m.raw.replace(/</g,'')+'</p><dl>'+
+      row('Observed',(m.time?m.time.slice(2,4)+':'+m.time.slice(4,6)+'Z':'')+(m.time?' ('+wxAge(m.time)+')':''))+row('Wind',wind)+row('Visibility',m.vis)+
+      row('Weather',m.wx&&m.wx.length?m.wx.map(wxWords).join(', '):null)+row('Cloud',m.clouds&&m.clouds.length?m.clouds.map(wxCloud).join(', '):(m.vis==='CAVOK'?'CAVOK':null))+
+      row('Temp / dew',m.temp!=null?m.temp+' °C / '+(m.dew!=null?m.dew+' °C':'–'):null)+row('QNH',m.qnh?m.qnh+' hPa ('+(m.qnh/33.8639).toFixed(2)+' inHg)':null)+row('Trend',m.trend)+'</dl></div>'};
+  const now=typeof wxApt==='function'?wxApt(typeof flying==='function'&&flying()?FL.pos:null):null;
+  return'<div class="card"><h2>METAR</h2><p class="wx-st">'+(WX.busy?'Downloading…':WX.msg||'')+'</p>'+
+    (ic.length?'<div class="wx-apts">'+ic.map(apt).join('')+'</div>':'<p class="wx-st">Enter FROM/TO and ALTN on INIT A (or an INIT REQUEST) to see their METARs.</p>')+
+    (now?'<p class="wx-sim">In use now: <b>'+now+'</b> — altimeter QNH '+(typeof actualQnh==='function'?actualQnh():1013)+' hPa; its surface wind applies through 1500 ft AAL.</p>':'')+
+    '<p class="wx-n">METAR from CheckWX for FROM, TO and ALTN, updated every hour (5 minutes past). The METAR QNH is the actual pressure for the altimeter; the PERF APPR QNH does not change it.</p>'+
     '<div class="wx-k"><input id="wxKeyIn" type="password" autocomplete="off" placeholder="'+(k?'CheckWX key saved':'Paste your CheckWX API key')+'"><button type="button" class="btn sm" data-wx-key>Save key</button><button type="button" class="btn sm" data-wx-now>Update now</button></div></div>'}
 document.addEventListener('click',e=>{if(e.target.closest('[data-wx-now]'))wxFetch(true);
   if(e.target.closest('[data-wx-key]')){const v=(document.getElementById('wxKeyIn')||{}).value||'';if(v.trim()){wxSetKey(v.trim());WX.set='';wxFetch(true)}}});

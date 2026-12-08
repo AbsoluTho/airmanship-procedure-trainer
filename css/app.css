@@ -56,8 +56,6 @@ button{font:inherit;color:inherit}
 .tag{flex:none;background:#16303F;border:1px solid #234a60;color:#5DE0F0;font:600 11px/1 var(--f-display);letter-spacing:.08em;padding:3px 6px;border-radius:4px;margin-top:2px}
 .foot{margin-top:16px;font-size:12px;color:var(--ink3);line-height:1.5}
 /* 3D */
-#v-3d{position:relative;height:calc(100dvh - 118px);min-height:380px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#06090c}
-#v-3d canvas{display:block;width:100%;height:100%;touch-action:none}
 .vbar{position:absolute;left:10px;top:10px;right:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
 .vbar .btn{pointer-events:auto;background:rgba(19,28,36,.86);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .hud{position:absolute;left:10px;bottom:10px;background:rgba(11,17,23,.82);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font:500 12px/1.55 var(--f-mono);color:var(--ink2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
@@ -228,10 +226,9 @@ body.fs .top,body.fs .tabs,body.fs .side,body.fs .foot,body.fs #flReady{display:
 body.fs .app{max-width:none;padding:4px 6px}
 body.fs #v-mcdu.on{gap:6px;flex-wrap:wrap}
 body.fs .flight{max-width:none}
-.fs-exit{display:none;position:fixed;z-index:50;top:6px;right:8px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(18,24,32,.85);color:#9fe3ff;font:600 11px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;padding:7px 12px;cursor:pointer;opacity:.55}
-.fs-exit:hover{opacity:1}
-body.fs .fs-exit{display:block}
-body.fs #fsBtn{display:none}
+.fs-tog{position:fixed;z-index:50;top:calc(env(safe-area-inset-top,0px) + 6px);left:calc(env(safe-area-inset-left,0px) + 6px);width:28px;height:28px;display:grid;place-items:center;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:7px;background:rgba(18,24,32,.8);color:#9fe3ff;cursor:pointer;opacity:.5}
+.fs-tog:hover,.fs-tog:focus-visible{opacity:1}
+.top{padding-left:36px}
 body.fs .app{min-height:100vh;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}
 
 /* ---------- FLIGHT PLANS tab ---------- */
@@ -259,7 +256,7 @@ body.fs .app{min-height:100vh;display:flex;flex-direction:column;justify-content
 .ot td{padding:3px 12px 3px 0;border-bottom:1px solid var(--line);white-space:nowrap}
 .ot td b{color:var(--ink);font-weight:600}.ot tr.ps td,.ot tr.ps td b{color:var(--ink3)}
 #v-ofp details{margin-top:10px}#v-ofp summary{cursor:pointer;color:var(--accent);font-size:13px}
-body.fs #v-ofp{display:none}
+body.fs #v-ofp,body.fs #v-wx{display:none}
 .sec h2{display:flex;align-items:center;gap:10px;margin:0 0 8px}
 .sec h2 span{cursor:pointer}
 .sec.shut h2{margin-bottom:0}.sec.shut .sec-b{display:none}
@@ -331,6 +328,6 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 .kp-cap{font-size:9px}
 
 /* live weather card (wx.js) */
-#wxLive{margin:0 0 16px}#wxLive .wx-st{margin:0 0 6px;color:var(--ink3);font-size:13px}
+#wxLive{margin:0 0 16px}#wxLive .wx-apts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0}#wxLive .wx-a{border:1px solid var(--line);border-radius:10px;padding:10px 12px}#wxLive .wx-a h3{margin:0 0 4px;font:700 18px/1.1 var(--f-display);letter-spacing:.06em}#wxLive .wx-a h3 small{font:500 12px var(--f-mono,monospace);color:var(--ink3);letter-spacing:0;margin-left:6px}#wxLive dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 0;font-size:14px}#wxLive dt{color:var(--ink3)}#wxLive dd{margin:0}#wxLive .wx-sim{font-size:13px;margin:6px 0}#wxLive .wx-st{margin:0 0 6px;color:var(--ink3);font-size:13px}
 #wxLive .wx-m{margin:4px 0;font:500 13px/1.35 var(--f-mono,monospace);word-break:break-word}#wxLive .wx-n{margin:8px 0;color:var(--ink3);font-size:12px}
 #wxLive .wx-k{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wxLive .wx-k input{flex:1 1 200px;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg,#111);color:inherit}

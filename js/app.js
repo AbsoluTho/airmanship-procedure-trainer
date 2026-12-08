@@ -37,8 +37,8 @@ function askConfirm(title,text,yes,fn){const dlg=$('#askReset');if(!dlg){fn();re
 let view='mcdu';
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{view=b.dataset.v;
   document.querySelectorAll('.tab').forEach(x=>x.setAttribute('aria-selected',x===b));
-  $('#v-mcdu').classList.toggle('on',view==='mcdu');$('#v-3d').classList.toggle('on',view==='3d');$('#v-ofp').classList.toggle('on',view==='ofp');if(view==='ofp')ofpRender();
-  if(view==='3d')init3D().then(()=>window.__draw3D&&window.__draw3D());}));
+  $('#v-mcdu').classList.toggle('on',view==='mcdu');$('#v-wx').classList.toggle('on',view==='wx');$('#v-ofp').classList.toggle('on',view==='ofp');if(view==='ofp')ofpRender();
+  if(view==='wx'){wxShow();wxTick()}}));
 function openMcdu(side){$('#mslot').appendChild(mc);$('#mtitle').textContent=(side==='fo'?'First Officer':'Captain')+' MCDU'+(S.elec.ext?'':' · no AC power: set EXT PWR ON');
   mc.classList.toggle('off',!S.elec.ext);$('#modal').classList.add('on')}
 function closeMcdu(){$('#mcduHome').appendChild(mc);mc.classList.remove('off');$('#modal').classList.remove('on')}
@@ -49,15 +49,18 @@ window.__S=()=>S;window.__press=press;window.__efis=efisSet;window.__EFIS=EFIS;
 render();
 
 /* ================= FULL SCREEN =================
-   Instruments, MCDU/ECAM and the flight bar fill the window (browser full screen where allowed). EXIT FULL SCREEN, Esc,
-   or an iPad / phone turned to portrait leaves it. */
-document.body.insertAdjacentHTML('beforeend','<button type="button" class="fs-exit" id="fsExit">EXIT FULL SCREEN</button>');
+   Instruments, MCDU/ECAM and the flight bar fill the window (browser full screen where allowed). A small icon at the top left (below the
+   iPad status bar) enters and leaves it; Esc, or an iPad / phone turned to portrait, also leaves it. */
+const FS_ICON={max:'<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+  min:'<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M7 2v5H2M18 7h-5V2M13 18v-5h5M2 13h5v5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'};
+document.body.insertAdjacentHTML('beforeend','<button type="button" class="fs-tog" id="fsTog" title="Full screen" aria-label="Full screen">'+FS_ICON.max+'</button>');
 const FS={req:false};
 function fsSet(on){if(on){const t=document.querySelector('.tab[data-v="mcdu"]');if(t&&view!=='mcdu')t.click();document.body.classList.add('fs');
     const el=document.documentElement,rq=el.requestFullscreen||el.webkitRequestFullscreen;if(rq&&!document.fullscreenElement){try{const p=rq.call(el);FS.req=true;if(p&&p.catch)p.catch(()=>{FS.req=false})}catch(e){FS.req=false}}}
   else{document.body.classList.remove('fs');const ex=document.exitFullscreen||document.webkitExitFullscreen;if(FS.req&&(document.fullscreenElement||document.webkitFullscreenElement)&&ex){try{ex.call(document)}catch(e){}}FS.req=false}
+  const tg=$('#fsTog');if(tg){const f=document.body.classList.contains('fs');tg.innerHTML=f?FS_ICON.min:FS_ICON.max;tg.title=tg.ariaLabel=f?'Exit full screen':'Full screen'}
   setTimeout(()=>{dispatchEvent(new Event('resize'))},60);setTimeout(()=>{dispatchEvent(new Event('resize'))},400)}
-$('#fsBtn').addEventListener('click',()=>fsSet(true));$('#fsExit').addEventListener('click',()=>fsSet(false));
+$('#fsTog').addEventListener('click',()=>fsSet(!document.body.classList.contains('fs')));
 ['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{if(FS.req&&!(document.fullscreenElement||document.webkitFullscreenElement))fsSet(false)}));
 addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('fs'))fsSet(false)});
 /* touch device turned to portrait: leave full screen */

@@ -18,7 +18,7 @@ const OFP_CITY={OEJN:'Jeddah',OERK:'Riyadh',OEMA:'Madinah',OEDF:'Dammam',OEAB:'A
 const ofpCity=c=>OFP_CITY[c]||'';
 function ofpFroms(){const m={};OFPS.forEach(o=>{(m[o.from]=m[o.from]||[]).push(o)});return Object.keys(m).sort((a,b)=>m[b].length-m[a].length||ofpCity(a).localeCompare(ofpCity(b))).map(k=>({k,f:m[k]}))}
 function ofpList(){if(OV.from&&!OFPS.some(o=>o.from===OV.from))OV.from=null;
-  if(!OV.from)return(typeof wxCard==='function'?wxCard():'')+'<div class="ofp-head"><h2>Flight plans</h2><p>Departing from: choose the airport, then the flight.</p></div><div class="ofp-list">'+
+  if(!OV.from)return'<div class="ofp-head"><h2>Flight plans</h2><p>Departing from: choose the airport, then the flight.</p></div><div class="ofp-list">'+
     ofpFroms().map(({k,f})=>'<button type="button" class="ofp-item" data-ofp-from="'+k+'"><span class="od">'+k+'</span><span class="city">'+ofpCity(k)+'</span><span class="meta">'+f.length+' flight'+(f.length>1?'s':'')+' · to '+[...new Set(f.map(o=>o.to))].join(', ')+'</span></button>').join('')+'</div>';
   const fl=OFPS.filter(o=>o.from===OV.from);
   return'<div class="ofp-head"><button type="button" class="btn sm" data-ofp-froms>← Departing from</button><h2>'+OV.from+' '+ofpCity(OV.from)+'</h2><p>Choose a flight. Each one is an OFP with its route, alternates, INIT data and winds.</p></div><div class="ofp-list">'+
