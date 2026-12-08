@@ -42,8 +42,11 @@ function cstrNow(){const r={clb:null,clbIx:null,des:null,desIx:null,spd:null};if
     if(c.spd){if(c.ph==='clb'&&ahead&&['CLB','TAKEOFF'].includes(S.phase))r.spd=Math.min(r.spd??999,c.spd);
       /* descent speed constraint: the deceleration starts where the speed is reached at the waypoint (lead from the speed the aircraft
          would otherwise fly, not the present speed, which falls as it slows down) and, once started, it is kept: no toggling */
-      if(c.ph==='des'&&['DES','APPR'].includes(S.phase)){const togo=c.s-FL.s,L=FL.spdCstOn||(FL.spdCstOn={}),key=c.ix+':'+c.spd,vRef=Math.max(FL.ias,FL.spdU||0);
-        if(!ahead||L[key]||togo<=decelLead(vRef-c.spd)+1){L[key]=true;r.spd=Math.min(r.spd??999,c.spd)}}}}
+      /* planned on the deceleration segment of the descent path (about 1000 ft/min at idle), not the present rate of descent; a constraint
+         passed before the descent began (in cruise) does not apply */
+      if(c.ph==='des'&&['DES','APPR'].includes(S.phase)&&!(!ahead&&FL.desS!=null&&c.s<FL.desS-0.5)){const togo=c.s-FL.s,L=FL.spdCstOn||(FL.spdCstOn={}),key=c.ix+':'+c.spd,vRef=Math.max(FL.ias,FL.spdU||0);
+        const lead=Math.max(0,vRef-c.spd)/Math.max(2.5,idleDecel(-1000,FL.gs))+1;
+        if(!ahead||L[key]||togo<=lead){L[key]=true;r.spd=Math.min(r.spd??999,c.spd)}}}}
   return r}
 
 /* ---------- vertical prediction along the path (altitude at each constrained waypoint) ---------- */

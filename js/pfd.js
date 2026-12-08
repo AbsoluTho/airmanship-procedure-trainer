@@ -53,7 +53,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   /* ---- speed tape: FlyByWire port (pfdfbw.js fbwSpeed) ---- */
   {const air=on&&!FL.ground,sp=air?cfgSpeeds():null,vmax=air?Math.min(vmaxFor(FL.conf,FL.alt),FL.gear?280:999):null;   /* VFE of the configuration, VLE 280 with the gear down */
     const sel=!FCU.spdMgd&&FCU.spd!=null&&!(on&&FL.stage==='ROLL');   /* selected (cyan) also in SRS, below the acceleration altitude */
-    const tgt=sel?Math.round(FCU.mach?iasOf(FCU.spd*sos(alt),alt):FCU.spd):on?Math.round((FL.ver==='FLARE'||['ROLLOUT','STOP'].includes(FL.stage))&&FL.tdSpd!=null?FL.tdSpd:['LINEUP','ROLL'].includes(FL.stage)?S.perf.v2:(FL.ver==='SRS'&&S.phase!=='GA'?S.perf.v2:FL.ver==='SRS'?FL.gaSpd||S.perf.v2+10:(FL.spdT??FL.ias))):(S.perf.v2||null);
+    const tgt=sel?Math.round(FCU.mach?iasOf(FCU.spd*sos(alt),alt):FCU.spd):on?Math.round((FL.ver==='FLARE'||['ROLLOUT','STOP'].includes(FL.stage))&&FL.tdSpd!=null?FL.tdSpd:['LINEUP','ROLL'].includes(FL.stage)?S.perf.v2:(FL.ver==='SRS'&&S.phase!=='GA'?S.perf.v2:FL.ver==='SRS'?FL.gaSpd||S.perf.v2+10:(S.phase==='APPR'&&!FL.ground&&FL.ver!=='SRS'?vappNow(cfgSpeeds(),S.p2):(FL.spdT??FL.ias)))):(S.perf.v2||null);   /* approach phase, managed: the magenta bug shows VAPP while the aircraft flies the speed of its configuration (green dot, S, F, VAPP) */
     /* above the tape: SPEED or MACH and the target in that unit (magenta managed, cyan selected) */
     const isM=air&&FL.ver!=='SRS'&&!!FL.spdIsMach,mTgt=isM?(sel?FCU.spd:FL.ver==='EXP DES'?0.80:S.phase==='DES'?mgd.desM():mgd.crzM()):null;
     const tko=!on||['PREFLIGHT','TAKEOFF'].includes(S.phase)&&!(air&&agl>1500);
@@ -61,7 +61,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     fbwSpeed(g,{ias,on,bars:air,vmax,vls:sp&&sp.VLS,ap:sp&&sp.AP,amax:sp&&sp.AMAX,vfeNext:air?VFE_NEXT[FL.conf]:null,
       gd:air&&FL.conf==='0'?sp.GD:null,sBug:air&&(FL.conf==='1'||FL.conf==='1+F')?sp.S:null,fBug:air&&(FL.conf==='2'||FL.conf==='3')?sp.F:null,
       v1:tko&&S.perf.v1?S.perf.v1:null,vr:tko&&S.perf.vr?S.perf.vr:null,tgt:tgt||null,tgtCol:sel?'c':'m',noUpper:air,
-      label:air&&tgt?[isM?'MACH':'SPEED',isM?'.'+String(Math.round(mTgt*100)).padStart(2,'0'):String(tgt)]:null,
+      label:air&&tgt&&S.phase!=='APPR'?[isM?'MACH':'SPEED',isM?'.'+String(Math.round(mTgt*100)).padStart(2,'0'):String(tgt)]:null,
       trend:on&&FL.ias>=30&&FL.stage!=='STOP'?(FL.acc||0)*10:null,mach:on?FL.mach:0,decel:on&&FL.stage==='ROLLOUT'&&!!LV.decel});
     g.restore()}
 
