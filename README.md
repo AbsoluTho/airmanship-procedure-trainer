@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.18)
+## Status: Phase 3 prototype (v0.25.19)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,15 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.19**: fuel consumption from the OFPs.
+  - Envelope: the average of the 15 flyadeal OFPs (A320neo, CI15/20), fitted with `tools/ofp/fuelenv.py` from the navigation logs (cumulative time and burn at every waypoint, taxi fuel removed).
+    - Climb, brake release to TOC: about 1.49 t and 22 min to FL350 at 65 t (0.63 t and 7 min to FL170), with the take-off mass.
+    - Cruise: about 2.16 t/h at FL350 and 65 t (2.22 at FL320, 2.08 at FL380), times (mass / 65 t)^0.6.
+    - Descent, TOD to touchdown (straight-in arrivals): about 230 kg, 18 min, 92 NM.
+    - Level flight below FL170: about 2.65 t/h (the level legs of the Riyadh, Madinah and Jeddah arrivals). Holding: 1750 kg/h at 60 t (the final reserve of the OFPs; was 2.2 t/h).
+  - The fuel burnt in flight is now the fuel flow of the running engines shown on the E/WD (was fixed: 3.2 t/h in any climb, 0.7 t/h in any descent, 2.4 t/h below FL200, and the cruise rate of the planned cruise level whatever the altitude). The E/WD climb, level, idle and approach fuel flows follow the envelope: climb 3120 kg/h per engine at sea level falling with altitude, level flight at the present level and weight, near idle on the descent path, about 800 kg/h per engine on the final approach in CONF FULL.
+  - MCDU predictions (INIT B, FUEL PRED, F-PLN EFOB) use the same envelope. With the OFP trip wind entered, the predicted trip fuel is within 4.4% of the OFPs on average (mean -0.3%; was +12.2%).
+  - Scratch flights with the OFP masses and fuel (FAD400, FAD309, FAD139, FAD430, FAD341, FAD385): trip fuel within -4% to +8% of the OFP. The descent burns 0.1 to 0.2 t more than the OFP, which plans the approach almost at idle without the level-off at 3000 ft.
 - **v0.25.18**: flight plan FAD400 Gassim to Jeddah (OFP of 8 Dec 2026).
   - FLIGHT PLANS tab: FAD400 OEGS-OEJN, FL320, CI15, trip 3418 kg, block 7900 kg, alternate Madinah (JDW A424 DEGVU), with its winds and temperatures.
   - Company route OEGSOEJN1 for CO RTE and INIT REQUEST: runway 15 (the OFP plans no departure runway), DCT GAS H616 PMA B544 NOMDA, NOMDA 1A, ILS 34L via ITUXI.

@@ -144,6 +144,9 @@ async def run(url,b):
     r=await pg.evaluate("""(()=>{const q=buildRoute(CO_RTES[AOC_OFP.FAD400.rte]),o=OFPS.find(x=>x.flt==='FAD400');
       return[q.legs.filter(l=>l.k==='wpt'&&(l.seg==='enr'||l.id==='NOMDA')).map(l=>l.id).join(' '),q.star,q.appr,o.from+o.to,o.fuel.block.fuel,o.altn[0].id,+gc(DB.wpt.KUKNI,[24.915,40.52833]).toFixed(2)]})()""")
     assert r==['GAS MUNPI ROSUL EMURI KUKNI PMA SISUD ASLAD RBG NOMDA','NOMD1A','ILS34L','OEGSOEJN',7900,'OEMA',0],f'FAD400 Gassim - Jeddah: airways H616 and B544 through PMA: {r}'
+    # fuel envelope from the OFPs (perf.js): cruise FL350 at 65 t, holding at 60 t, climb to FL350 at 65 t, straight-in descent from FL340
+    r=await pg.evaluate("[+PM.ff(350,15).toFixed(3),+PM.hold(60).toFixed(2),+PM.climb(350,65).f.toFixed(3),Math.round(PM.climb(350,65).t),+PM.desc(340).f.toFixed(3),Math.round(PM.clbFF(0,65))]")
+    assert r==[2.16,1.75,1.487,22,0.236,3120],f'OFP fuel envelope: {r}'
     # fixed paths (G/S, FPA, V/S, DES): idle deceleration rules (kt per NM): gear up 10/5/0, gear down 15/10/5, landing configuration 20/15/10, 5 less for each further 1000 ft/min (the speed increases)
     r=await pg.evaluate("""(()=>{const g=FL.gear,c=FL.conf,o=[];for(const [gear,conf] of [[false,'0'],[false,'2'],[true,'2'],[true,'3'],[true,'FULL']]){FL.gear=gear;FL.conf=conf;
       o.push([0,-1000,-2000,-2500,-3000].map(v=>+idleDecel(v,200).toFixed(1)).join('/'))}
