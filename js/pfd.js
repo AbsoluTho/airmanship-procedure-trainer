@@ -2,7 +2,7 @@
 /* ================= PFD =================
    Drawn in the pixel coordinates of the reference PFD photo (screen 573 x 573, origin 55,39),
    then scaled to the canvas. */
-const PC={bg:'#0a0c2b',sky:'#0698ff',gnd:'#9c480c',   /* sky and earth: FlyByWire SkyFill / EarthFill */
+const PC={bg:'#000000',sky:'#0698ff',gnd:'#9c480c',   /* sky and earth: FlyByWire SkyFill / EarthFill */
   tape:'#8a8b9f',htape:'#857d82',w:'#ffffff',g:'#3df24e',b:'#3fd2ff',m:'#ff8cf0',a:'#ff9a1f',y:'#ffe600',r:'#ff2020'};
 const PF=(px,w)=>`${w||500} ${px}px "Helvetica Neue",Helvetica,Arial,sans-serif`;
 function vmaxFor(conf,alt){const v={'0':350,'1':230,'1+F':215,'2':200,'3':185,'FULL':177}[conf]||350;return conf==='0'?Math.min(v,iasOf(0.82*sos(alt),alt)):v}
@@ -25,7 +25,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     if(fdOn){const dr=on?Math.max(-45,Math.min(45,(FL.rollCmd??roll)-roll))*0.44:0,dp=on&&FL.pitchCmd!=null?-Math.max(-22.5,Math.min(22.5,FL.pitchCmd-pitch))*0.89:0;
       FDB.r+=Math.max(-2.64*dt,Math.min(2.64*dt,dr-FDB.r));FDB.p+=Math.max(-5.34*dt,Math.min(5.34*dt,dp-FDB.p))}else{FDB.r=0;FDB.p=0}
     const trkM=on?((FL.trkT-(ac.vr||0))%360+360)%360:hdgM,dh=S.p2&&S.p2.radio>0?S.p2.radio:null;
-    g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);g.beginPath();g.rect(0,0,158.75,158.75);g.clip();
+    g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
     fbwAttitude(g,{pitch,roll,on,hdg:hdgM,ra:on&&!FL.ground&&agl<2500?Math.max(0,agl):null,dh,ias,slip:0,
       fd:{show:fdOn,roll:FDB.r,pitch:FDB.p},fpv:FCU.trkFpa?{fpa:on?Math.atan2(FL.vs,Math.max(60,FL.gs)*101.27)/D2R:0,da:on?((FL.trkT-FL.hdgT+540)%360)-180:0}:null,
       hdgBug:!EFIS.fd&&!FCU.hdgMgd?(FCU.trkFpa?FCU.hdg+(trkM-hdgM):FCU.hdg):null,groundCursor:on&&FL.ground,

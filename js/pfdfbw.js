@@ -34,8 +34,8 @@ function fbwRollOffset(r){return Math.abs(r)>60?Math.max(0,41-35.87/Math.sin(Mat
 function fbwAttitude(g,d){
   const pitch=d.pitch,roll=d.roll,cx=68.814,cy=80.730;
   const yOff=Math.max(Math.min(fbwHorizonOffset(pitch),31.563),-31.563);
-  /* --- RollGroup: rotate(-roll 68.814 80.730) --- */
-  g.save();g.translate(cx,cy);g.rotate(-roll*Math.PI/180);g.translate(-cx,-cy);
+  /* --- RollGroup: rotate(-roll 68.814 80.730); drawn only near the attitude window (the mask is drawn unclipped over its edges, so no seam) --- */
+  g.save();g.beginPath();g.rect(26,28,86,102);g.clip();g.translate(cx,cy);g.rotate(-roll*Math.PI/180);g.translate(-cx,-cy);
   /* PitchGroup: translate(0, offset) */
   g.save();g.translate(0,fbwHorizonOffset(pitch));
   fbwF(g,'m23.906 80.823v-160h90v160z','sky');fbwF(g,'m113.91 223.82h-90v-143h90z','earth');
@@ -281,10 +281,11 @@ function fbwFma(g,F,box,flashOn){
   const shared=!!F.land,msg=!!F.msg;
   g.strokeStyle=FBW.c.grey;g.lineWidth=FBW.sw.Normal*FBW_MM;g.lineCap='round';
   [[33.117,msg?15.766:20.864],shared?null:[66.241,msg?15.766:20.864],[102.52,20.864],[133.72,20.864]].forEach(b=>{if(!b)return;g.beginPath();g.moveTo(b[0],0.33732);g.lineTo(b[0],0.33732+b[1]);g.stroke()});
-  const BOX=['m3.3 1.8143h27.127v6.0476h-27.127z','m35.756 1.8143h27.918v6.0476h-27.918z','m99.87 1.8143v6.0476h-31.025l1e-6 -6.0476z'];
+  const BW=[27.127,27.918,31.025],BOX=['m3.3 1.8143h27.127v6.0476h-27.127z','m35.756 1.8143h27.918v6.0476h-27.918z','m99.87 1.8143v6.0476h-31.025l1e-6 -6.0476z'];
   ['c1','c2','c3','c4','c5'].forEach((c,k)=>{(F[c]||[]).forEach((ln,j)=>{if(!ln||!ln[0])return;if(ln[2]&&!flashOn)return;
-    let sz=j===0&&k<3?'Medium':(k>=3?'Medium':'MediumSmaller');g.font=FBW.fs[sz]+'px Ecam,monospace';if(g.measureText(ln[0]).width>W[k]-1.5)sz='MediumSmaller';
-    g.font=FBW.fs[sz]+'px Ecam,monospace';const wd=g.measureText(ln[0]).width,fit=W[k]-1.5;
+    let sz=j===0&&k<3?'Medium':(k>=3?'Medium':'MediumSmaller');g.font=FBW.fs[sz]+'px Ecam,monospace';if(g.measureText(ln[0]).width>(j===0&&k<3?BW[k]-1.2:W[k]-1.5))sz='MediumSmaller';
+    /* row 1 of the first three columns fits inside the mode-change box (V/S +1500, ALT CRZ*), boxed or not */
+    g.font=FBW.fs[sz]+'px Ecam,monospace';const wd=g.measureText(ln[0]).width,fit=j===0&&k<3?BW[k]-1.2:W[k]-1.5;
     /* still too wide (1 FD 2, FlyByWire word-spacing -1.98): narrowed to the column */
     if(wd>fit){g.save();g.translate(X[k],0);g.scale(fit/wd,1);fbwT(g,ln[0],0,ROW[j]??ROW[2],sz,col(ln[1]),'middle');g.restore()}else fbwT(g,ln[0],X[k],ROW[j]??ROW[2],sz,col(ln[1]),'middle')});
     if(k<3&&box[c])fbwS(g,BOX[k],'w')});

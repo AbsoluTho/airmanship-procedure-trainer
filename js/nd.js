@@ -7,7 +7,10 @@ const baroHpa=()=>EFIS.baro;
 /* actual QNH: the METAR QNH of the departure on the first half of the route, of the destination on the second (wx.js), else 1013.
    The PERF APPR QNH is the pilot's entry for the FMS and never changes the altimeter. */
 function actualQnh(){const id=typeof wxApt==='function'&&wxApt(flying()?FL.pos:null),m=id&&WX.metar[id];return m&&m.qnh?m.qnh:1013}
-function indicatedAltitude(alt){return alt+((EFIS.std?1013:baroHpa())-actualQnh())*27.3}
+/* indicated altitude: with a QNH set, the true altitude + (setting - actual QNH) x 27.3 ft/hPa, so a wrong setting shows as an error;
+   in STD (above the transition altitude, 13000 ft in Saudi Arabia) the flight levels are flown on the standard setting and the AP levels
+   exactly on them: no QNH error in STD */
+function indicatedAltitude(alt){return EFIS.std?alt:alt+(baroHpa()-actualQnh())*27.3}
 /* VOR/ADF stations: manual RAD NAV tuning, otherwise the nearest station is autotuned */
 function navStation(n){const r=S.rad||{},sw=EFIS['nav'+n];if(sw==='OFF')return null;const ac=acState().pos,isA=sw==='ADF';
   const man=isA?r['adf'+n]:r['vor'+n];if(man&&man.id&&DB.nav[man.id])return{id:man.id,...DB.nav[man.id],adf:isA};
