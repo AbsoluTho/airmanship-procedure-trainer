@@ -28,6 +28,7 @@ def rows(L):
         if t and re.match(r'^\d+ft$', t[0]): t.pop(0)
         if t and re.match(r'^\d+\.\d+$', t[0]): t.pop(0)
         if t and t[0] in ('H', 'T'): t = t[2:]
+        elif t and re.match(r'^[HT]\d{3}$', t[0]): t = t[1:]          # wind correction column printed without a space (H113)
         if len(t) < 2: continue
         w = WV.search(L[i+1].split(pos and re.search(r'[EW]\d+:[\d.]+', L[i+1]).group(0))[1])
         fl = u[1] if len(u) > 2 else ''
