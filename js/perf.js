@@ -3,30 +3,33 @@
    A generic, simplified A320-class model so that INIT B, PERF TAKE OFF and the F-PLN
    show plausible numbers. It is NOT the FMGS performance database and NOT a
    performance tool: never use its figures for real flight planning. */
-/* Fuel consumption envelope: the average of 15 flyadeal OFPs (A320neo, CI15/20, Nov-Dec 2026; FAD122, FAD13, FAD139, FAD14, FAD225,
-   FAD226, FAD309, FAD310, FAD341, FAD342, FAD385, FAD386, FAD400, FAD429, FAD430), fitted with tools/ofp/fuelenv.py:
-   - climb, brake release to TOC (taxi fuel removed), 15 flights, FL170 to FL380, TOM 55 to 71 t (FAD13 and FAD14 from the climb
-     line of their OFP, the other 13 from the PDFs)
-   - cruise, TOC to TOD, 13 flights: about 2.16 t/h at FL350 and 65 t, rising with the weight (exponent 0.6)
-   - descent, TOD to touchdown, straight-in arrivals only (the Riyadh arrivals add level legs at FL130 to FL50): about 230 kg, 18 min
-   - level flight below FL170 (the level legs of the arrivals): about 2.65 t/h
-   - holding: the final reserve of 11 OFPs, 1750 kg/h (about 60 t) */
+/* Fuel consumption envelope: the average of the 12 flyadeal A320neo OFPs (CI15, Sep-Dec 2026; FAD122, FAD139, FAD225, FAD226, FAD309,
+   FAD310, FAD341, FAD342, FAD399, FAD400, FAD429, FAD430), fitted with tools/ofp/fuelenv.py. The A320ceo plans (FAD385/386, HZ-FAH)
+   are left out: they burn 15-25 % more and had pulled the average up (climb rms 154 kg and cruise rms 129 kg/h with them; 45 and 56 without).
+   - climb, brake release to TOC (taxi fuel removed), FL170 to FL380, TOM 55 to 71 t
+   - cruise, TOC to TOD: about 2.11 t/h at FL350 and 65 t, in proportion to the weight
+   - descent, TOD to touchdown, straight-in arrivals only: about 214 kg, 19 min, 94 NM
+   - level flight below FL170 (the level legs of the arrivals): about 2.59 t/h
+   - holding: the final reserve, 1750 kg/h (about 60 t) */
 const PM={
-  climb(fl,gw){const w=(gw||65)/65;return{d:(-0.00526*fl+0.0010363*fl*fl)*Math.pow(w,1.3),t:(0.00331*fl+0.0001733*fl*fl)*Math.pow(w,0.1),
-    f:(3.0948*fl+0.0032973*fl*fl)/1000*Math.pow(w,0.7)}},             /* NM, min, t (weight included) */
-  desc(fl){return{d:20+0.21*fl,t:7+0.033*fl,f:0.10+0.0004*fl}},        /* TOD to touchdown, approach included */
+  climb(fl,gw){const w=(gw||65)/65;return{d:(0.02432*fl+0.0008765*fl*fl)*Math.pow(w,2.4),t:(0.00384*fl+0.0001587*fl*fl)*Math.pow(w,0.9),
+    f:(3.17069*fl+0.0022401*fl*fl)/1000*Math.pow(w,1.5)}},             /* NM, min, t (weight included) */
+  desc(fl){return{d:24+0.215*fl,t:8+0.033*fl,f:0.082+0.0004*fl}},      /* TOD to touchdown, approach included */
   tas(fl,ci){return(fl>=290?447:250+fl*0.58)+(ci||0)*0.2},
-  ff(fl,ci){const z=f=>(1704.1+5.090*f-0.010825*f*f)/1000;             /* level flight, t/h at 65 t */
-    return(fl>=170?z(fl):2.65+(z(170)-2.65)*Math.max(0,fl-50)/120)*(1+((ci??15)-15)*0.0008)},
-  wf(gw){return Math.pow(gw/65,0.6)},
+  ff(fl,ci){const z=f=>(2438.6+0.441*f-0.003933*f*f)/1000;             /* level flight, t/h at 65 t */
+    return(fl>=170?z(fl):2.59+(z(170)-2.59)*Math.max(0,fl-50)/120)*(1+((ci??15)-15)*0.0008)},
+  wf(gw){return gw/65},
   hold(gw){return 1.75*Math.pow(gw/60,0.6)},                            /* t/h */
   clbFF(alt,gw){return Math.max(1100,3120-496*alt/1e4)*Math.pow(gw/65,0.7)}};   /* climb thrust, kg/h per engine */
 
 /* Flight profile over a distance: returns time (min) and fuel (t), plus a time(d) function. */
 function profile(D,fl,ci,gw,wind){const c=PM.climb(fl,gw),d=PM.desc(fl),w=PM.wf(gw),wi=wind||0;
-  let k=1;if(c.d+d.d>D)k=D/(c.d+d.d);
-  const cd=c.d*k,dd=d.d*k,crz=Math.max(0,D-cd-dd);
-  const vc=cd/(c.t*k)*60+wi/2,vd=dd/(d.t*k)*60+wi/2,gs=PM.tas(fl,ci)+wi;
+  /* the wind moves the TOC and the TOD: the climb and the descent take the same time, over the still-air distance plus the wind x time
+     (a tailwind gives a longer climb and descent and a shorter cruise) */
+  const cd0=Math.max(c.d*0.5,c.d+wi*c.t/60),dd0=Math.max(d.d*0.5,d.d+wi*d.t/60);
+  let k=1;if(cd0+dd0>D)k=D/(cd0+dd0);
+  const cd=cd0*k,dd=dd0*k,crz=Math.max(0,D-cd-dd);
+  const vc=cd/(c.t*k)*60,vd=dd/(d.t*k)*60,gs=PM.tas(fl,ci)+wi;
   const tc=cd/vc*60,td=dd/vd*60,tz=crz/gs*60;
   const fuel=c.f*k+d.f*k+PM.ff(fl,ci)*w*tz/60;
   const at=x=>x<=cd?x/vc*60:x<=cd+crz?tc+(x-cd)/gs*60:tc+tz+Math.min(x-cd-crz,dd)/vd*60;

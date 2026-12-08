@@ -2,6 +2,7 @@
 """Fuel consumption envelope from the flyadeal OFPs (the average used by js/perf.js PM and js/ecam.js engine fuel flow).
 
 Usage (from the repository root):  python3 tools/ofp/fuelenv.py DIR_WITH_OFP_PDFS
+Only A320neo (A20N) flight plans are used: an A320ceo plan (FAD385/386, HZ-FAH) burns 15-25 % more in climb and cruise.
 Needs pdftotext (poppler) and numpy. Reads the navigation log of each OFP (cumulative time and burn at every waypoint; the burn
 column includes the taxi fuel, which is removed) and prints:
   - climb, brake release to TOC: fuel, time and distance, fitted as (a FL + b FL^2) x (TOM / 65 t)^c
@@ -14,7 +15,7 @@ import numpy as np
 def hm(s): h, m = s.split(':'); return int(h)*60 + int(m)
 def read(txt):
     L = txt.split('\n'); g = lambda p: (re.search(p, txt, re.M) or [None, None])[1]
-    o = {'flt': g(r'FLIGHT NBR: (\S+)'), 'fl': int(g(r'PLN FL\s+: (\d+)')), 'tom': int(g(r'^TOM\s+:\s+(\d+)')), 'ldm': int(g(r'^LDG MASS\s*:\s+(\d+)')),
+    o = {'type': g(r'HZ[A-Z]+ /(\w+)'), 'flt': g(r'FLIGHT NBR: (\S+)'), 'fl': int(g(r'PLN FL\s+: (\d+)')), 'tom': int(g(r'^TOM\s+:\s+(\d+)')), 'ldm': int(g(r'^LDG MASS\s*:\s+(\d+)')),
          'taxi': int(g(r'^TAXI\s+:\s+(\d+)')), 'clb': g(r'Climb\s*:\s*(.*?)\s+Descent')}
     fr = re.search(r'^FINAL RES\s*:\s+(\d+):(\d+)\s+(\d+)', txt, re.M); al = re.search(r'^ALT \(\w+\)\s*:\s+\d+:\d+\s+(\d+)', txt, re.M)
     o['hold'] = (int(fr[3]) / hm(fr[1] + ':' + fr[2]) * 60, o['ldm'] - int(al[1]))
@@ -51,8 +52,11 @@ def main():
     F = []
     for f in sorted(glob.glob(os.path.join(sys.argv[1], '**', '*.pdf'), recursive=True)):
         txt = subprocess.run(['pdftotext', '-layout', f, '-'], capture_output=True, text=True).stdout
-        if 'COMPUTER FLIGHT PLAN' in txt: F.append(phases(read(txt)))
-    print(len(F), 'OFPs:', ' '.join(o['flt'] for o in F))
+        if 'COMPUTER FLIGHT PLAN' in txt:
+            o = read(txt)
+            if o['type'] != 'A20N': print('skipped (not an A320neo):', o['flt'], o['type']); continue   # the A320ceo burns 15-25 % more
+            F.append(phases(o))
+    print(len(F), 'A320neo OFPs:', ' '.join(o['flt'] for o in F))
     fl = np.array([o['fl'] for o in F], float); w = np.array([o['tom'] for o in F]) / 65000
     for k, n in (('f', 'climb fuel kg'), ('t', 'climb time min'), ('d', 'climb distance NM')):
         s, c, co = fitpow(fl, w, np.array([o['climb'][k] for o in F], float), [fl, fl ** 2], np.arange(0, 3.01, 0.05))
