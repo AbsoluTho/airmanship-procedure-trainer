@@ -75,6 +75,10 @@ function activeLeg(P){const a=P.pts,iT=a.findIndex(q=>q.ix!=null&&q.ix>FL.fromIx
   const q=project(P,FL.pos,Math.max(1,iF+1),iT);if(!q)return null;const A=a[q.i-1],B=a[q.i],c=brg(A.p,B.p),e=enu(A.p,FL.pos);
   return{q,c,xte:e[0]*Math.cos(c*D2R)-e[1]*Math.sin(c*D2R),tae:((FL.trkT-c+540)%360)-180}}
 function navCapture(P){const al=activeLeg(P);if(!al)return false;const{q,xte,tae}=al,v=Math.max(150,FL.tas)/1.94384,R=v*v/(9.81*Math.tan(25*D2R))/1852;
+  /* DIR TO RADIAL IN: HDG/TRK stays active (NAV armed) until the aircraft reaches the start of the intercept turn drawn on the ND; with no
+     intercept, NAV captures only with the radial under the aircraft */
+  {const ri=typeof radInGeo==='function'&&FL.latArm==='NAV'?radInGeo(S.active):null;
+    if(ri&&!ri.cap&&FL.fromIx===ri.ti)return ri.path?gc(FL.pos,ri.I)<=ri.L+0.05:q.d<0.3}
   /* moving away from the route: NAV captures only when the route is under the aircraft, never turning back to reach it (FBW captures within 2 x turn radius) */
   if(xte*tae>0)return q.d<0.3&&Math.abs(tae)<90;
   /* our lateral law rolls in more gently than FBW's path law, so the lead is the full turn: radius x (1 - cos intercept angle) */

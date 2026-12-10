@@ -46,12 +46,12 @@ function radInGeo(p){if(!p||!flying()||FL.ground)return null;const ti=p.legs.fin
   if(Math.abs(det)<0.02||Math.abs(dl)>=90){out.none=true;return out}
   const sA=(w[0]*d2[1]-w[1]*d2[0])/det,rW=(d1[0]*w[1]-d1[1]*w[0])/det;   /* along the track to the intercept, and from the intercept to the fix */
   if(sA<=0||rW<=0){out.none=true;return out}
-  const I=[sA*d1[0],sA*d1[1]],R=Math.max(0.5,(FL.gs||250)/3600/(2.5*D2R)),L=Math.min(R*Math.tan(Math.abs(dl)/2*D2R),sA,rW);
+  const I=[sA*d1[0],sA*d1[1]],R=(v=>v*v/(9.81*Math.tan(25*D2R))/1852)(Math.max(150,FL.tas||250)/1.94384),L=Math.min(R*Math.tan(Math.abs(dl)/2*D2R),sA,rW);
   const P1=[I[0]-L*d1[0],I[1]-L*d1[1]],P2=[I[0]+L*d2[0],I[1]+L*d2[1]],side=dl>0?1:-1,arc=[];
   /* the turn: tangent arc from P1 (on the track) to P2 (on the radial) */
   const rr=L/Math.max(1e-6,Math.tan(Math.abs(dl)/2*D2R)),C=[P1[0]+side*rr*d1[1],P1[1]-side*rr*d1[0]],a0=Math.atan2(P1[0]-C[0],P1[1]-C[1]);
   const pts=[ll(...P1)];for(let k=1;k<=12;k++){const a=a0+side*Math.abs(dl)*D2R*k/12;pts.push(ll(C[0]+rr*Math.sin(a),C[1]+rr*Math.cos(a)))}
-  Object.assign(out,{I:ll(...I),path:[FL.pos,...pts,W]});return out}
+  Object.assign(out,{I:ll(...I),L,path:[FL.pos,...pts,W]});return out}
 function planGeo(p,base,from,showMissed=true){const G={lines:[],wpts:[],rwys:[]};let prev=null,vr=0;from=from??-1;
   const crs=t=>{const m=String(t||'').match(/(\d{3})/);return m?+m[1]:null};
   p.legs.forEach((l,ix)=>{const col=l.seg==='map'?'b':base;

@@ -23,7 +23,7 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - The MCDU tab is now called Cockpit.
   - DIR TO RADIAL IN on the ND:
     - The temporary radial is dashed yellow, out to the edge of the display.
-    - After INSERT, with NAV armed and the track converging on the radial before the fix: the track, the intercept point (green circle), a turn onto the radial at the radius for the present ground speed, and the radial to the fix, all solid, along with the rest of the F-PLN. A new heading moves the intercept point.
+    - After INSERT, with NAV armed and the track converging on the radial before the fix: the track, the intercept point (green circle), a turn onto the radial at the radius for the present ground speed, and the radial to the fix, all solid, along with the rest of the F-PLN. A new heading moves the intercept point. HDG/TRK stays the active mode (the FCU shows the heading, NAV armed in blue) until the aircraft reaches the start of the drawn intercept turn; NAV engages there and flies the turn onto the radial.
     - With no intercept (track parallel, diverging, or meeting the radial past the fix), or with NAV not armed (HDG pulled): the radial is dashed out to the edge of the display, and NO INTERCEPT POINT shows on the MCDU while NAV is armed. It clears when an intercept exists again.
   - The active DIR TO turn stays drawn from its turning point, as in FlyByWire, so there is no gap between the aircraft and the turn.
   - ROSE NAV/VOR/LS heading ring as in FlyByWire: a figure every 30 deg only (0, 3, 6 ... 33), all the same size, with 12 and 6 unit ticks outward from the ring.
