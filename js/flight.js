@@ -316,7 +316,7 @@ function goAround(){if(!FL.active||FL.ground||FL.stage!=='AIR'||!['APPR','DES'].
     const tp={k:'tp',id:'T-P',pos:FL.pos.slice(),seg:'ga'};
     p.legs=[...p.legs.slice(0,di),tp,...ga,{k:'disc'},...clone(arr),clone(p.legs[di]),...clone(map)]}
   S.phase='GA';S.apprArm=false;FL.thr='TO';FL.lvrT=null;FL.ver='SRS';FL.verArm=FCU.alt>FL.alt+250?['CLB']:[];FL.lat='GA TRK';FL.latArm=map.length?'NAV':null;FL.gaTrk=FL.trkT;
-  FL.gaSpd=Math.max(FL.ias,vappNow(cfgSpeeds(),S.p2));FL.loc=false;FL.gsCap=false;FCU.appr=false;FCU.loc=false;FL.ldgSeq=0;FL.tdReached=false;FL.gaT=FL.t;
+  FL.gaSpd=Math.max(FL.ias,vappNow(cfgSpeeds(),S.p2));FL.spdCstOn={};FL.decelFix=null;FL.loc=false;   /* the second approach plans its speed constraints and DECEL again */FL.gsCap=false;FCU.appr=false;FCU.loc=false;FL.ldgSeq=0;FL.tdReached=false;FL.gaT=FL.t;
   FL.conf=FL.conf==='FULL'?'3':FL.conf==='3'?'1+F':FL.conf;if(FL.alt-groundElev()<5)FL.alt=groundElev()+5;
   flightReplan();setFma();refreshAll();return true}
 
