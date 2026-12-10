@@ -355,10 +355,10 @@ function buildEfis(){const host=$('#efis');if(!host)return;
     h+=`<button class="kz" type="button" data-turn="${k}:-1" aria-label="Turn ${k} selector left" style="left:${pct(K.cx-K.r,EW)};top:${pct(K.cy-K.r,EH)};width:${pct(K.r,EW)};height:${pct(d,EH)}"></button>`;
     h+=`<button class="kz" type="button" data-turn="${k}:1" aria-label="Turn ${k} selector right" style="left:${pct(K.cx,EW)};top:${pct(K.cy-K.r,EH)};width:${pct(K.r,EW)};height:${pct(d,EH)}"></button>`;
     for(const[v,x,y]of ELBL[k])h+=`<button class="kl" type="button" data-efis="${k}:${v}" aria-label="${k} ${v}" style="left:${pct(x-24,EW)};top:${pct(y-14,EH)};width:${pct(48,EW)};height:${pct(28,EH)}"></button>`}
-  /* minus / plus under the mode and range knobs: one step per tap, easier on a touch screen than the small labels around the knob */
-  for(const[k,cx]of[['mode',342],['range',567]]){const nm=k==='range'?'range':'mode';
-    h+=`<button type="button" class="kpm" data-turn="${k}:-1" aria-label="${nm} ${k==='range'?'down':'left'}" style="left:${pct(cx-54,EW)};top:${pct(288,EH)};width:${pct(50,EW)};height:${pct(32,EH)}">−</button>`;
-    h+=`<button type="button" class="kpm" data-turn="${k}:1" aria-label="${nm} ${k==='range'?'up':'right'}" style="left:${pct(cx+4,EW)};top:${pct(288,EH)};width:${pct(50,EW)};height:${pct(32,EH)}">+</button>`}
+  /* minus / plus on the knob itself (left and right of its white cap): tap the knob's left side to turn it left, the right side to turn it right */
+  for(const k of['mode','range']){const K=EK[k];
+    h+=`<button type="button" class="kpm" data-turn="${k}:-1" aria-label="${k} ${k==='range'?'down':'left'}" style="left:${pct(K.cx-38,EW)};top:${pct(K.cy+6,EH)};width:${pct(28,EW)};height:${pct(28,EH)}">−</button>`;
+    h+=`<button type="button" class="kpm" data-turn="${k}:1" aria-label="${k} ${k==='range'?'up':'right'}" style="left:${pct(K.cx+10,EW)};top:${pct(K.cy+6,EH)};width:${pct(28,EW)};height:${pct(28,EH)}">+</button>`}
   h+=`<button type="button" class="efb2" id="efis-fd" data-efis="fd" aria-label="FD" style="left:${pct(67,EW)};top:${pct(330,EH)};width:${pct(70,EW)};height:${pct(45,EH)}"><i style="left:19%;width:60%;top:13%;height:31%"></i></button>`;
   h+=`<button type="button" class="efb2" id="efis-ls" data-efis="ls" aria-label="LS" style="left:${pct(150,EW)};top:${pct(330,EH)};width:${pct(70,EW)};height:${pct(45,EH)}"><i style="left:19%;width:60%;top:13%;height:31%"></i></button>`;
   h+=`<canvas class="qnh-disp" style="position:absolute;left:${pct(76,EW)};top:${pct(99,EH)};width:${pct(131,EW)};height:${pct(64,EH)};pointer-events:none"></canvas>`;

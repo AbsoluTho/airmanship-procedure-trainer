@@ -78,10 +78,10 @@ button{font:inherit;color:inherit}
 .fcu{position:relative;flex:2.8571 1 0;aspect-ratio:1000/350;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .efis-img,.fcu-img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
 .efis button,.fcu button{position:absolute;background:transparent;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:6px}
-/* minus / plus under the EFIS knobs: app touch hints (cyan, as the knob rings), not cockpit hardware */
-.efis .kpm{background:rgba(122,200,255,.08)!important;box-shadow:0 0 0 1.5px rgba(122,200,255,.55) inset;color:rgba(150,215,255,.9);font:600 clamp(12px,2.6cqw,24px)/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;border-radius:999px!important}
-.efis .kpm:hover{box-shadow:0 0 0 2px rgba(122,200,255,.8) inset;color:#bfe6ff}
-.efis .kpm:active{background:rgba(122,200,255,.28)!important;color:#fff}
+/* minus / plus on the EFIS knobs: app touch hints (cyan, as the knob rings), not cockpit hardware */
+.efis .kpm{background:rgba(40,140,210,.16)!important;box-shadow:0 0 0 1.5px rgba(60,160,230,.7) inset;color:rgba(30,130,205,.95);font:700 clamp(11px,2.3cqw,21px)/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;border-radius:50%!important}
+.efis .kpm:hover{box-shadow:0 0 0 2px rgba(60,160,230,.95) inset}
+.efis .kpm:active{background:rgba(60,160,230,.45)!important;color:#fff}
 .efis button:focus-visible,.fcu button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .efb i,.efb2 i{position:absolute;left:27%;right:27%;top:16%;height:21%;opacity:0;
   background:repeating-linear-gradient(#5dff76 0 2px,transparent 2px 4.5px);filter:drop-shadow(0 0 3px #3df24e);transition:opacity .08s}
