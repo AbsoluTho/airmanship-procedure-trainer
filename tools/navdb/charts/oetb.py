@@ -29,7 +29,12 @@ a.apprs['VOR06'] = dict(type='VOR', rwy='06', crs=62, vor='TBK',
                         final=[W('RIKOL', '@4200')], dest={'lbl': 'C062°', 'alt': A('@2595')},
                         missed=[W('MUPVA', '+6000'), HOLD(241, 'R', 6000)])
 a.apprs['VOR13'] = dict(type='VOR', rwy='13', crs=133, vor='TBK',
-                        vias={'D061M': [W('D061M', '+5000'), ARC('D343M', 'TBK', '+5000'), ARC('D313M', 'TBK', '@5000')]},
+                        # 13-2: the 13 DME arc from D061M (IAF) through D343M, R-343 outbound from TBK (IAF, 8000 until established on
+                        # the radial), and D313M direct; the arc ends at D313M (D13.0), then 133° inbound
+                        vias={'D061M': [W('D061M', '+5000'), ARC('D343M', 'TBK', '+5000'), ARC('D313M', 'TBK', '@5000')],
+                              'D343M': [W('D343M', '+5000'), ARC('D313M', 'TBK', '@5000')],
+                              'D313M': [W('D313M', '@5000')],
+                              'TBK': [W('TBK', '+8000'), W('D343M', '+5000'), ARC('D313M', 'TBK', '@5000')]},
                         final=[W('D313M', '@5000'), W('D313J', '+3500'), W('RAGMI', '@4200'), W('MA13', '@3160')],
                         dest={'lbl': 'C133°', 'alt': A('@2580')},
                         missed=[HDG(133, 3500), W('MUPVA', '@6000'), HOLD(241, 'R', 6000)])

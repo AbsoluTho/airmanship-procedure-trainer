@@ -90,18 +90,22 @@ function surfaceWind(pos){const p=S.active;if(!p)return{dir:0,spd:0};const from=
   if(m&&m.wind){if(!m.wind.vrb)return{dir:m.wind.dir,spd:m.wind.spd};const r=WX.surface[nearest]||(WX.surface[nearest]={dir:Math.random()*360,spd:0});return{dir:r.dir,spd:m.wind.spd}}
   return WX.surface[nearest]||(WX.surface[nearest]={dir:Math.random()*360,spd:3+Math.random()*16})}
 /* True wind {dir, spd}. The stable surface wind applies through 1500 ft AAL, then blends into the OFP or frozen wind by 3000 ft AAL. */
+/* wind at a position and altitude. At the cruise level (and above): the OFP en-route winds (nearest point of the OFP, interpolated
+   between its levels). Below the cruise level, in the climb and the descent, the wind changes linearly (as vectors, so the direction turns
+   smoothly) from the cruise-level wind down to the METAR surface wind at 1500 ft above the aerodrome, and the METAR wind below that.
+   After an in-flight F-PLN change (DIR TO, new approach, diversion) the cruise-level wind is frozen (WX.frozenWind) and the same profile is
+   kept, so the wind still dies away in the descent. */
+function crzWindRef(pos){const crz=(I().crz||0)*100;if(!crz)return null;
+  if(WX.frozenWind)return{alt:WX.frozenWind.alt||crz,v:wvec(WX.frozenWind.dir,WX.frozenWind.spd)};
+  const o=wxOfp(),w=o&&o.wind;if(!w)return null;let best=null,bd=1e9;for(const e of w.enr||[]){const d=gc(pos,e.pos);if(d<bd){bd=d;best=e}}
+  return{alt:crz,v:best?wxTable(best.lv,crz):w.des&&w.des.length?wxTable(w.des,crz):w.clb&&w.clb.length?wxTable(w.clb,crz):[0,0]}}
 function windAt(pos,alt,aal,phase){if(!WX.on||!pos)return{dir:0,spd:0};const low=surfaceWind(pos);if(aal!=null&&aal<=1500)return low;
-  if(WX.frozenWind){const k=aal==null?1:Math.max(0,Math.min(1,(aal-1500)/1500)),lo=wvec(low.dir,low.spd),hi=wvec(WX.frozenWind.dir,WX.frozenWind.spd);
-    return wpol([lo[0]*(1-k)+hi[0]*k,lo[1]*(1-k)+hi[1]*k])}
-  const o=wxOfp();const w=o&&o.wind;let v=null;
-  if(!w){const k=aal==null?1:Math.max(0,Math.min(1,(aal-1500)/1500));return wpol(wvec(low.dir,low.spd*(1-k)))}
-  let best=null,bd=1e9;for(const e of w.enr){const d=gc(pos,e.pos);if(d<bd){bd=d;best=e}}
-  const ph=phase||S.phase,clb=['PREFLIGHT','TAKEOFF','TO','CLB'].includes(ph),des=['DES','APPR','GA','DONE'].includes(ph);
-  if(best){const lo=Math.min(...best.lv.map(x=>x[0]))*100,hi=Math.max(...best.lv.map(x=>x[0]))*100;
-    if(alt>=lo-1000&&alt<=hi+1000)v=wxTable(best.lv,alt)}
-  if(!v)v=clb&&w.clb.length?wxTable(w.clb,alt):des&&w.des.length?wxTable(w.des,alt):best?wxTable(best.lv,alt):[0,0];
-  const k=aal==null?1:Math.min(1,(aal-1500)/1500),lo=wvec(low.dir,low.spd);
-  return wpol([lo[0]*(1-k)+v[0]*k,lo[1]*(1-k)+v[1]*k])}
+  const ref=crzWindRef(pos),lo=wvec(low.dir,low.spd);
+  if(!ref){const k=aal==null?1:Math.max(0,Math.min(1,(aal-1500)/1500));return wpol(wvec(low.dir,low.spd*(1-k)))}
+  if(alt>=ref.alt-100){if(WX.frozenWind)return wpol(ref.v);const o=wxOfp(),w=o&&o.wind;let best=null,bd=1e9;for(const e of w.enr||[]){const d=gc(pos,e.pos);if(d<bd){bd=d;best=e}}
+    return wpol(best?wxTable(best.lv,alt):ref.v)}
+  const elev=aal==null?0:alt-aal,k=Math.max(0,Math.min(1,(alt-elev-1500)/Math.max(1000,ref.alt-elev-1500)));
+  return wpol([lo[0]+(ref.v[0]-lo[0])*k,lo[1]+(ref.v[1]-lo[1])*k])}
 /* ground track flown with a true heading in a wind (HDG mode) */
 function trkOfHdg(h,tas,w){if(!w||w.spd<0.5)return h;const a=wvec(h,Math.max(60,tas)),b=wvec(w.dir,w.spd);return(Math.atan2(a[0]-b[0],a[1]-b[1])/D2R+360)%360}
 /* heading and ground speed on a ground track in a wind */
