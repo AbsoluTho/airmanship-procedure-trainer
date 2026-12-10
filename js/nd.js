@@ -33,6 +33,16 @@ function arcPts(a,b,c){const r=gc(c,a),b1=brg(c,a);let d=((brg(c,b)-b1+540)%360)
 /* published hold (missed approach): the same racetrack as a flown hold (FBW HX leg dimensions) */
 function holdPts(F,crsT,right){return holdLoop(F,crsT,right,holdLen(null),holdR(null))}
 /* from: the FROM leg in flight. The flown route behind it is erased; the FROM waypoint and the active leg stay (FBW: display from the FROM leg) */
+/* DIR TO RADIAL IN, inserted, NAV not yet engaged (FCOM DIR TO / RADIAL IN): the radial into the fix and the intercept of the present track.
+   NAV armed and the track converging on the radial before the fix: intercept point, a turn of the radius at the present ground speed
+   (25 deg of bank) from the track onto the radial, and the radial from there to the fix, all solid. NAV not armed (HDG pulled) or no
+   intercept: the radial dashed, out to the edge of the display, and NO INTERCEPT POINT on the MCDU while NAV is armed. */
+function radInGeo(p){if(!p||!flying()||FL.ground)return null;const ti=p.legs.findIndex(l=>l.k==='tp'&&l.radIn!=null);if(ti<0||ti<FL.fromIx)return null;
+  const wi=p.legs.findIndex((q,i)=>i>ti&&(q.k==='wpt'||q.k==='dest')),nx=p.legs[wi];const W=nx&&legPos(nx);if(!W)return null;
+  const vr=(DB.apt[destId()]||{}).var||0,radT=p.legs[ti].radIn+vr,cIn=(radT+180)%360,far=dst(W,radT,300),out={ti,wi,W,cIn,far,cap:FL.lat==='NAV'};
+  if(out.cap||FL.latArm!=='NAV')return out;
+  const ig=interceptGeo();if(!ig||ig.legIx!==wi){out.none=true;return out}
+  Object.assign(out,{I:ig.I,L:ig.L,path:ig.path});return out}
 function planGeo(p,base,from,showMissed=true){const G={lines:[],wpts:[],rwys:[]};let prev=null,vr=0;from=from??-1;
   const crs=t=>{const m=String(t||'').match(/(\d{3})/);return m?+m[1]:null};
   p.legs.forEach((l,ix)=>{const col=l.seg==='map'?'b':base;
@@ -53,7 +63,8 @@ function planGeo(p,base,from,showMissed=true){const G={lines:[],wpts:[],rwys:[]}
       if(en.pts.length)G.lines.push({pts:[prev,...en.pts,prev],col,ix});G.lines.push({pts:holdLoop(prev,l.crs+vr,right,L,R),col,ix});return}   /* pilot-entered hold */
     if(l.k==='hold'&&prev){const c=crs(l.lbl);if(c!=null)G.lines.push({pts:holdPts(prev,c+vr,/R$/.test(l.id)),col,ix});return}
     prev=null});
-  if(from>=0){G.lines=G.lines.filter(L=>L.ix==null||L.ix>from);G.wpts=G.wpts.filter(w=>w.ix>=from)}
+  /* the active DIR TO turn stays drawn from its turning point (FlyByWire: the active leg with its transition), so there is no gap between the aircraft and the turn */
+  if(from>=0){G.lines=G.lines.filter(L=>L.ix==null||L.ix>from||(L.ix===from&&p.legs[from]&&p.legs[from].k==='tp'));G.wpts=G.wpts.filter(w=>w.ix>=from)}
   return G}
 
 function showMissedApproach(p,mode){
@@ -100,11 +111,18 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
   const oA=ofR(A),oT=ofR(T);
   /* HDG / TRK (NAV not engaged): the active F-PLN dashed and a solid green track line from the aircraft (actual track, wind drift included) */
   const trkMode=flying()&&!FL.ground&&['HDG','TRK','RWY TRK','GA TRK'].includes(FL.lat);
+  const rA=radInGeo(A),gI=!rA&&typeof interceptGeo==='function'?interceptGeo():null,rInt=rA&&rA.path||gI&&gI.path,iLeg=gI?gI.legIx:rA?rA.wi:null,rT0=T?T.legs.findIndex(l=>l.k==='tp'&&l.radIn!=null):-1,rT=rT0>=0?T.legs.findIndex((q,i)=>i>rT0&&(q.k==='wpt'||q.k==='dest')):-1;   /* the radial is drawn with the leg to the fix */
   for(const[G,tm]of geos){const o=tm===true?oT:tm?null:oA;for(const L of G.lines){const inO=o&&L.ix!=null&&L.ix>o[0]&&L.ix<=o[1];
-    line(L.pts,tm==='sec'?'w':tm?'y':L.col,tm===true||inO||(!tm&&trkMode)?[16,10]:null)}}
+    /* RADIAL IN: intercept path drawn below; otherwise the radial dashed out to the edge of the display (and the temporary one, yellow) */
+    if(!tm&&rA&&!rA.cap&&L.ix===rA.wi){if(!rInt)line([rA.far,rA.W],L.col,[16,10]);continue}
+    /* NAV armed with an intercept: the intercepted leg is drawn from the intercept (below), the legs before it stay dashed */
+    if(!tm&&gI&&L.ix!=null){if(L.ix===gI.legIx)continue;if(L.ix<gI.legIx){line(L.pts,L.col,[16,10]);continue}}
+    if(tm===true&&rT>=0&&L.ix===rT){const pl=L.pts,W=pl[pl.length-1];line([dst(W,brg(W,pl[0]),300),W],'y',[16,10]);continue}
+    line(L.pts,tm==='sec'?'w':tm?'y':L.col,tm===true||inO||(!tm&&trkMode&&!rInt)?[16,10]:null)}}
+  if(rInt){const iG=rA&&rA.path?rA:gI;line(iG.path,'g',null);const[x,y]=pj(iG.I);g.beginPath();g.arc(x,y,7,0,7);g.strokeStyle=NC.g;g.lineWidth=3;g.stroke()}   /* intercept point */
   for(const[pl,c]of[[A,'g'],[T,'y']]){if(!pl||!pl.ofst)continue;let Pp=null;try{Pp=pl===A&&flying()&&FL.path?FL.path:buildPath(pl)}catch(e){}
     if(Pp&&Pp.ofstStart!=null){const seg=Pp.pts.filter(q=>q.s>=Pp.ofstStart-0.01&&q.s<=Pp.ofstEnd+0.01).map(q=>q.p);if(seg.length>1)line(seg,c,c==='y'||trkMode?[16,10]:null)}}
-  if(trkMode&&FL.pos)line([FL.pos,dst(FL.pos,FL.trkT,V.nm*2.5)],'g',null,3.5);
+  if(trkMode&&FL.pos&&!rInt)line([FL.pos,dst(FL.pos,FL.trkT,V.nm*2.5)],'g',null,3.5);
   if(typeof ndFixInfo==='function')ndFixInfo(g,pj,V);
   /* one runway only: the departure runway until the departure is flown, then the runway of the approach (FBW) */
   const useDest=flying()&&(FL.ground?['ROLLOUT','STOP'].includes(FL.stage):(['CRZ','DES','APPR','GA','DONE'].includes(S.phase)||(A&&FL.fromIx>=A.legs.reduce((m,l,i)=>l.seg==='dep'||l.k==='orig'?i:m,0))));
@@ -155,7 +173,10 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
     g.strokeStyle=NC.w;g.lineWidth=3.5;g.beginPath();g.arc(V.cx,V.cy,V.R,0,Math.PI*2);g.stroke();
     if(V.m==='PLAN')[['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const[x,y]=pol(a,V.R*0.856);label(t,x,y,'w',29,'center');
       const[ax,ay]=pol(a,V.R*0.97),[b1x,b1y]=pol(a-1.4,V.R*0.932),[b2x,b2y]=pol(a+1.4,V.R*0.932);g.fillStyle=NC.w;g.beginPath();g.moveTo(ax,ay);g.lineTo(b1x,b1y);g.lineTo(b2x,b2y);g.closePath();g.fill()});
-    else{for(let h=0;h<360;h+=5){const a=h-hdg;tick(a,V.R,V.R+(h%10?13:22));if(h%10===0)num(h,a)}selHdg(180);tick(0,V.R-18,V.R+20,'ac',6);
+    /* ROSE (FlyByWire RoseModeOverlayHeadingRing): ticks outward from the ring, 12 (10 deg) and 6 (5 deg) long; a figure every 30 deg only
+       (0, 3, 6 ... 33), all the same size */
+    else{for(let h=0;h<360;h+=5){const a=h-hdg;tick(a,V.R,V.R+(h%10?6:12)*k,'w',2.5*k);
+        if(h%30===0){const[x,y]=pol(a,V.R+30*k);g.save();g.translate(x,y);g.rotate(a*D2R);g.font=NF(27);g.fillStyle=NC.w;g.textAlign='center';g.textBaseline='middle';g.fillText(String(h/10),0,0);g.restore()}}selHdg(180);tick(0,V.R-18,V.R+20,'ac',6);
       /* FlyByWire RoseModeUnderlay: fixed white triangles every 45 deg (not at 12 o'clock) and range ticks every 30 deg on the inner (R 62) ring */
       g.save();g.translate(V.cx,V.cy);g.scale(k,k);g.fillStyle=NC.w;g.strokeStyle=NC.w;g.lineWidth=2;g.lineCap='round';
       for(let a=45;a<360;a+=45){g.save();g.rotate(a*D2R);g.beginPath();g.moveTo(0,-252);g.lineTo(-5,-261);g.lineTo(5,-261);g.closePath();g.fill();g.restore()}

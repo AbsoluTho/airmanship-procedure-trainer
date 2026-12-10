@@ -90,6 +90,9 @@ function msgTick(){if(!S.msgOff)S.msgOff={};
   if(S.active){const d=S.active.legs[idxK(S.active,'dest')];if(d&&d.id!==I().to)I().to=d.id}
   msgCond('ENTER DEST DATA',true,()=>flying()&&!FL.ground&&FL.path&&FL.path.sThr-FL.s<180&&(S.p2.qnh==null||S.p2.temp==null||S.p2.wdir==null));
   efobMsg();
+  /* RADIAL IN armed with no intercept of the present track: NO INTERCEPT POINT, cleared when an intercept exists again (or NAV engages / is disarmed) */
+  {const T='NO INTERCEPT POINT',r=typeof radInGeo==='function'?radInGeo(S.active):null,none=!!(r&&!r.cap&&r.none&&FL.latArm==='NAV');
+    if(!none)S.msgOff[T]=false;else if(!S.msgOff[T]){S.msgOff[T]=true;msg2(T,false,()=>{const q=radInGeo(S.active);return!(q&&!q.cap&&q.none&&FL.latArm==='NAV')})}}
   msgCond('SET HOLD SPEED',false,()=>flying()&&FL.hsActive!=null&&!FCU.spdMgd&&FCU.spd!=null)}
 
 /* ---------- NEW DEST: the route after the revised waypoint is deleted, a discontinuity, then the new destination (FlyByWire newDest) ---------- */
