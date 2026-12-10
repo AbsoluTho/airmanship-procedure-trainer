@@ -462,8 +462,10 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       else if(FL.opSmall&&FL.ver==='OP DES')vsT=-1000;else FL.soe=true;   /* THR IDLE, speed on elevator */
       if(fl!=null&&FL.alt-fl<capBand){FL.ver='ALT CST*';FL.capAlt=fl;FL.verArm=['DES']}else if(fl==null&&FL.alt-A<capBand)FL.ver='ALT*'}
     if(FL.ver==='V/S'||FL.ver==='FPA'){vsT=FL.ver==='FPA'?Math.tan((FCU.fpa||0)*D2R)*FL.gs*101.27:(FCU.vsVal||0);
-      /* climb steeper than CLB thrust can hold at the speed: the speed decays (dynamics); at VLS the climb is limited to what holds VLS */
-      if(vsT>0&&FL.vlsT!=null&&FL.ias<=FL.vlsT+1){const cap=clbCapVs();if(vsT>cap)vsT=Math.max(0,cap-(FL.vlsT+1-FL.ias)*300)}
+      /* climb steeper than CLB thrust can hold at the speed: the speed decays (dynamics), never below VLS: the rate allowed comes down
+         smoothly to the climb capability as the speed nears VLS + 1 kt (300 ft/min per kt), so the aircraft settles at VLS with the rate
+         of climb CLB thrust holds there, without hunting */
+      if(vsT>0&&FL.vlsT!=null){const cap=clbCapVs();if(vsT>cap)vsT=Math.min(vsT,Math.max(0,cap+(FL.ias-FL.vlsT-1)*300))}
       if((vsT>0&&A>FL.alt&&A-FL.alt<capBand)||(vsT<0&&A<FL.alt&&FL.alt-A<capBand))FL.ver='ALT*'}
     if(FL.ver==='ALT*'){if(FL.capAlt==null)FL.capAlt=A;const ca=FL.capAlt;vsT=Math.max(-Math.abs(FL.vs)-200,Math.min(Math.abs(FL.vs)+200,(ca-FL.alt)*10));   /* capture law matched to the 10 % band: no step in the vertical speed */
       if(Math.abs(ca-FL.alt)<25){FL.alt=ca;FL.altHold=ca;FL.ver='ALT';FL.capAlt=null;FL.verArm=FL.verArm.filter(x=>x==='DES'||x==='G/S')}}else if(FL.ver!=='ALT CST*')FL.capAlt=null;
