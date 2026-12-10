@@ -542,6 +542,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       /* speed constraint (managed speed only); the unconstrained managed speed is kept for the deceleration point of the next one */
       FL.spdU=spdT;
       if((FCU.spdMgd||FCU.spd==null)&&CK.spd!=null&&!['EXP CLB','EXP DES'].includes(FL.ver))spdT=S.phase==='APPR'?Math.min(spdT,CK.spd):Math.max(sp.VLS,Math.min(spdT,CK.spd));   /* approach phase: the configuration speed directly (not held up by the VLS moving while the flaps travel) */
+      /* A/THR speed protection (as on the aircraft): the speed target, managed or selected, is never below VLS of the present configuration
+         (VLS moves with the slats and flaps, FL.vlsT); not in SRS, the flare or on the ground */
+      if(FL.stage==='AIR'&&FL.vlsT!=null&&!['SRS','FLARE'].includes(FL.ver))spdT=Math.max(spdT,Math.ceil(FL.vlsT));
       if(FL.ver==='FLARE')spdT=Math.min(spdT,FL.ias-dt)}   /* about 1 kt/s lost in the flare */
     /* ---- phases ---- */
     if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-crz)<50)S.phase='CRZ';
