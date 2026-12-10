@@ -32,7 +32,7 @@ function drawFcu(){if(!fcuG)return;const g=fcuG,c=g.canvas,k=c.width/(917-82);g.
   const hdgPre=FCU.hdgPre!=null&&now<FCU.hdgPreT;
   /* LOC captured (LOC*, LOC, LAND, FLARE, ROLL OUT): the HDG/TRK window is dashed and the lateral managed dot is lit */
   const locCap=typeof FL!=='undefined'&&['LOC*','LOC','LAND','FLARE','ROLL OUT'].includes(FL.lat);
-  if((FCU.hdgMgd||locCap)&&!hdgPre)seg('---',278,84);else seg(String(hdgPre?FCU.hdgPre:FCU.hdg).padStart(3,'0'),278,84);
+  if((!hdgSelLive()||locCap)&&!hdgPre)seg('---',278,84);else seg(String(hdgPre?FCU.hdgPre:FCU.hdg).padStart(3,'0'),278,84);
   if(FCU.hdgMgd||locCap)dot(372,70);
   /* ALT and V/S */
   lbl(FCU.trkFpa?'FPA':'V/S',516,68);lbl('ALT',668,50);lbl('LVL/CH',733,50);lbl(FCU.trkFpa?'FPA':'V/S',840,50);
@@ -47,7 +47,9 @@ function drawFcu(){if(!fcuG)return;const g=fcuG,c=g.canvas,k=c.width/(917-82);g.
 function fcuLights(){document.querySelectorAll('#fcu [data-fcu-light]').forEach(b=>b.classList.toggle('on',!!FCU[b.dataset.fcuLight]));
   const inc=$('#fcuInc');if(inc){inc.style.left=fp(FCU.altInc===100?649:718,FW);inc.style.top=fp(162,FH)}
   if(typeof EFIS==='undefined')return;const fd=$('#efis-fd'),ls=$('#efis-ls');if(fd)fd.classList.toggle('on',!!EFIS.fd);if(ls)ls.classList.toggle('on',!!EFIS.ls)}
-function selHdgVal(){if(FCU.hdgPre!=null&&Date.now()<FCU.hdgPreT)return FCU.hdgPre;return FCU.hdgMgd?null:FCU.hdg}
+/* HDG or TRK the active lateral mode (NAV may be armed, blue): the FCU heading stays live, shown and turned directly, until NAV engages */
+function hdgSelLive(){return !FCU.hdgMgd||(typeof FL!=='undefined'&&FL.active&&!FL.ground&&['HDG','TRK'].includes(FL.lat)&&FCU.hdg!=null)}
+function selHdgVal(){if(FCU.hdgPre!=null&&Date.now()<FCU.hdgPreT)return FCU.hdgPre;return hdgSelLive()?FCU.hdg:null}
 
 /* ---------- knob and pushbutton logic ---------- */
 /* present speed on the PFD tape: IAS, or Mach when MACH is shown */
@@ -58,7 +60,7 @@ function fcuTurn(knob,d,big){const now=Date.now();
   if(knob==='spd'){const st=FCU.mach?0.01:1;if(FCU.spdMgd){const b=FCU.spdPre!=null&&now<FCU.spdPreT?FCU.spdPre:curSpd();
       FCU.spdPre=Math.max(FCU.mach?0.1:100,Math.min(FCU.mach?0.99:399,b+d*st*(big?10:1)));FCU.spdPreT=now+10000}
     else FCU.spd=Math.max(FCU.mach?0.1:100,Math.min(FCU.mach?0.99:399,+(FCU.spd+d*st*(big?10:1)).toFixed(2)))}
-  if(knob==='hdg'){if(FCU.hdgMgd){const b=FCU.hdgPre!=null&&now<FCU.hdgPreT?FCU.hdgPre:hdgNow();FCU.hdgPre=clampHdg(b+d*(big?10:1));FCU.hdgPreT=now+10000}
+  if(knob==='hdg'){if(FCU.hdgMgd&&!hdgSelLive()){const b=FCU.hdgPre!=null&&now<FCU.hdgPreT?FCU.hdgPre:hdgNow();FCU.hdgPre=clampHdg(b+d*(big?10:1));FCU.hdgPreT=now+10000}
     else FCU.hdg=clampHdg((FCU.hdg??hdgNow())+d*(big?10:1))}
   /* ALT: to the next step, whatever lies below it (step 1000: 4100, 4500 or 4900 + gives 5000, - gives 4000) */
   if(knob==='alt'){const s=FCU.altInc,n=d>0?Math.floor(FCU.alt/s)+d:Math.ceil(FCU.alt/s)+d;FCU.alt=Math.max(100,Math.min(49000,n*s||100))}
@@ -70,7 +72,7 @@ function fcuPush(knob,pull){const now=Date.now();
   if(knob==='baro'){EFIS.std=!!pull;return fcuRefresh()}
   if(knob==='spd'){if(pull){const pre=FCU.spdPre!=null&&now<FCU.spdPreT?FCU.spdPre:null;FCU.spd=pre??curSpd();FCU.spdMgd=false;FCU.spdPre=null;if(typeof fcuEvent==='function')fcuEvent('spd-pull')}
     else{if(!S.active)return err('NOT ALLOWED'),fcuRefresh();FCU.spdMgd=true;FCU.spdPre=null}}
-  if(knob==='hdg'){if(pull){const pre=FCU.hdgPre!=null&&now<FCU.hdgPreT?FCU.hdgPre:null;FCU.hdg=pre??hdgNow();FCU.hdgMgd=false;FCU.hdgPre=null;fcuEvent('hdg-pull')}
+  if(knob==='hdg'){if(pull){const pre=FCU.hdgPre!=null&&now<FCU.hdgPreT?FCU.hdgPre:null;FCU.hdg=pre??(hdgSelLive()&&FCU.hdg!=null?FCU.hdg:hdgNow());FCU.hdgMgd=false;FCU.hdgPre=null;fcuEvent('hdg-pull')}
     else{if(!S.active)return;FCU.hdgMgd=true;FCU.hdgPre=null;fcuEvent('hdg-push')}}
   if(knob==='alt'){FCU.lvlch=!pull;fcuEvent(pull?'alt-pull':'alt-push')}
   if(knob==='vs'){if(pull){const pre=FCU.vsPre!=null&&now<FCU.vsPreT?FCU.vsPre:null;if(FCU.trkFpa)FCU.fpa=pre??0.0;else FCU.vsVal=pre??Math.round((flying()?FL.vs:0)/100)*100;FCU.vsPre=null;FCU.lvlch=false;fcuEvent('vs-pull')}
