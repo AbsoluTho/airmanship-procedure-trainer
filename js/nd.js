@@ -182,14 +182,8 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
       for(let a=45;a<360;a+=45){g.save();g.rotate(a*D2R);g.beginPath();g.moveTo(0,-252);g.lineTo(-5,-261);g.lineTo(5,-261);g.closePath();g.fill();g.restore()}
       for(let a=0;a<360;a+=30){g.save();g.rotate(a*D2R);g.beginPath();g.moveTo(0,-57);g.lineTo(0,-67);g.stroke();g.restore()}
       g.restore();if(V.m==='VOR'||V.m==='LS')ndRoseRadio(g,V,k)}}
-  /* VOR / ADF bearing pointers (ROSE and ARC): VOR white, ADF green; 1 single line, 2 double line */
-  if(V.m!=='PLAN')[1,2].forEach(n=>{const st=navStation(n);if(!st)return;const b=(brg(ac.pos,st.pos)-(ac.hdg+ac.vr)),col=st.adf?NC.g:NC.w,R1=V.R*0.92,R2=V.R*0.55;
-    g.save();g.translate(V.cx,V.cy);g.rotate(b*D2R);g.strokeStyle=col;g.lineWidth=3;g.beginPath();
-    const ln=(o)=>{g.moveTo(o,-R1);g.lineTo(o,-R2);g.moveTo(o,R2);g.lineTo(o,R1)};if(n===1)ln(0);else{ln(-5);ln(5)}
-    g.moveTo(-14,-R1+22);g.lineTo(0,-R1);g.lineTo(14,-R1+22);g.stroke();g.restore()});
-  if(V.m!=='PLAN')[1,2].forEach(n=>{const st=navStation(n),x=n===1?14:754,al=n===1?'left':'right',col=EFIS['nav'+n]==='ADF'?'g':'w';if(EFIS['nav'+n]==='OFF')return;
-    g.textBaseline='middle';g.textAlign=al;g.font=NF(22);g.fillStyle=NC[col];g.fillText((EFIS['nav'+n]==='ADF'?'ADF':'VOR')+n,x,Hg-96);
-    if(st){g.font=NF(24);g.fillText(st.id,x,Hg-66);if(!st.adf&&/DME|TAC/.test(st.type)){const d=gc(ac.pos,st.pos);g.fillStyle=NC.g;g.fillText((d<20?d.toFixed(1):String(Math.round(d)))+(n===1?'':''),n===1?x:x-40,Hg-38);g.font=NF(19);g.fillStyle=NC.b;g.fillText('NM',n===1?x+60:x,Hg-38)}}});
+  /* VOR / ADF bearing pointers and the bottom-corner radio info: FlyByWire RadioNeedle / RadioNavInfo port (GPL-3.0) */
+  if(V.m!=='PLAN'){ndNeedles(g,V,Hg);[1,2].forEach(n=>ndRadioInfo(g,V,Hg,n))}
   /* pseudo waypoints on the route: T/C or level-off (cyan), T/D (white), DECEL (magenta D) */
   if(V.map&&A&&!T){const pw=pseudoWpts();if(pw)pw.forEach(q=>{const[x,y]=pj(q.pos);if(V.m==='PLAN'?(x<30||x>738||y<90||y>Hg-40):Math.hypot(x-V.cx,y-V.cy)>V.R)return;g.lineWidth=3;
     if(q.k==='D'){g.strokeStyle=NC.m;g.beginPath();g.arc(x,y,11,0,7);g.stroke();label('D',x,y+1,'m',18,'center');return}
@@ -229,6 +223,51 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
 /* ---------- ROSE VOR / ROSE LS (FlyByWire RoseVorPage, RoseLSPage, VorInfoIndicator, IlsInfoIndicator, Glideslope) ----------
    Drawn in FlyByWire's 768 grid (rose centre 384,384, R 250), scaled onto this ND's rose. Course pointer and deviation bar turn with
    (course - heading); deviation dots at 74 px (VOR 5 deg a dot, LOC 0.8 deg a dot); glideslope scale at x 750, 64 px a dot (0.4 deg). */
+/* ---- VOR / ADF bearing pointers: FlyByWire A32NX RadioNeedle.tsx (GPL-3.0), paths in the 768 ND grid.
+   ARC: centre (384,620), arc R 492, clipped to the ARC map area. ROSE (NAV/VOR/LS): centre (384,384), R 250. Not shown in PLAN.
+   VOR white, ADF green; 1 = single needle, 2 = double needle. The VOR needle follows the bearing with FBW's 800 ms lag. ---- */
+const NDL={
+  vor:{ARC:['M384,251 L384,179 M384,128 L384,155 L370,179 L398,179 L384,155 M384,1112 L384,1085 M384,989 L384,1061 L370,1085 L398,1085 L384,1061',
+            'M377,251 L377,219 L370,219 L384,195 L398,219 L391,219 L391,251 M384,195 L384,128 M384,1112 L384,1045 M377,989 L377,1045 L391,1045 L391,989'],
+       ROSE:['M384,257 L384,185 M384,134 L384,161 L370,185 L398,185 L384,161 M384,634 L384,607 M384,511 L384,583 L370,607 L398,607 L384,583',
+            'M377,257 L377,225 L370,225 L384,201 L398,225 L391,225 L391,256 M384,201 L384,134 M384,634 L384,567 M377,511 L377,567 L391,567 L391,511']},
+  adf:{ARC:['M384,251 L384,128 M370,179 L384,155 L398,179 M384,1112 L384,989 M370,1085 L384,1061 L398,1085',
+            'M370,251 L370,219 L384,195 L398,219 L398,251 M384,195 L384,128 M384,1112 L384,1023 M370,989 L370,1040 L384,1023 L398,1040 L398,989'],
+       ROSE:['M384,257 L384,134 M370,185 L384,161 L398,185 M384,634 L384,511 M370,607 L384,583 L398,607',
+            'M370,257 L370,225 L384,201 L398,225 L398,257 M384,201 L384,134 M384,634 L384,545 M370,511 L370,562 L384,545 L398,562 L398,511']},
+  arcClip:'M0,312 a492,492 0 0 1 768,0 L768,562 L648,562 L591,625 L591,768 L174,768 L174,683 L122,625 L0,625 L0,312',
+  filt:{},t:0};
+/* received: VOR about 130 NM, NDB about 75 NM (the needle and ident need the signal; otherwise the frequency shows) */
+function navRx(st){return !!st&&gc(acState().pos,st.pos)<(st.adf?75:130)}
+function ndNeedles(g,V,Hg){const arc=V.m==='ARC',k=V.R/(arc?492:250),oy=arc?620:384,now=performance.now(),dt=Math.min(now-(NDL.t||now),100);NDL.t=now;
+  g.save();g.translate(V.cx,V.cy);g.scale(k,k);g.translate(-384,-oy);
+  if(arc)g.clip(new Path2D(NDL.arcClip));
+  g.lineCap='round';g.lineJoin='round';
+  [1,2].forEach(n=>{const st=navStation(n);if(!navRx(st)){delete NDL.filt[n];return}
+    const raw=((brg(V.ac.pos,st.pos)-V.rot)%360+360)%360;let b=raw;
+    if(!st.adf){const f=NDL.filt[n];if(f!=null){const d=((raw-f)%360+540)%360-180;b=Math.abs(d)<0.1?f:(f+dt/800*d+360)%360}NDL.filt[n]=b}
+    const d=new Path2D(NDL[st.adf?'adf':'vor'][arc?'ARC':'ROSE'][n-1]);
+    g.save();g.translate(384,oy);g.rotate(b*D2R);g.translate(-384,-oy);
+    g.strokeStyle='#000';g.lineWidth=3.7+2;g.stroke(d);g.strokeStyle=st.adf?NC.g:NC.w;g.lineWidth=3.2;g.stroke(d);g.restore()});
+  g.restore()}
+/* ---- bottom-corner VOR/ADF info: FlyByWire RadioNavInfo.tsx (GPL-3.0). Symbol, VOR1/ADF1 label, ident when received
+   (frequency otherwise, decimals small), DME distance green (--- without DME), NM cyan, M underlined when manually tuned ---- */
+function ndRadioInfo(g,V,Hg,n){const sw=EFIS['nav'+n];if(sw==='OFF')return;const adf=sw==='ADF',st=navStation(n),rx=navRx(st),oy=Hg-768,x=n===1?37:668,col=adf?NC.g:NC.w;
+  g.save();g.translate(0,oy);g.lineCap='round';g.lineJoin='round';
+  const sym=adf?(n===1?'M31,686 L25,680 L19,686 M25,680 L25,719':'M749,719 L749,696 L743,690 L737,696 L737,719 M743,690 L743,675')
+               :(n===1?'M25,675 L25,680 L37,696 L13,696 L25,680 M25,696 L25,719':'M749,719 L749,696 L755,696 L743,680 L731,696 L737,696 L737,719 M743,680 L743,675');
+  g.strokeStyle=col;g.lineWidth=2;g.stroke(new Path2D(sym));
+  const T=(t,tx,ty,c,px,al)=>{g.font=NF(px);g.fillStyle=c;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(t,tx,ty);return g.measureText(t).width};
+  T((adf?'ADF':'VOR')+n,x,692,col,24);
+  const r=S.rad||{},man=r[(adf?'adf':'vor')+n],fq=st?(st.freq??(man&&man.freq)):(man&&man.freq);
+  if(st&&rx)T(st.id,x,722,col,24);
+  else if(fq){if(adf)T(String(Math.floor(fq)),x,722,col,24);else{const[i,dd]=(+fq).toFixed(2).split('.'),x0=n===2?x-26:x;const w=T(i,x0,722,col,24);T('.'+dd,x0+w,722,col,20)}}
+  if(!adf){const dme=st&&rx&&/DME|TAC/.test(st.type)?gc(V.ac.pos,st.pos):0,sx=n===1?-16:0;
+    if(dme>0){const xr=(dme>20?x+46:x+58)+sx;if(dme>=20)T(dme.toFixed(0),xr,759,NC.g,24,'right');else{const[i,dd]=dme.toFixed(1).split('.');g.font=NF(20);const wd=g.measureText('.'+dd).width;T('.'+dd,xr,759,NC.g,20,'right');T(i,xr-wd,759,NC.g,24,'right')}}
+    else T('---',x+58+sx,759,NC.g,24,'right');
+    T('NM',x+66+sx,759,NC.b,20)}
+  if(man&&man.id){const tx=n===1?138:616,w=T('M',tx,720,NC.w,20);g.fillRect(tx,722,w,1.5)}
+  g.restore()}
 function ndRoseRadio(g,V,k){const ac=V.ac,hdg=ac.hdg,vor=V.m==='VOR',r=S.rad||{},wrap=a=>((a%360)+540)%360-180;
   let st=null,crs=null,cdi=null,toward=true,gs=null,freq=null,ident='',man=false,ilsOk=false;
   if(vor){st=(()=>{const sw=EFIS.nav1;EFIS.nav1='VOR';try{return navStation(1)}finally{EFIS.nav1=sw}})();   /* ROSE VOR shows VOR 1 whatever the VOR/ADF selector */
