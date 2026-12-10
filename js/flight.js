@@ -93,6 +93,8 @@ function interceptGeo(){const P=FL.path;if(!P||!flying()||FL.ground||FL.latArm!=
     let f=0;for(let q=0;q<i;q++)if(a[q].ix!=null)f=a[q].ix;
     return{I:ll(...I),L,si:i,legIx:j<a.length?a[j].ix:null,fromIx:f,path:pts,s:a[i-1].s+r}}
   return null}
+/* ground radius (NM) of a 25° bank turn: TAS gives the turn rate, the ground speed the radius over the ground (wind included) */
+function capR(){const tas=Math.max(100,FL.tas||200)*0.5144,gs=Math.max(80,FL.gs||FL.tas||200)*0.5144;return tas*gs/(9.81*Math.tan(25*D2R))/1852}
 function navCapture(P){const al=activeLeg(P);if(!al)return false;const{q,xte,tae}=al,v=Math.max(150,FL.tas)/1.94384,R=v*v/(9.81*Math.tan(25*D2R))/1852;
   /* DIR TO RADIAL IN: HDG/TRK stays active (NAV armed) until the aircraft reaches the start of the intercept turn drawn on the ND; with no
      intercept, NAV captures only with the radial under the aircraft */
@@ -439,9 +441,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     const lg=hasLs()?locGeo(FL.pos):null,lsArmed=(FCU.loc||FCU.appr)&&lg;
     /* LOC (LOC or APPR pushbutton) has priority over NAV: an armed NAV gives way to LOC armed (blue), then LOC*, LOC */
     if(lsArmed&&!['LOC*','LOC','LAND'].includes(FL.lat)){FL.latArm='LOC';
-      const hdif=Math.abs(((lg.crs-FL.trkT+540)%360)-180),v=Math.max(140,FL.tas)/1.94384,R=v*v/(9.81*Math.tan(25*D2R))/1852;
+      const hdif=Math.abs(((lg.crs-FL.trkT+540)%360)-180),R=capR();
       /* LOC capture as the turn onto the course must begin: the turn radius x (1 - cos intercept angle), from 0.25 NM to 1.5 NM off the course */
-      if(lg.along>0.5&&lg.along<30&&Math.abs(lg.xtk)<Math.min(1.5,Math.max(0.25,R*(1-Math.cos(Math.min(100,hdif)*D2R))+0.15))&&hdif<100){FL.lat='LOC*';FL.latArm=null;FL.loc=true}}
+      if(lg.along>0.5&&lg.along<30&&Math.abs(lg.xtk)<Math.min(2,Math.max(0.1,R*(1-Math.cos(Math.min(100,hdif)*D2R))+0.03))&&hdif<100){FL.lat='LOC*';FL.latArm=null;FL.loc=true}}
     if(!lsArmed&&FL.latArm==='LOC')FL.latArm=null;
     if(FL.lat==='LOC*'&&lg&&Math.abs(lg.xtk)<0.08&&Math.abs(((lg.crs-FL.trkT+540)%360)-180)<4)FL.lat='LOC';
     const vr=DB.apt[orig()].var||3,L=Math.max(0.8,Math.min(4,FL.gs*30/3600));
@@ -450,7 +452,12 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     else if(FL.lat==='TRK')trkT=(FCU.hdg??Math.round(FL.trkT-vr))+vr;
     else if(FL.lat==='HDG')trkT=trkOfHdg((FCU.hdg??Math.round(FL.hdgT-vr))+vr,FL.tas,FL.wind);   /* HDG: the selected heading drifts with the wind */
     else if(FL.lat==='GA TRK')trkT=FL.gaTrk;
-    else if(['LOC*','LOC','LAND'].includes(FL.lat)&&lg){const d=destRwy(),Ll=Math.max(0.5,Math.min(2,FL.gs*12/3600)),tgt=dst(d.r.pos,lg.crs+180,Math.max(-2,lg.along-Ll));trkT=brg(FL.pos,tgt)}   /* tighter than NAV: 12 s ahead on the course */
+    else if(['LOC*','LOC','LAND'].includes(FL.lat)&&lg){const d=destRwy(),Ll=Math.max(0.5,Math.min(2,FL.gs*12/3600)),tgt=dst(d.r.pos,lg.crs+180,Math.max(-2,lg.along-Ll));trkT=brg(FL.pos,tgt);
+      /* LOC*: the capture is flown as the 25° bank arc that rolls out on the course: the track asked for is the course plus the angle at
+         which a circle of the ground radius R tangent to the course passes at the present distance from it (xtk = R(1-cos angle)); close
+         in, the 12 s lookahead keeps the course */
+      if(FL.lat==='LOC*'&&Math.abs(lg.xtk)>0.04){const R=capR(),foot=dst(d.r.pos,lg.crs+180,lg.along),side=Math.sign(((brg(FL.pos,foot)-lg.crs+540)%360)-180)||1,
+          th=Math.acos(Math.max(-1,Math.min(1,1-Math.abs(lg.xtk)/R)))/D2R;trkT=(lg.crs+side*Math.min(th,100)+360)%360}}   /* tighter than NAV: 12 s ahead on the course */
     /* ---- vertical ---- */
     const capBand=Math.max(50,Math.abs(FL.vs)*0.10),   /* ALT*: thrust change and capture start at 10 % of the vertical speed before the altitude (3000 ft/min: 300 ft) */
       CK=cstrNow();FL.cst=CK;
@@ -632,7 +639,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
   let rate;if(selTurn){const tas=Math.max(80,FL.tas)*0.5144,rOf=b=>9.81*Math.tan(Math.abs(b)*D2R)/tas/D2R,lead=rOf(FL.roll)*Math.abs(FL.roll)/6;
       const want=Math.sign(dh)*Math.min(27,Math.max(0,Math.abs(dh)-lead)*10);FL.rollCmd=want;FL.roll+=Math.max(-3*dt,Math.min(3*dt,want-FL.roll));
       rate=Math.sign(FL.roll)*rOf(FL.roll);if(Math.abs(dh)<0.3&&Math.abs(FL.roll)<0.5){rate=dh/Math.max(dt,0.1);FL.roll=0}}
-    else rate=Math.max(-3,Math.min(3,dh*0.6));
+    else{const loc=['LOC*','LOC','LAND'].includes(FL.lat),rMax=loc?9.81*Math.tan(25*D2R)/(Math.max(80,FL.tas)*0.5144)/D2R:3;rate=Math.max(-rMax,Math.min(rMax,dh*(FL.lat==='LOC*'?1.2:0.6)))}   /* localizer capture and tracking: 25° of bank at the TAS (2.5°/s at 200 kt), the bank the capture arc is built for */
   FL.trkT=(FL.trkT+rate*dt+360)%360;
   /* wind of the OFP: the guidance flies ground tracks, so the heading carries the drift and the ground speed the head or tail wind */
   FL.wind=FL.ground?{dir:0,spd:0}:windAt(FL.pos,FL.alt,FL.alt-groundElev());{const c=crabOf(FL.trkT,FL.tas,FL.wind);FL.hdgT=c.hdg;if(!FL.ground)FL.gs=c.gs}
