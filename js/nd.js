@@ -41,17 +41,8 @@ function radInGeo(p){if(!p||!flying()||FL.ground)return null;const ti=p.legs.fin
   const wi=p.legs.findIndex((q,i)=>i>ti&&(q.k==='wpt'||q.k==='dest')),nx=p.legs[wi];const W=nx&&legPos(nx);if(!W)return null;
   const vr=(DB.apt[destId()]||{}).var||0,radT=p.legs[ti].radIn+vr,cIn=(radT+180)%360,far=dst(W,radT,300),out={ti,wi,W,cIn,far,cap:FL.lat==='NAV'};
   if(out.cap||FL.latArm!=='NAV')return out;
-  const t=FL.trkT,xy=q=>{const d=gc(FL.pos,q),b=brg(FL.pos,q)*D2R;return[d*Math.sin(b),d*Math.cos(b)]},ll=(x,y)=>dst(FL.pos,Math.atan2(x,y)/D2R,Math.hypot(x,y));
-  const d1=[Math.sin(t*D2R),Math.cos(t*D2R)],d2=[Math.sin(cIn*D2R),Math.cos(cIn*D2R)],w=xy(W),det=d1[0]*d2[1]-d1[1]*d2[0],dl=((cIn-t+540)%360)-180;
-  if(Math.abs(det)<0.02||Math.abs(dl)>=90){out.none=true;return out}
-  const sA=(w[0]*d2[1]-w[1]*d2[0])/det,rW=(d1[0]*w[1]-d1[1]*w[0])/det;   /* along the track to the intercept, and from the intercept to the fix */
-  if(sA<=0||rW<=0){out.none=true;return out}
-  const I=[sA*d1[0],sA*d1[1]],R=(v=>v*v/(9.81*Math.tan(25*D2R))/1852)(Math.max(150,FL.tas||250)/1.94384),L=Math.min(R*Math.tan(Math.abs(dl)/2*D2R),sA,rW);
-  const P1=[I[0]-L*d1[0],I[1]-L*d1[1]],P2=[I[0]+L*d2[0],I[1]+L*d2[1]],side=dl>0?1:-1,arc=[];
-  /* the turn: tangent arc from P1 (on the track) to P2 (on the radial) */
-  const rr=L/Math.max(1e-6,Math.tan(Math.abs(dl)/2*D2R)),C=[P1[0]+side*rr*d1[1],P1[1]-side*rr*d1[0]],a0=Math.atan2(P1[0]-C[0],P1[1]-C[1]);
-  const pts=[ll(...P1)];for(let k=1;k<=12;k++){const a=a0+side*Math.abs(dl)*D2R*k/12;pts.push(ll(C[0]+rr*Math.sin(a),C[1]+rr*Math.cos(a)))}
-  Object.assign(out,{I:ll(...I),L,path:[FL.pos,...pts,W]});return out}
+  const ig=interceptGeo();if(!ig||ig.legIx!==wi){out.none=true;return out}
+  Object.assign(out,{I:ig.I,L:ig.L,path:ig.path});return out}
 function planGeo(p,base,from,showMissed=true){const G={lines:[],wpts:[],rwys:[]};let prev=null,vr=0;from=from??-1;
   const crs=t=>{const m=String(t||'').match(/(\d{3})/);return m?+m[1]:null};
   p.legs.forEach((l,ix)=>{const col=l.seg==='map'?'b':base;
@@ -120,13 +111,15 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
   const oA=ofR(A),oT=ofR(T);
   /* HDG / TRK (NAV not engaged): the active F-PLN dashed and a solid green track line from the aircraft (actual track, wind drift included) */
   const trkMode=flying()&&!FL.ground&&['HDG','TRK','RWY TRK','GA TRK'].includes(FL.lat);
-  const rA=radInGeo(A),rInt=rA&&rA.path,rT0=T?T.legs.findIndex(l=>l.k==='tp'&&l.radIn!=null):-1,rT=rT0>=0?T.legs.findIndex((q,i)=>i>rT0&&(q.k==='wpt'||q.k==='dest')):-1;   /* the radial is drawn with the leg to the fix */
+  const rA=radInGeo(A),gI=!rA&&typeof interceptGeo==='function'?interceptGeo():null,rInt=rA&&rA.path||gI&&gI.path,iLeg=gI?gI.legIx:rA?rA.wi:null,rT0=T?T.legs.findIndex(l=>l.k==='tp'&&l.radIn!=null):-1,rT=rT0>=0?T.legs.findIndex((q,i)=>i>rT0&&(q.k==='wpt'||q.k==='dest')):-1;   /* the radial is drawn with the leg to the fix */
   for(const[G,tm]of geos){const o=tm===true?oT:tm?null:oA;for(const L of G.lines){const inO=o&&L.ix!=null&&L.ix>o[0]&&L.ix<=o[1];
     /* RADIAL IN: intercept path drawn below; otherwise the radial dashed out to the edge of the display (and the temporary one, yellow) */
     if(!tm&&rA&&!rA.cap&&L.ix===rA.wi){if(!rInt)line([rA.far,rA.W],L.col,[16,10]);continue}
+    /* NAV armed with an intercept: the intercepted leg is drawn from the intercept (below), the legs before it stay dashed */
+    if(!tm&&gI&&L.ix!=null){if(L.ix===gI.legIx)continue;if(L.ix<gI.legIx){line(L.pts,L.col,[16,10]);continue}}
     if(tm===true&&rT>=0&&L.ix===rT){const pl=L.pts,W=pl[pl.length-1];line([dst(W,brg(W,pl[0]),300),W],'y',[16,10]);continue}
     line(L.pts,tm==='sec'?'w':tm?'y':L.col,tm===true||inO||(!tm&&trkMode&&!rInt)?[16,10]:null)}}
-  if(rInt){line(rA.path,'g',null);const[x,y]=pj(rA.I);g.beginPath();g.arc(x,y,7,0,7);g.strokeStyle=NC.g;g.lineWidth=3;g.stroke()}   /* intercept point */
+  if(rInt){const iG=rA&&rA.path?rA:gI;line(iG.path,'g',null);const[x,y]=pj(iG.I);g.beginPath();g.arc(x,y,7,0,7);g.strokeStyle=NC.g;g.lineWidth=3;g.stroke()}   /* intercept point */
   for(const[pl,c]of[[A,'g'],[T,'y']]){if(!pl||!pl.ofst)continue;let Pp=null;try{Pp=pl===A&&flying()&&FL.path?FL.path:buildPath(pl)}catch(e){}
     if(Pp&&Pp.ofstStart!=null){const seg=Pp.pts.filter(q=>q.s>=Pp.ofstStart-0.01&&q.s<=Pp.ofstEnd+0.01).map(q=>q.p);if(seg.length>1)line(seg,c,c==='y'||trkMode?[16,10]:null)}}
   if(trkMode&&FL.pos&&!rInt)line([FL.pos,dst(FL.pos,FL.trkT,V.nm*2.5)],'g',null,3.5);

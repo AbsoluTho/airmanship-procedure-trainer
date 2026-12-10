@@ -74,11 +74,30 @@ const navTae=(P,pr)=>{const A=P.pts[pr.i-1],B=P.pts[pr.i];return A&&B?Math.abs((
 function activeLeg(P){const a=P.pts,iT=a.findIndex(q=>q.ix!=null&&q.ix>FL.fromIx);if(iT<1)return null;let iF=0;for(let i=0;i<iT;i++)if(a[i].ix!=null&&a[i].ix<=FL.fromIx)iF=i;
   const q=project(P,FL.pos,Math.max(1,iF+1),iT);if(!q)return null;const A=a[q.i-1],B=a[q.i],c=brg(A.p,B.p),e=enu(A.p,FL.pos);
   return{q,c,xte:e[0]*Math.cos(c*D2R)-e[1]*Math.sin(c*D2R),tae:((FL.trkT-c+540)%360)-180}}
+/* NAV armed in HDG/TRK: where the present track meets the F-PLN. The first leg ahead (from the active one) that the track crosses ahead of the
+   aircraft, converging (less than 90 deg), within 250 NM: the intercept point, and the turn onto it at the NAV radius (25 deg of bank).
+   The ND shows the intercept and the route solid from there; NAV engages at the start of that turn. Null: no intercept. */
+function interceptGeo(){const P=FL.path;if(!P||!flying()||FL.ground||FL.latArm!=='NAV'||!['HDG','TRK'].includes(FL.lat))return null;
+  const a=P.pts;let iT=a.findIndex(q=>q.ix!=null&&q.ix>FL.fromIx);if(iT<1)return null;let iF=0;for(let i=0;i<iT;i++)if(a[i].ix!=null&&a[i].ix<=FL.fromIx)iF=i;
+  const t=FL.trkT,xy=q=>{const d=gc(FL.pos,q),b=brg(FL.pos,q)*D2R;return[d*Math.sin(b),d*Math.cos(b)]},ll=(x,y)=>dst(FL.pos,Math.atan2(x,y)/D2R,Math.hypot(x,y));
+  const d1=[Math.sin(t*D2R),Math.cos(t*D2R)],v=Math.max(150,FL.tas||250)/1.94384,R=v*v/(9.81*Math.tan(25*D2R))/1852,sEnd=Math.min(P.sThr??1e9,FL.s+250);
+  for(let i=Math.max(1,iF+1);i<a.length&&a[i-1].s<=sEnd;i++){const A=xy(a[i-1].p),B=xy(a[i].p),len=Math.hypot(B[0]-A[0],B[1]-A[1]);if(len<0.05)continue;
+    const d2=[(B[0]-A[0])/len,(B[1]-A[1])/len],c=Math.atan2(d2[0],d2[1])/D2R,dl=((c-t+540)%360)-180;if(Math.abs(dl)>=90)continue;
+    const det=d1[0]*d2[1]-d1[1]*d2[0];if(Math.abs(det)<0.02)continue;
+    const sA=(A[0]*d2[1]-A[1]*d2[0])/det,r=(A[0]*d1[1]-A[1]*d1[0])/det;   /* along the track; along the segment from A */
+    if(sA<=0||r<0||r>len)continue;
+    const I=[sA*d1[0],sA*d1[1]],rest=len-r,L=Math.min(R*Math.tan(Math.abs(dl)/2*D2R),sA,rest+(a[i].ix!=null?0:5)),side=dl>0?1:-1;
+    const P1=[I[0]-L*d1[0],I[1]-L*d1[1]],rr=L/Math.max(1e-6,Math.tan(Math.abs(dl)/2*D2R)),C=[P1[0]+side*rr*d1[1],P1[1]-side*rr*d1[0]],a0=Math.atan2(P1[0]-C[0],P1[1]-C[1]);
+    const pts=[FL.pos,ll(...P1)];for(let k=1;k<=12;k++){const an=a0+side*Math.abs(dl)*D2R*k/12;pts.push(ll(C[0]+rr*Math.sin(an),C[1]+rr*Math.cos(an)))}
+    let j=i;while(j<a.length&&a[j].ix==null){pts.push(a[j].p);j++}if(j<a.length)pts.push(a[j].p);
+    let f=0;for(let q=0;q<i;q++)if(a[q].ix!=null)f=a[q].ix;
+    return{I:ll(...I),L,si:i,legIx:j<a.length?a[j].ix:null,fromIx:f,path:pts,s:a[i-1].s+r}}
+  return null}
 function navCapture(P){const al=activeLeg(P);if(!al)return false;const{q,xte,tae}=al,v=Math.max(150,FL.tas)/1.94384,R=v*v/(9.81*Math.tan(25*D2R))/1852;
   /* DIR TO RADIAL IN: HDG/TRK stays active (NAV armed) until the aircraft reaches the start of the intercept turn drawn on the ND; with no
      intercept, NAV captures only with the radial under the aircraft */
-  {const ri=typeof radInGeo==='function'&&FL.latArm==='NAV'?radInGeo(S.active):null;
-    if(ri&&!ri.cap&&FL.fromIx===ri.ti)return ri.path?gc(FL.pos,ri.I)<=ri.L+0.05:q.d<0.3&&Math.abs(tae)<90}
+  {const ig=interceptGeo();if(ig){FL.icpt=ig;return gc(FL.pos,ig.I)<=ig.L+0.05}FL.icpt=null;
+    const ri=typeof radInGeo==='function'&&FL.latArm==='NAV'?radInGeo(S.active):null;if(ri&&!ri.cap&&FL.fromIx===ri.ti)return q.d<0.3&&Math.abs(tae)<90}
   /* moving away from the route: NAV captures only when the route is under the aircraft, never turning back to reach it (FBW captures within 2 x turn radius) */
   if(xte*tae>0)return q.d<0.3&&Math.abs(tae)<90;
   /* our lateral law rolls in more gently than FBW's path law, so the lead is the full turn: radius x (1 - cos intercept angle) */
@@ -396,7 +415,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     /* takeoff: RWY on the ground, RWY TRK once airborne (NAV stays armed), NAV from 400 ft AAL */
     if(FL.lat==='RWY'&&agl()>30)FL.lat=FCU.hdgMgd||FL.latArm==='NAV'?'RWY TRK':(FCU.trkFpa?'TRK':'HDG');
     {const tko=FL.lat==='RWY TRK'||FL.lat==='GA TRK';
-      if(FL.latArm==='NAV'&&!((FCU.loc||FCU.appr)&&hasLs())&&!(FL.lat==='GA TRK'&&agl()<100)&&FL.lat!=='RWY'&&!(FL.lat==='RWY TRK'&&agl()<400)&&(tko?pr&&pr.d<0.6&&navTae(P,pr)<90:navCapture(P))){FL.lat='NAV';FL.latArm=null;FCU.hdgMgd=true;FCU.hdgPre=null}}   /* NAV engaged: the HDG/TRK window dashes, managed dot */
+      if(FL.latArm==='NAV'&&!((FCU.loc||FCU.appr)&&hasLs())&&!(FL.lat==='GA TRK'&&agl()<100)&&FL.lat!=='RWY'&&!(FL.lat==='RWY TRK'&&agl()<400)&&(tko?pr&&pr.d<0.6&&navTae(P,pr)<90:navCapture(P))){FL.lat='NAV';FL.latArm=null;FCU.hdgMgd=true;FCU.hdgPre=null;
+      /* captured on a later leg than the active one: the legs before it are sequenced */
+      const ig=FL.icpt;if(ig&&ig.fromIx>FL.fromIx){FL.fromIx=ig.fromIx;const pr=project(P,FL.pos,ig.si,ig.si);if(pr){FL.s=pr.s;FL.seg=pr.i}}FL.icpt=null}}   /* NAV engaged: the HDG/TRK window dashes, managed dot */
     const lg=hasLs()?locGeo(FL.pos):null,lsArmed=(FCU.loc||FCU.appr)&&lg;
     /* LOC (LOC or APPR pushbutton) has priority over NAV: an armed NAV gives way to LOC armed (blue), then LOC*, LOC */
     if(lsArmed&&!['LOC*','LOC','LAND'].includes(FL.lat)){FL.latArm='LOC';
