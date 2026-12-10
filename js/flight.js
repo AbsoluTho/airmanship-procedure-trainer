@@ -78,7 +78,7 @@ function navCapture(P){const al=activeLeg(P);if(!al)return false;const{q,xte,tae
   /* DIR TO RADIAL IN: HDG/TRK stays active (NAV armed) until the aircraft reaches the start of the intercept turn drawn on the ND; with no
      intercept, NAV captures only with the radial under the aircraft */
   {const ri=typeof radInGeo==='function'&&FL.latArm==='NAV'?radInGeo(S.active):null;
-    if(ri&&!ri.cap&&FL.fromIx===ri.ti)return ri.path?gc(FL.pos,ri.I)<=ri.L+0.05:q.d<0.3}
+    if(ri&&!ri.cap&&FL.fromIx===ri.ti)return ri.path?gc(FL.pos,ri.I)<=ri.L+0.05:q.d<0.3&&Math.abs(tae)<90}
   /* moving away from the route: NAV captures only when the route is under the aircraft, never turning back to reach it (FBW captures within 2 x turn radius) */
   if(xte*tae>0)return q.d<0.3&&Math.abs(tae)<90;
   /* our lateral law rolls in more gently than FBW's path law, so the lead is the full turn: radius x (1 - cos intercept angle) */
