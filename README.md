@@ -20,6 +20,7 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
 - **v0.25.42**: go-around resets the speed constraints already started and the DECEL point, so the second approach plans them again (checked: OETB go-around, clean at 6000, approach phase re-activated: green dot held, 207 kt; VLS 193).
+  - PFD: the green vertical-deviation dot sits fully on the black beside the altitude tape, its edge touching it, clear of the altitude digits.
 - **v0.25.41**: actual QNH (and the altimeter error of a wrong setting) from the METAR of the nearest airport (FROM, TO, ALTN) by position, always that airport within 25 NM; before, the first half of the path took the FROM airport, and a go-around (path rebuilt) went back to it (Tabuk go-around with 1024 set showed 6220 on Jeddah's 1016; now 6000).
 - **v0.25.40**: speed fixes from the OEJN–OETB flight.
   - Speed constraints in the descent and approach never take the managed target below the manoeuvring speed of the configuration (green dot clean, S, F, VAPP): a 132 kt constraint at MEMTO is flown as green dot, S, F, then 132 (before, it took the target down to VLS, 194 kt, 24 NM out); its deceleration lead and the DECEL distance use that speed.
