@@ -20,7 +20,8 @@ function cstrList(P){P=P||vnPath();const p=S.active;if(!p||!P)return[];const out
   return out}
 
 /* managed descent path (ft) as a function of the distance to the threshold (NM), built backwards from the runway:
-   - FAF to the threshold: the final approach angle (3.00° unless the approach gives gpa), exactly, from 50 ft over the threshold. The FAF is
+   - FAF to the threshold: the final approach angle (3.00° unless the approach gives gpa: 2.50° on Tabuk ILS 24), exactly, from the
+     chart's TCH over the threshold (tch, 50 ft by default). The FAF is
      the last approach fix at least 1000 ft above the TDZE (RAGMI on Tabuk VOR 13, not the MAP MA13; SOBOX on ILS 24);
    - DECEL point to the FAF: about 1.7° (180 ft per NM, some 700 ft/min at idle), where the aircraft slows from 250 kt (or a speed
      constraint) and is configured;
@@ -35,16 +36,16 @@ function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed
   if(_prof.k===k)return _prof;const tdze=destRwy().tdze,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],gpa=ap&&ap.gpa||3,fs=Math.tan(gpa*D2R)*FT_NM,
     ff=finalFix();let dF=null;
   if(ff&&P){const pt=P.pts.find(q=>q.ix===ff.ix);if(pt)dF=P.sThr-pt.s}
-  if(dF==null)dF=Math.max(1,(faf()-tdze-50)/fs);
+  if(dF==null)dF=Math.max(1,(faf()-tdze-(ap&&ap.tch||50))/fs);
   /* the final angle goes on above the FAF up to the last AT altitude before it (the glide path or final intercept altitude: 5000 ft at
      CI24 on Tabuk ILS 24, 7.5 NM out), so the path meets that level where the intercept is, not with a step at the fix */
   if(ff&&P){const cs=cstrList(P).filter(c=>c.ix<ff.ix&&c.alt&&c.alt.t==='@'&&p.legs[c.ix]&&p.legs[c.ix].seg==='arr');const c=cs[cs.length-1];
-    if(c){const di=(c.alt.v-tdze-50)/fs;if(di>dF&&di<=c.dc+0.01)dF=di}}
+    if(c){const di=(c.alt.v-tdze-(ap&&ap.tch||50))/fs;if(di>dF&&di<=c.dc+0.01)dF=di}}
   const lim=spdLim('des'),lw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gd=charSpeeds(lw).O,vd=typeof mgd!=='undefined'&&mgd.des?mgd.des():290;
   /* the approach deceleration runs from the DECEL point (decelNm) to the FAF, at idle about 700 ft/min (180 ft per NM, some 1.7°) */
   const dD=typeof decelNm==='function'?decelNm():dF+8,L2=Math.max(3,dD-dF),L1=Math.max(0,(vd-lim.spd)/8);
   /* break points [distance, altitude] going out from the threshold; beyond the last one the path rises at 3° */
-  const B=[[0,tdze+50]];let d=dF,a=tdze+50+fs*dF;B.push([d,a]);
+  const tch=ap&&ap.tch||50,B=[[0,tdze+tch]];let d=dF,a=tdze+tch+fs*dF;B.push([d,a]);
   d+=L2;a+=180*L2;B.push([d,a]);
   if(a<lim.alt){d+=(lim.alt-a)/318;a=lim.alt;B.push([d,a])}
   if(L1>0){d+=L1;a+=100*L1;B.push([d,a])}

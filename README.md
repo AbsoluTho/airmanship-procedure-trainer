@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.38)
+## Status: Phase 3 prototype (v0.25.39)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,11 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.39**: Tabuk approaches checked again against the Jeppesen charts (11-1, 11-2, 13-1, 13-3, 13-4, 13-5).
+  - ILS 24: glide slope 2.50° (the profile, the green dot and G/S guidance follow it; the path meets 5000 ft 9.0 NM out). Each approach carries its chart TCH (24: 51 ft, 31: 59 ft, 06 and 13: 50 ft).
+  - Fix positions from the chart DME/altitude tables: SOBOX 5.7 NM and CI24 8.7 NM from the 24 threshold (were 0.6 NM short: D0.7 ITBK is the MAP, not the threshold); ITNOG 5.0 NM from the 31 threshold; C131 where the 15 DME arc meets the ILS 31 localizer (D15 TBK / D14.8 IPKS).
+  - VIAs: VOR/ILS 24 D179O through D090O at 5500 then 5000, and TBK (R-062 outbound through SOBOX to D18, reversal 017°/197°); VOR 06 TBK (R-242 outbound through RIKOL, reversal 287°/107°); VOR 31-1 TBK (R-123 outbound through KUMDI, reversal 078°/258°), MUPVA (R-061 by ATC) and D179O at 5500; ILS 31 arcs to C131, TBK (to ITNOG, 129° outbound, reversal 084°/264°) and MUPVA. Course reversals are drawn as the 45°/180° turn (two points). VOR 31-2 already matched.
+  - Every approach and VIA flown (FAD385): on the final within 5 to 20 ft of the path; landing on all.
 - **v0.25.38**: managed descent profile (the green dot on the altitude tape, VDEV, T/D, DES guidance).
   - Final: the final approach angle exactly (3.00° unless the approach gives another), from 50 ft over the threshold up to the FAF, the last approach fix at least 1000 ft above the TDZE (before, a VOR approach used its MAP: Tabuk VOR 13 levelled at 3160 ft for 8 NM), and on up to the intercept altitude (the last AT altitude before the FAF: 5000 ft, 7.5 NM out, on Tabuk ILS 24 and VOR 13).
   - Before it: about 1.7° (some 700 ft/min) from the DECEL point, where the aircraft slows to green dot and is configured; 3° up to the DES SPD LIM altitude; about 600 ft/min while slowing to the limit speed; 3° up to T/D. Altitude constraints still reshape it.

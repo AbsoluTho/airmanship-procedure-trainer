@@ -612,7 +612,7 @@ async def run(url,b):
     r=await pg.evaluate("""(()=>{window.__flight('start');let n=0,ap=0,o={};while(FL.stage!=='STOP'&&n<60000){step(0.5);if(n%10===0)setFma();n++;
         if(!ap&&FL.alt-groundElev()>1200){fcuButton('ap1');ap=1}if(FL.ver==='ALT'&&FL.alt<8000&&!o.d){FCU.alt=34000;fcuPush('alt',false)}
         if(S.phase==='CRZ'&&!o.d&&FL.s>FL.td-30){FCU.alt=7000;fcuPush('alt',false);o.d=1}
-        if(o.d===1&&S.phase==='APPR'){FCU.alt=5000;fcuPush('alt',false);o.d=2}   /* approach altitude, so that the glide slope is met from below or at its centre (no capture from far above) */
+        if(o.d===1&&(S.phase==='APPR'||FL.path.sThr-FL.s<25)){FCU.alt=5000;fcuPush('alt',false);o.d=2}   /* approach altitude, so that the glide slope is met from below or at its centre (no capture from far above) */
         if(S.phase==='APPR'&&FL.path.sThr-FL.s<20)FCU.appr=true;if(FL.ver==='G/S'&&!o.g){FCU.alt=6000;o.g=1}if(o.g&&FL.alt-groundElev()<500)break}
       window.__flight('ga');setFma();
       const modes=()=>[FL.fma.c1.map(x=>x[0]).join(' '),FL.fma.c2[0][0],FL.fma.c3[0][0]];
@@ -627,12 +627,12 @@ async def run(url,b):
     assert r==[['MAN TOGA','SRS','GA TRK','GA','3'],['MAN GA SOFT','SRS','GA TRK'],['MAN TOGA','SRS','GA TRK'],True,True],f'normal and soft go-around, TOGA reversion and active route: {r}'
     assert await pg.evaluate("(()=>{for(let i=0;i<4;i++)step(0.5);return FL.lat})()")=='NAV','NAV on the missed approach above 100 ft'
     rows=await pg.evaluate("fplnRows(window.__S().active).filter(r=>r.ix>=FL.fromIx).map(r=>r.id||r.k).slice(0,7).join(' ')")
-    assert rows=='T-P TBK MUPVA HOLD R disc D179O MUPVA',f'missed approach active, approach strung again: {rows}'
+    assert rows=='T-P TBK MUPVA HOLD R disc D179O D090O',f'missed approach active, approach strung again: {rows}'
     r=await pg.evaluate("""(()=>{let n=0;while(n<6000&&FL.inHold==null){step(0.5);n++}return[FL.inHold!=null,Math.round(FL.alt),FL.conf,FL.gear,S.active.legs[FL.fromIx].id]})()""")
     assert r[0] and abs(r[1]-6000)<60 and r[2]=='0' and r[3] is False and r[4]=='MUPVA',f'missed approach flown to the hold at MUPVA, 6000 ft, clean: {r}'
     await pg.evaluate("window.__S().fpOff=0");await P('FPLN');await pg.evaluate("window.__S().fpOff=0");await P('R2');assert await pg.evaluate('FL.holdExit!=null'),'IMM EXIT'
     await P('PERF');await P('L6');await P('L6');assert await pg.evaluate("window.__S().phase")=='APPR','ACTIVATE APPR PHASE from PERF GO AROUND'
-    r=await pg.evaluate("""(()=>{let n=0,land=false;while(FL.stage!=='STOP'&&n<20000){step(0.5);n++;if(FL.path.sThr-FL.s<20)FCU.appr=true;if(FL.ver==='LAND')land=true}return[FL.stage,land,S.phase]})()""")
+    r=await pg.evaluate("""(()=>{let n=0,land=false;while(FL.stage!=='STOP'&&n<20000){step(0.5);n++;if(FL.path.sThr-FL.s<25&&FCU.alt>5000){FCU.alt=5000;fcuPush('alt',false)}if(FL.path.sThr-FL.s<20)FCU.appr=true;if(FL.ver==='LAND')land=true}return[FL.stage,land,S.phase]})()""")
     assert r==['STOP',True,'DONE'],f'second approach flown to a landing: {r}'
     await pg.evaluate("window.__flight('reset');window.__S().active=clone(window.__plan0)")
     # ---- LEVERS (no pilot monitoring): take-off by the thrust levers, LVR CLB until CL, gear left down halves the climb, VFE limit ----
