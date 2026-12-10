@@ -170,7 +170,7 @@ function flightReady(){const a=S.active,i=I(),q=S.perf,f=S.fuel,miss=[];
 /* V speeds: the pilot's entries are used as entered (any order); a blank one is computed from the take-off weight */
 function vFill(){const q=S.perf,f=S.fuel,tow=(f.zfw||58)+(f.block||8)-(f.taxi??0.2),v2=q.v2||Math.round(150*Math.sqrt(tow/66.8));
   if(!q.v2)q.v2=v2;if(!q.vr)q.vr=Math.min(q.v2,v2-4);if(!q.v1)q.v1=Math.min(q.vr,v2-9)}
-function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;FL.tdSpd=null;FL.spdCstOn={};FL.spdU=0;FL.desS=null;FL.cfgP=null;FL.vlsT=null;FL.vlsD=null;FL.toCfg=true;FL.toFlaps=S.perf.flaps||1;
+function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;FL.tdSpd=null;FL.decelFix=null;FL.decelLast=null;FL.spdCstOn={};FL.spdU=0;FL.desS=null;FL.cfgP=null;FL.vlsT=null;FL.vlsD=null;FL.toCfg=true;FL.toFlaps=S.perf.flaps||1;
   cockpitAudio.reset();FL.spdCstOn={};
   const P=buildPath(),o=DB.apt[orig()],r=o.rwy[S.active.rwy],tr=r.crs+(o.var||0);
   Object.assign(FL,{active:true,running:true,destSeen:undefined,planNew:false,t:0,utc0:Date.now(),path:P,s:0,seg:1,xtk:0,pos:r.pos,hdgT:tr,trkT:tr,roll:0,pitch:0,alt:r.tdze??o.elev,vs:0,ias:0,tas:0,gs:0,mach:0,
@@ -245,13 +245,16 @@ function flightReset(){S.eo=false;Object.assign(FL,{active:false,running:false,d
 /* ---------- go-around (thrust levers to TOGA) ----------
    MAN TOGA, SRS, GA TRK with NAV armed; GA phase. The missed approach becomes the active route (green) from the go-around point,
    and the approach is strung again after it (behind a discontinuity), to be flown once the approach phase is activated again. */
-const DECEL_NM=25;   /* the farthest the DECEL point can be */
-/* DECEL pseudo waypoint (decelerated approach): where the deceleration from the speed flown before it (the descent speed, the speed
-   limit or a speed constraint) to VAPP must begin for VAPP at 1000 ft AAL (about 3 NM), at about 8 kt per NM on the approach path with
-   the configuration changes; 10 to 25 NM from the threshold. A speed constraint before it is flown until the DECEL point. */
-function decelNm(){let va=135,v0=250;try{if(typeof flying==='function'&&flying()){va=vappNow(cfgSpeeds(),S.p2)||135;
-    v0=Math.min(250,FL.spdU||250,FL.cst&&FL.cst.spd?FL.cst.spd:999)}else{va=S.p2&&S.p2.vapp?S.p2.vapp:135}}catch(e){}
-  return Math.max(10,Math.min(DECEL_NM,3+(v0-va)/8))}
+const DECEL_NM=13;
+/* DECEL pseudo waypoint (magenta D in a circle on the ND, (DECEL) on the F-PLN): where the approach phase activates automatically and the
+   deceleration begins. 13 NM from the threshold for the usual 120 kt to lose (250 kt to a VAPP of about 130 kt), 1 NM more or less for
+   each 20 kt more or less, 11 to 15 NM: 290 kt or more 15 NM, 230 kt 12 NM, 210 kt or less 11 NM. The speed is the one flown before the
+   DECEL point (managed: 250 kt, a speed constraint; or selected). Once the approach phase is on, the point stays where it was. */
+function decelNm(){if(typeof flying==='function'&&flying()&&['APPR','GA','DONE'].includes(S.phase)){if(FL.decelFix==null)FL.decelFix=FL.decelLast??DECEL_NM;return FL.decelFix}
+  let va=130,v0=250;try{if(typeof flying==='function'&&flying()){va=vappNow(cfgSpeeds(),S.p2)||130;
+    v0=!FCU.spdMgd&&FCU.spd!=null&&!FCU.mach?FCU.spd:Math.min(250,FL.spdU||250,FL.cst&&FL.cst.spd?FL.cst.spd:999)}
+    else va=S.p2&&S.p2.vapp?S.p2.vapp:130}catch(e){}
+  const d=Math.max(11,Math.min(15,DECEL_NM+(v0-va-120)/20));if(typeof FL!=='undefined'&&flying())FL.decelLast=d;return d}
 /* ---- deceleration at idle (kt lost per NM flown), from the configuration and the rate of descent ----
    gear up (clean, CONF 1, CONF 2): level 10, 1000 ft/min down 5, 2000 ft/min down 0;
    gear down: 5 more (15, 10, 5); landing configuration (CONF 3 or FULL with the gear down): 10 more (20, 15, 10);
@@ -469,7 +472,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
          the path is then rejoined no faster than the idle rate that holds the speed, so the constraint is kept */
       if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias),lim=spdLimDecel(),r=lim?8:6.5;
           /* about 6.5 kt per NM (8 kt per NM, about 600 ft/min, for the DES SPD LIM), eased over the last knots, held until 1 kt above */
-          if(over>1)vsT=Math.max(vsT,-idleVs(over>3?r:Math.max(4,over+3.5),FL.gs));
+          /* the path (and its altitude constraints) comes first: above the path by more than 100 ft the deceleration does not shallow the
+             descent, the speed then comes back more slowly at idle on the steeper path */
+          if(over>1&&FL.alt-profileAlt(dtg)<100)vsT=Math.max(vsT,-idleVs(over>3?r:Math.max(4,over+3.5),FL.gs));
         else if(FL.cst&&FL.cst.spd!=null&&FL.ias>=FL.cst.spd-2)vsT=Math.max(vsT,-idleVs(0,FL.gs))}
       else if(FL.opSmall&&FL.ver==='OP DES')vsT=-1000;else FL.soe=true;   /* THR IDLE, speed on elevator */
       if(fl!=null&&FL.alt-fl<capBand){FL.ver='ALT CST*';FL.capAlt=fl;FL.verArm=['DES']}else if(fl==null&&FL.alt-A<capBand)FL.ver='ALT*'}
