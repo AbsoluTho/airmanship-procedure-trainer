@@ -76,8 +76,11 @@ function cstrNow(){const r={clb:null,clbIx:null,des:null,desIx:null,spd:null};if
          would otherwise fly, not the present speed, which falls as it slows down) and, once started, it is kept: no toggling */
       /* planned on the deceleration segment of the descent path (about 1000 ft/min at idle), not the present rate of descent; a constraint
          passed before the descent began (in cruise) does not apply */
+      /* a speed constraint below the manoeuvring speed of the configuration (green dot clean, S, F, VAPP) is flown at that speed until
+         the aircraft is configured (a 132 kt constraint at the FAF: green dot clean, S, F, then 132): the lead is worked out from it too */
       if(c.ph==='des'&&['DES','APPR'].includes(S.phase)&&!(!ahead&&FL.desS!=null&&c.s<FL.desS-0.5)){const togo=c.s-FL.s,L=FL.spdCstOn||(FL.spdCstOn={}),key=c.ix+':'+c.spd,vRef=Math.max(FL.ias,FL.spdU||0);
-        const lead=Math.max(0,vRef-c.spd)/Math.max(2.5,idleDecel(-1000,FL.gs))+1;
+        const vMan=typeof apprCfgSpd==='function'?apprCfgSpd(cfgSpeeds(),S.p2):0,vEff=Math.max(c.spd,vMan);
+        const lead=Math.max(0,vRef-vEff)/Math.max(2.5,idleDecel(-1000,FL.gs))+1;
         if(!ahead||L[key]||togo<=lead){L[key]=true;r.spd=Math.min(r.spd??999,c.spd)}}}}
   return r}
 

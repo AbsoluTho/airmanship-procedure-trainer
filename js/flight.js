@@ -252,7 +252,7 @@ const DECEL_NM=13;
    DECEL point (managed: 250 kt, a speed constraint; or selected). Once the approach phase is on, the point stays where it was. */
 function decelNm(){if(typeof flying==='function'&&flying()&&['APPR','GA','DONE'].includes(S.phase)){if(FL.decelFix==null)FL.decelFix=FL.decelLast??DECEL_NM;return FL.decelFix}
   let va=130,v0=250;try{if(typeof flying==='function'&&flying()){va=vappNow(cfgSpeeds(),S.p2)||130;
-    v0=!FCU.spdMgd&&FCU.spd!=null&&!FCU.mach?FCU.spd:Math.min(250,FL.spdU||250,FL.cst&&FL.cst.spd?FL.cst.spd:999)}
+    v0=!FCU.spdMgd&&FCU.spd!=null&&!FCU.mach?FCU.spd:Math.min(250,FL.spdU||250,FL.cst&&FL.cst.spd?Math.max(FL.cst.spd,cfgSpeeds().GD):999)}
     else va=S.p2&&S.p2.vapp?S.p2.vapp:130}catch(e){}
   const d=Math.max(11,Math.min(15,DECEL_NM+(v0-va-120)/20));if(typeof FL!=='undefined'&&flying())FL.decelLast=d;return d}
 /* ---- deceleration at idle (kt lost per NM flown), from the configuration and the rate of descent ----
@@ -546,7 +546,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       FL.spdIsMach=!FCU.spdMgd&&FCU.spd!=null?FCU.mach:mm;if(FCU.spdMgd)FCU.mach=mm;
       /* speed constraint (managed speed only); the unconstrained managed speed is kept for the deceleration point of the next one */
       FL.spdU=spdT;
-      if((FCU.spdMgd||FCU.spd==null)&&CK.spd!=null&&!['EXP CLB','EXP DES'].includes(FL.ver))spdT=S.phase==='APPR'?Math.min(spdT,CK.spd):Math.max(sp.VLS,Math.min(spdT,CK.spd));   /* approach phase: the configuration speed directly (not held up by the VLS moving while the flaps travel) */
+      if((FCU.spdMgd||FCU.spd==null)&&CK.spd!=null&&!['EXP CLB','EXP DES'].includes(FL.ver))spdT=Math.min(spdT,Math.max(CK.spd,['DES','APPR'].includes(S.phase)?apprCfgSpd(sp,p2):sp.VLS));   /* never below the manoeuvring speed of the configuration (green dot, S, F, VAPP) in the descent and approach */   /* approach phase: the configuration speed directly (not held up by the VLS moving while the flaps travel) */
       /* A/THR speed protection (as on the aircraft): the speed target, managed or selected, is never below VLS of the present configuration
          (VLS moves with the slats and flaps, FL.vlsT); not in SRS, the flare or on the ground */
       if(FL.stage==='AIR'&&FL.vlsT!=null&&!['SRS','FLARE'].includes(FL.ver))spdT=Math.max(spdT,Math.ceil(FL.vlsT));
@@ -576,12 +576,12 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
   /* speed on elevator (OP CLB, CLB, EXP CLB with CLB thrust; OP DES, EXP DES with idle): the vertical speed is what the thrust leaves
      once the acceleration toward the target speed is paid for (climb or descent capability minus the energy used to accelerate) */
   if(FL.stage==='AIR'&&FL.soe){const climb=CLIMBING.includes(FL.ver),k=Math.max(150,FL.tas)*5.3;
-    const cap2=climb?clbCapVs():-(600+Math.max(0,FL.ias-200)*12+FL.alt*0.035)-cfgDrag(),g2=FL.gp||1;let a=Math.max(-1,Math.min(1,(spdT-FL.ias)*0.12))*(climb?g2:1),v=cap2-k*a;
+    const cap2=climb?clbCapVs():-(600+Math.max(0,FL.ias-200)*12+FL.alt*0.035)-cfgDrag(),g2=FL.gp||1;let a=Math.max(-1,Math.min(1,(spdT-(FL.ias+(FL.iasR||0)*2))*0.12))*(climb?g2:1),v=cap2-k*a;   /* the speed 2 s ahead: the pitch starts to change 1 to 2 kt before the target, no overshoot */
     if(climb&&v<0){v=0;a=cap2/k}
     /* accelerating (speed more than 3 kt above) with climb power: OP CLB +250 ft/min, managed CLB +1200 ft/min (after SRS, from the
        acceleration altitude), the rest of the thrust for the speed */
     /* the last 3 kt: the rate of climb goes from that value to the full climb rate as the speed closes on its target, together */
-    {const vAcc=FL.ver==='OP CLB'?250:FL.ver==='CLB'?1200:null,dS=spdT-FL.ias;if(climb&&vAcc&&dS>0&&cap2>vAcc){const f=Math.min(1,dS/3);v=vAcc*f+cap2*(1-f);a=(cap2-v)/k}}
+    {const vAcc=FL.ver==='OP CLB'?250:FL.ver==='CLB'?1200:null,dS=spdT-FL.ias,win=Math.max(3,3+Math.max(0,FL.iasR||0)*4);if(climb&&vAcc&&dS>0&&cap2>vAcc){const f=Math.min(1,dS/win);v=vAcc*f+cap2*(1-f);a=(cap2-v)/k}}   /* the pitch-up begins earlier the faster the speed is rising (about 7 kt before the target at 1 kt/s), so the target is met without overshoot */
     /* idle descent: the rate of descent that gives the deceleration (or acceleration) wanted; the speed then follows the rate actually flown */
     /* speed target above the speed (speed selected up, EXP DES): the nose goes down, the rate of descent increases and the speed increases in
        proportion to it; OP DES up to 10 kt per NM (4000 ft/min clean), EXP DES up to 15 kt per NM (5000 ft/min clean) */
@@ -604,7 +604,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
        trend change only as the pitch changes. With the A/THR on the speed, the speed closes on its target in proportion to the error, and
        every change of acceleration builds up over about 2 s (engine spool up and down): no jump of the trend arrow or the speed scale. */
     const kE=Math.max(150,FL.tas)*5.3;
-    let rDes=FL.soe?(FL.capV!=null?(FL.capV-FL.vs)/kE:FL.accT):Math.max(dRate,Math.max(-1.6,Math.min(1.6*g3,(spdT-FL.ias)*0.35)));
+    /* CLB thrust builds up over about 4 s from the thrust that held the previous path (engine spool), so the pitch keeps up with it */
+    if(FL.soe&&FL.capV!=null){if(FL.capE==null)FL.capE=Math.min(FL.capV,Math.max(FL.vs,0));FL.capE+=(FL.capV-FL.capE)*Math.min(1,dt/4)}else FL.capE=null;
+    let rDes=FL.soe?(FL.capV!=null?(FL.capE-FL.vs)/kE:FL.accT):Math.max(dRate,Math.max(-1.6,Math.min(1.6*g3,(spdT-(FL.ias+(FL.iasR||0)*2))*0.35)));
     /* V/S or FPA climb above the climb capability: CLB thrust (the A/THR at its maximum) and the speed decays, the faster the steeper the
        climb: the excess rate of climb is paid by the kinetic energy (about 1600 ft/min per kt/s at 300 kt TAS) */
     if(!FL.soe&&(FL.ver==='V/S'||FL.ver==='FPA')&&FL.vs>0){const ex=FL.vs-clbCapVs();if(ex>0)rDes=Math.min(rDes,-ex/kE)}

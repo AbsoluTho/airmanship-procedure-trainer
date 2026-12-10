@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.39)
+## Status: Phase 3 prototype (v0.25.40)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,9 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.40**: speed fixes from the OEJN–OETB flight.
+  - Speed constraints in the descent and approach never take the managed target below the manoeuvring speed of the configuration (green dot clean, S, F, VAPP): a 132 kt constraint at MEMTO is flown as green dot, S, F, then 132 (before, it took the target down to VLS, 194 kt, 24 NM out); its deceleration lead and the DECEL distance use that speed.
+  - No overshoot: the pitch and the A/THR use the speed 2 s ahead, the open-climb pitch-up starts earlier the faster the speed rises (OP CLB +30 kt: 318.2 for 318), and CLB thrust builds over about 4 s from the thrust that held the previous path (OP CLB from level: +2.7 kt at most, was +6.6).
 - **v0.25.39**: Tabuk approaches checked again against the Jeppesen charts (11-1, 11-2, 13-1, 13-3, 13-4, 13-5).
   - ILS 24: glide slope 2.50° (the profile, the green dot and G/S guidance follow it; the path meets 5000 ft 9.0 NM out). Each approach carries its chart TCH (24: 51 ft, 31: 59 ft, 06 and 13: 50 ft).
   - Fix positions from the chart DME/altitude tables: SOBOX 5.7 NM and CI24 8.7 NM from the 24 threshold (were 0.6 NM short: D0.7 ITBK is the MAP, not the threshold); ITNOG 5.0 NM from the 31 threshold; C131 where the 15 DME arc meets the ILS 31 localizer (D15 TBK / D14.8 IPKS).
