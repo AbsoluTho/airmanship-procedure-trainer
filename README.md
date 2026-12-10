@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.35)
+## Status: Phase 3 prototype (v0.25.36)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,10 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.36**: VOR/ADF bearing pointers and radio info ported from the FlyByWire A32NX ND (RadioNeedle / RadioNavInfo, GPL-3.0).
+  - Needles drawn with the FBW paths: VOR white, ADF green; No. 1 single needle, No. 2 double needle; ARC pivots on the arc centre and is clipped to the map area; ROSE NAV/VOR/LS pivot on the rose centre; none in PLAN (as on the aircraft).
+  - The VOR needle follows the bearing with FBW's 800 ms lag; a needle only shows when the station is received (VOR about 130 NM, NDB about 75 NM).
+  - Bottom corners: FBW symbol and VOR1/ADF1 label; ident when received, frequency (small decimals) otherwise; DME green with small decimals below 20 NM, --- with no DME; NM cyan; underlined M when manually tuned.
 - **v0.25.35**:
   - The MCDU tab is now called Cockpit.
   - DIR TO RADIAL IN on the ND:
