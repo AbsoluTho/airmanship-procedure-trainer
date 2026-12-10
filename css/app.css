@@ -74,10 +74,12 @@ button{font:inherit;color:inherit}
 /* Flight deck: EFIS + FCU (glareshield row), PFD + ND below; sized by JS so the deck matches the MCDU height */
 .deck{flex:0 0 auto;width:var(--deckw,740px);display:flex;flex-direction:column;gap:6px}
 .glare{display:flex;gap:6px;align-items:stretch}
-.efis{position:relative;flex:1.6858 1 0;aspect-ratio:676/401;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.efis{container-type:inline-size;position:relative;flex:1.6858 1 0;aspect-ratio:676/401;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .fcu{position:relative;flex:2.8571 1 0;aspect-ratio:1000/350;border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .efis-img,.fcu-img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;-webkit-user-drag:none}
 .efis button,.fcu button{position:absolute;background:transparent;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:6px}
+.efis .kpm{background:rgba(20,24,28,.82);border:1px solid rgba(255,255,255,.35);color:#fff;font:600 clamp(12px,2.4cqw,22px)/1 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.6)}
+.efis .kpm:active{background:rgba(70,80,90,.95)}
 .efis button:focus-visible,.fcu button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .efb i,.efb2 i{position:absolute;left:27%;right:27%;top:16%;height:21%;opacity:0;
   background:repeating-linear-gradient(#5dff76 0 2px,transparent 2px 4.5px);filter:drop-shadow(0 0 3px #3df24e);transition:opacity .08s}
