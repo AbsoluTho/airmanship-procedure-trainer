@@ -236,7 +236,7 @@ const NDL={
        ROSE:['M384,257 L384,134 M370,185 L384,161 L398,185 M384,634 L384,511 M370,607 L384,583 L398,607',
             'M370,257 L370,225 L384,201 L398,225 L398,257 M384,201 L384,134 M384,634 L384,545 M370,511 L370,562 L384,545 L398,562 L398,511']},
   arcClip:'M0,312 a492,492 0 0 1 768,0 L768,562 L648,562 L591,625 L591,768 L174,768 L174,683 L122,625 L0,625 L0,312',
-  filt:{},t:0};
+  filt:{},id:{},t:0};
 /* received: VOR about 130 NM, NDB about 75 NM (the needle and ident need the signal; otherwise the frequency shows) */
 function navRx(st){return !!st&&gc(acState().pos,st.pos)<(st.adf?75:130)}
 function ndNeedles(g,V,Hg){const arc=V.m==='ARC',k=V.R/(arc?492:250),oy=arc?620:384,now=performance.now(),dt=Math.min(now-(NDL.t||now),100);NDL.t=now;
@@ -245,7 +245,9 @@ function ndNeedles(g,V,Hg){const arc=V.m==='ARC',k=V.R/(arc?492:250),oy=arc?620:
   g.lineCap='round';g.lineJoin='round';
   [1,2].forEach(n=>{const st=navStation(n);if(!navRx(st)){delete NDL.filt[n];return}
     const raw=((brg(V.ac.pos,st.pos)-V.rot)%360+360)%360;let b=raw;
-    if(!st.adf){const f=NDL.filt[n];if(f!=null){const d=((raw-f)%360+540)%360-180;b=Math.abs(d)<0.1?f:(f+dt/800*d+360)%360}NDL.filt[n]=b}
+    /* FBW 800 ms lag in flight only (the ND redraws continuously); on the ground, or for a newly tuned station, the needle shows the bearing at once */
+    if(!st.adf){const f=NDL.filt[n],live=typeof flying==='function'&&flying()&&FL.running&&NDL.id[n]===st.id;
+      if(f!=null&&live){const d=((raw-f)%360+540)%360-180;b=Math.abs(d)<0.1?f:(f+dt/800*d+360)%360}NDL.filt[n]=b;NDL.id[n]=st.id}
     const d=new Path2D(NDL[st.adf?'adf':'vor'][arc?'ARC':'ROSE'][n-1]);
     g.save();g.translate(384,oy);g.rotate(b*D2R);g.translate(-384,-oy);
     g.strokeStyle='#000';g.lineWidth=3.7+2;g.stroke(d);g.strokeStyle=st.adf?NC.g:NC.w;g.lineWidth=3.2;g.stroke(d);g.restore()});
