@@ -261,6 +261,10 @@ function decelNm(){let va=135,v0=250;try{if(typeof flying==='function'&&flying()
    (a 3 degree path gives the same deceleration at 250 kt and at cruise speed). In a climb the speed is lost faster.
    CONF 2 has 20 % more drag, and the landing gear down 30 % more again (the effect of the rate of descent is unchanged):
    level, gear down, clean or CONF 1 19.5, CONF 2 23.4, CONF 3 or FULL 26. */
+/* climb capability (ft/min): the rate of climb that CLB thrust gives at constant speed, for the weight, the altitude, the configuration,
+   the landing gear (FL.gp) and one engine out. V/S and FPA use it for the thrust and the speed (see the dynamics and ecam.js engTarget). */
+function cfgDrag(){return({'0':0,'1':1,'1+F':1.3,'2':2,'3':3,'FULL':4}[FL.conf]||0)*220+(FL.gear?500:0)}
+function clbCapVs(){const gw=gwNowF();return(Math.max(400,(3300-FL.alt*0.06)*(64/gw))*(FL.eoEng?0.42:1)-cfgDrag())*(FL.gp||1)}
 function idleBase(){return(10+(FL.gear?(FL.conf==='3'||FL.conf==='FULL'?10:5):0))*(FL.conf==='2'?1.2:1)*(FL.gear?1.3:1)}
 /* speed brakes actually extended (0 to 1) for the lever position: not in CONF FULL (inhibited), half at the most with the autopilot engaged */
 function spbEff(){if(!FL.active||FL.ground||FL.conf==='FULL')return 0;return Math.min(LV.spb||0,FCU.ap1||FCU.ap2?0.5:1)}
@@ -458,6 +462,8 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       else if(FL.opSmall&&FL.ver==='OP DES')vsT=-1000;else FL.soe=true;   /* THR IDLE, speed on elevator */
       if(fl!=null&&FL.alt-fl<capBand){FL.ver='ALT CST*';FL.capAlt=fl;FL.verArm=['DES']}else if(fl==null&&FL.alt-A<capBand)FL.ver='ALT*'}
     if(FL.ver==='V/S'||FL.ver==='FPA'){vsT=FL.ver==='FPA'?Math.tan((FCU.fpa||0)*D2R)*FL.gs*101.27:(FCU.vsVal||0);
+      /* climb steeper than CLB thrust can hold at the speed: the speed decays (dynamics); at VLS the climb is limited to what holds VLS */
+      if(vsT>0&&FL.vlsT!=null&&FL.ias<=FL.vlsT+1){const cap=clbCapVs();if(vsT>cap)vsT=Math.max(0,cap-(FL.vlsT+1-FL.ias)*300)}
       if((vsT>0&&A>FL.alt&&A-FL.alt<capBand)||(vsT<0&&A<FL.alt&&FL.alt-A<capBand))FL.ver='ALT*'}
     if(FL.ver==='ALT*'){if(FL.capAlt==null)FL.capAlt=A;const ca=FL.capAlt;vsT=Math.max(-Math.abs(FL.vs)-200,Math.min(Math.abs(FL.vs)+200,(ca-FL.alt)*10));   /* capture law matched to the 10 % band: no step in the vertical speed */
       if(Math.abs(ca-FL.alt)<25){FL.alt=ca;FL.altHold=ca;FL.ver='ALT';FL.capAlt=null;FL.verArm=FL.verArm.filter(x=>x==='DES'||x==='G/S')}}else if(FL.ver!=='ALT CST*')FL.capAlt=null;
@@ -547,9 +553,8 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
   if(FL.stage==='AIR')spdT=Math.min(spdT,VFE[FL.conf]-4,FL.gear?VLE-4:999);   /* flaps or gear not retracted: the speed is held below VFE / VLE */
   /* speed on elevator (OP CLB, CLB, EXP CLB with CLB thrust; OP DES, EXP DES with idle): the vertical speed is what the thrust leaves
      once the acceleration toward the target speed is paid for (climb or descent capability minus the energy used to accelerate) */
-  if(FL.stage==='AIR'&&FL.soe){const gw=gwNowF(),cfgD=({'0':0,'1':1,'1+F':1.3,'2':2,'3':3,'FULL':4}[FL.conf]||0)*220+(FL.gear?500:0),climb=CLIMBING.includes(FL.ver),k=Math.max(150,FL.tas)*5.3;
-    const cap=climb?Math.max(400,(3300-FL.alt*0.06)*(64/gw))*(FL.eoEng?0.42:1)-cfgD:-(600+Math.max(0,FL.ias-200)*12+FL.alt*0.035)-cfgD;
-    const g2=FL.gp||1,cap2=climb?cap*g2:cap;let a=Math.max(-1,Math.min(1,(spdT-FL.ias)*0.12))*(climb?g2:1),v=cap2-k*a;
+  if(FL.stage==='AIR'&&FL.soe){const climb=CLIMBING.includes(FL.ver),k=Math.max(150,FL.tas)*5.3;
+    const cap2=climb?clbCapVs():-(600+Math.max(0,FL.ias-200)*12+FL.alt*0.035)-cfgDrag(),g2=FL.gp||1;let a=Math.max(-1,Math.min(1,(spdT-FL.ias)*0.12))*(climb?g2:1),v=cap2-k*a;
     if(climb&&v<0){v=0;a=cap2/k}
     /* accelerating (speed more than 3 kt above) with climb power: OP CLB +250 ft/min, managed CLB +1200 ft/min (after SRS, from the
        acceleration altitude), the rest of the thrust for the speed */
@@ -572,7 +577,11 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
        deceleration. A reduction of 10 kt or less never goes to idle: 90 % of the idle deceleration throughout. */
     if(!FL.soe){const over=FL.ias-spdT;if(over>10&&!FL.thrIdle)FL.thrIdle=true;else if(over<=3)FL.thrIdle=false}else FL.thrIdle=false;
     const dRate=FL.soe?idle:idle*(FL.thrIdle||idle>=0?1:0.9);
-    FL.ias+=FL.soe?FL.accT*dt:Math.max(dRate*dt,Math.max(-1.6*dt,Math.min(1.6*g3*dt,spdT-FL.ias)));
+    let dI=FL.soe?FL.accT*dt:Math.max(dRate*dt,Math.max(-1.6*dt,Math.min(1.6*g3*dt,spdT-FL.ias)));
+    /* V/S or FPA climb above the climb capability: CLB thrust (the A/THR at its maximum) and the speed decays, the faster the steeper the
+       climb: the excess rate of climb is paid by the kinetic energy (about 1600 ft/min per kt/s at 300 kt TAS) */
+    if(!FL.soe&&(FL.ver==='V/S'||FL.ver==='FPA')&&FL.vs>0){const ex=FL.vs-clbCapVs();if(ex>0)dI=Math.min(dI,-ex/(Math.max(150,FL.tas)*5.3)*dt)}
+    FL.ias+=dI;
     /* lift-off: the rate of climb builds up along an S curve (slow, faster, slow) and reaches its target 5 s after lift-off */
     const lo=FL.ver==='SRS'&&S.phase!=='GA'&&FL.loT!=null?(FL.t-FL.loT)/5:1;
     /* the vertical speed changes smoothly: its rate of change builds up and eases off (at most 500 ft/min per second per second, 700 ft/min

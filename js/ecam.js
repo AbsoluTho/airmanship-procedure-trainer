@@ -15,8 +15,13 @@ function engTarget(){const on=flying(),alt=on?FL.alt:elevO(),q=S.perf,flx=q.flex
   if(FL.stage==='LINEUP')return LV.thr==='N50'?{n1:50,n2:79,egt:520,ff:900}:{n1:19.6,n2:58.9,egt:395,ff:290};   /* thrust levers 50% N1 before FLX/TOGA */
   if(FL.stage==='ROLLOUT')return LV.thr==='REVMAX'?{n1:71,n2:88,egt:560,ff:1300}:LV.thr==='REVIDLE'?{n1:25,n2:63,egt:440,ff:350}:{n1:21,n2:60,egt:420,ff:300};
   if(FL.thr==='TO')return flx&&LV.thr!=='TOGA'?{n1:Math.max(80,92.4-(q.flex-30)*0.26),n2:96.2,egt:715,ff:2750}:{n1:92.8,n2:98.4,egt:760,ff:3000};
-  const climb=CLIMBING.includes(FL.ver)||FL.ver==='SRS'||(['V/S','FPA'].includes(FL.ver)&&FL.vs>500);
-  if(climb)return{n1:Math.min(91.5,87.4+alt/1e4*1.2),n2:94+alt/1e4*0.8,egt:690-alt/1e4*25,ff:PM.clbFF(alt,gwNowF())};   /* OFP climb envelope (perf.js) */
+  const clbE=()=>({n1:Math.min(91.5,87.4+alt/1e4*1.2),n2:94+alt/1e4*0.8,egt:690-alt/1e4*25,ff:PM.clbFF(alt,gwNowF())});   /* OFP climb envelope (perf.js) */
+  if(CLIMBING.includes(FL.ver)||FL.ver==='SRS')return clbE();
+  /* V/S or FPA climb: the thrust is shared linearly between the level thrust (0 ft/min) and CLB thrust (the rate of climb CLB thrust holds
+     at the speed, clbCapVs); at or above that rate CLB thrust (the speed then decays), and CLB thrust too while accelerating */
+  if(['V/S','FPA'].includes(FL.ver)&&FL.vs>0&&typeof clbCapVs==='function'){const c=clbE(),lv=engHoldL(alt,gwNowF(),gwNowF()/64,true),cap=Math.max(1,clbCapVs()),
+      f=(FL.spdT??0)-(FL.ias||0)>1?1:Math.min(1,FL.vs/cap),m=k=>lv[k]+(c[k]-lv[k])*f;
+    return{n1:m('n1'),n2:m('n2'),egt:m('egt'),ff:m('ff')}}
   /* idle: OP DES and EXP DES (speed on elevator). A descent on the path (DES, V/S, FPA) keeps the thrust the path needs (see engHold) */
   if(FL.soe&&DESCENDING.includes(FL.ver))return{n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:330+alt/1e4*15};
   const gw=gwNowF(),k=gw/64,idleE={n1:21+alt/1e4*3.6,n2:62+alt/1e4*3,egt:430+alt/1e4*20,ff:330+alt/1e4*15};
@@ -40,7 +45,7 @@ function engHold(alt,gw,k){
   return engHoldL(alt,gw,k,false)}
 /* thrust that holds the speed in level flight (lvl) or on the present path; approach thrust in landing configuration */
 function engHoldL(alt,gw,k,lvl){
-  if(alt>20000)return{n1:58+alt/34000*25*k,n2:84+alt/34000*7,egt:520+alt/34000*90,ff:FL.ver==='ALT'||FL.ver.startsWith('ALT')?(PM.ff(alt/100,I().ci)*PM.wf(gw)*500):1100};   /* level: OFP cruise envelope at the present level */
+  if(alt>20000)return{n1:58+alt/34000*25*k,n2:84+alt/34000*7,egt:520+alt/34000*90,ff:lvl||FL.ver==='ALT'||FL.ver.startsWith('ALT')?(PM.ff(alt/100,I().ci)*PM.wf(gw)*500):1100};   /* level: OFP cruise envelope at the present level */
   const conf=FL.conf==='0'?0:FL.conf==='FULL'?4:+FL.conf[0]||1,fpa=lvl?0:FL.vs/Math.max(100,FL.gs)/101.27*57.3;
   /* approach in landing configuration, stabilised on a 3 degree path at VAPP: CONF 3 45 to 55 % N1, CONF FULL 55 to 63 % N1, rising with the
      gross weight (50 t to 66 t). More on a shallower path or in level flight, towards idle while still decelerating. */
