@@ -293,12 +293,14 @@ function idleVs(r,gs){const base=idleBase()*(1+spbEff()),k=Math.max(1,gs/250);r=
   return(base-r)*200*k}
 /* height (ft) above the DES SPD LIM altitude at which the deceleration starts, so the limit speed is met at that altitude. It is worked out
    with the deceleration the mode will fly, not the present rate: DES shallows the path to about 6.5 kt per NM (idle, idleVs), OP DES goes
-   to about 250 ft/min while it slows, V/S and FPA keep their rate at idle. 300 ft margin, at least 1000 ft. */
-function spdLimLead(dv){if(dv<=0)return 1000;const gs=Math.max(100,FL.gs);let r,vs;
-  if(FL.ver==='DES'){r=6.5;vs=idleVs(6.5,gs)}
+   to about 250 ft/min while it slows, V/S and FPA keep their rate at idle. The DES SPD LIM deceleration is flown at about 8 kt per NM
+   (about 600 ft/min): from 290 kt it starts some 700 ft above the limit. 200 ft margin, at least 500 ft. */
+function spdLimDecel(){if(!FL.spdLimOn)return false;const d=spdLim('des');return Math.abs((FL.spdT??0)-d.spd)<1}
+function spdLimLead(dv){if(dv<=0)return 500;const gs=Math.max(100,FL.gs);let r,vs;
+  if(FL.ver==='DES'){r=8;vs=idleVs(8,gs)}
   else if(FL.soe&&DESCENDING.includes(FL.ver)){vs=250;r=Math.max(2.5,idleDecelOpen(-250,gs))}
   else{vs=Math.max(0,-FL.vs);r=Math.max(2.5,idleDecel(Math.min(0,FL.vs),gs))}
-  return Math.max(1000,dv/r*vs*60/gs+300)}
+  return Math.max(500,dv/r*vs*60/gs+200)}
 /* distance (NM) needed to lose dv kt at idle on the present path */
 function decelLead(dv){return Math.max(0,dv)/Math.max(2.5,idleDecel(Math.min(0,FL.vs),FL.gs))}
 function gaLeg(l){l.seg='ga';if(l.k==='hold'&&!l.fix)return null;return l}
@@ -465,7 +467,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       /* deceleration on the descent path (FMGS deceleration segment): more than 3 kt above the target (a speed constraint, the speed limit,
          a lower selected speed), the rate of descent is reduced to the idle rate giving about 6.5 kt per NM; with a speed constraint flown,
          the path is then rejoined no faster than the idle rate that holds the speed, so the constraint is kept */
-      if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias);if(over>1)vsT=Math.max(vsT,-idleVs(over>3?6.5:Math.max(4,over+3.5),FL.gs));   /* about 6.5 kt per NM, eased over the last knots, held until 1 kt above */
+      if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias),lim=spdLimDecel(),r=lim?8:6.5;
+          /* about 6.5 kt per NM (8 kt per NM, about 600 ft/min, for the DES SPD LIM), eased over the last knots, held until 1 kt above */
+          if(over>1)vsT=Math.max(vsT,-idleVs(over>3?r:Math.max(4,over+3.5),FL.gs));
         else if(FL.cst&&FL.cst.spd!=null&&FL.ias>=FL.cst.spd-2)vsT=Math.max(vsT,-idleVs(0,FL.gs))}
       else if(FL.opSmall&&FL.ver==='OP DES')vsT=-1000;else FL.soe=true;   /* THR IDLE, speed on elevator */
       if(fl!=null&&FL.alt-fl<capBand){FL.ver='ALT CST*';FL.capAlt=fl;FL.verArm=['DES']}else if(fl==null&&FL.alt-A<capBand)FL.ver='ALT*'}
