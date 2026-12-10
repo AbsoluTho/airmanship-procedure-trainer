@@ -164,23 +164,36 @@ P.FPLN={render(){const p=cur(),rows=fplnRows(p),ds=p?dists(p):[];
     if(r.k==='pw'){fplnPwRow(r,ln,lb,col);continue}
     if((r.k==='altn'||r.k==='altwpt')&&n>0){const pr_=rows[S.fpOff+n-1];if(r.via)put(lb,1,r.via,'w','S');
       const a0=pr_&&pr_.k!=='altdisc'?legPos(pr_.k==='altwpt'?{k:'wpt',id:pr_.id}:pr_):null,a1=legPos(r.k==='altwpt'?{k:'wpt',id:r.id}:r);if(a0&&a1)rput(lb,String(Math.round(gc(a0,a1))),'w','S',19)}
-    if(n>0&&!alt_){put(lb,1,(r.via||'').slice(0,6),'w','S');if(r.lbl)put(lb,8,r.lbl,'w','S');if(r.step!=null&&typeof stepKind==='function')put(lb,8,stepKind(p,r.ix),'w','S');
-      const d=ds[r.ix];if(d!=null){const t=String(Math.round(d));if(firstD){rput(lb,t+'NM','w','S',21);firstD=false}else rput(lb,t,'w','S',19)}}
+    /* header line (FlyByWire F-PLN): annotation on the left (airway, or the procedure course C303°), BRG from the aircraft to the TO
+       waypoint above it, TRK of the leg above the next one, the distance on the right ("NM" after the first), then the final approach
+       angle (-3.0°, -2.5° on Tabuk ILS 24) from the final approach fix to the runway */
+    if(n>0&&!alt_){const proc=['arr','dep','map','ga'].includes(r.seg)||r.k==='dest';put(lb,1,((proc?r.lbl||r.via:r.via||r.lbl)||'').slice(0,7),'w','S');if(r.step!=null&&typeof stepKind==='function')put(lb,1,stepKind(p,r.ix),'w','S');
+      const toRow=flying()&&p===S.active&&!S.tmpy&&S.fpOff===0,P0=r.k==='wpt'||r.k==='dest'?legPos(r):null,mv=(DB.apt[destId()]||{}).var||0,f3=x=>String(Math.round((x%360+360)%360)||360).padStart(3,'0')+'°';
+      if(toRow&&n===1&&P0)put(lb,9,'BRG'+f3(brg(FL.pos,P0)-mv),col==='w'?'w':'g','S');
+      else if(n===2||(!toRow&&n>0)){const q=rows[S.fpOff+n-1],P1=q&&(q.k==='wpt'||q.k==='orig'||q.k==='dest'||q.k==='tp')?legPos(q):null;if(P0&&P1&&gc(P1,P0)>0.05&&(n===2||!toRow))put(lb,9,'TRK'+f3(brg(P1,P0)-mv),base,'S')}
+      const ff=typeof finalFix==='function'&&p===S.active?finalFix():null,ap=p.appr&&(APPRS[destId()]||{})[p.appr],fpa=ff&&r.ix>=ff.ix&&(r.seg==='arr'||r.k==='dest')&&(r.k==='wpt'||r.k==='dest')?'-'+(ap&&ap.gpa||3).toFixed(1)+'°':null;
+      const d=ds[r.ix];if(d!=null){const t=String(Math.round(d));if(fpa){rput(lb,t,base,'S',19);put(lb,19,fpa,'w','S');firstD=false}else if(firstD){rput(lb,t+'NM','w','S',21);firstD=false}else rput(lb,t,'w','S',19)}
+      else if(fpa)put(lb,19,fpa,'w','S')}
     const id=(r.k==='orig'||r.k==='dest'||alt_)?r.id+(r.rwy||''):r.id;
     const tm=tcum&&!alt_&&tcum[r.ix]!=null?(flying()?utcStr(FL.utc0+(pr.trip.at(tcum[r.ix])+1)*60000):hhmm(pr.trip.at(tcum[r.ix])+(r.k==='orig'?0:1))):null;
     put(ln,0,id.slice(0,7),col);if(tm)put(ln,8,tm,col);else put(ln,8,'----','w');
     /* F-PLN B (← →): EFOB and true wind at each waypoint in place of TIME and SPD/ALT */
     if(S.fplnB){put(ln,8,'    ','w');const D=pr&&pr.D,c=tcum&&tcum[r.ix];
       if(D&&c!=null&&!alt_)put(ln,8,f1(Math.max(0,efobAt(pr,c))).padStart(4),col);else put(ln,8,'--.-','w');
-      const ph=r.seg==='dep'?'clb':(r.seg==='arr'||r.k==='dest')?'des':'crz',wl=(S.wind&&S.wind[ph])||[],w=wl[0];
-      rput(ln,w?String(w.dir).padStart(3,'0')+'°/'+String(w.spd).padStart(3,'0'):'---°/---',w?col:'w');continue}
+      /* T.WIND: the forecast true wind at the waypoint at its predicted altitude (the same wind model the flight uses) */
+      const vp=typeof vPred==='function'&&p===S.active&&!S.secMode?(vPred()||{}).all:null,pa=vp&&vp[r.ix]?vp[r.ix].alt:(r.k==='orig'?DB.apt[r.id].elev:null),pos=legPos(r);
+      let w=null;if(n===0&&flying()&&p===S.active&&FL.wind)w=FL.wind;else if(pa!=null&&pos&&typeof windAt==='function'){const el=(DB.apt[r.k==='orig'?r.id:destId()]||{}).elev||0;w=windAt(pos,pa,pa-el)}
+      rput(ln,w?String(Math.round(w.dir)%360||360).padStart(3,'0')+'°/'+String(Math.round(w.spd)).padStart(3,' '):'---°/---',w?col:'w');continue}
     if(r.k==='orig'){rput(ln,'---/'+String(DB.apt[r.id].elev).padStart(6),col)}
-    else{const sp=r.spd?String(r.spd):'---',al=r.alt?fAlt(r.alt):'-----';
-      const st=24-(4+1+6);put(ln,st,sp.padStart(4),r.spd?'m':'w');put(ln,st+4,'/','w');
+    else{const vpa=typeof vPred==='function'&&p===S.active&&!S.tmpy&&!S.secMode&&S.phase!=='GA'?(vPred()||{}).all:null,pw=vpa&&vpa[r.ix];
+      /* predictions (small, in the colour of the line) where no constraint is set: speed or Mach, altitude or flight level */
+      const ta=TA[destId()]||13000,pSp=pw?(pw.m!=null?'.'+String(Math.round(pw.m*100)).padStart(2,'0'):String(Math.round(pw.v))):null,pAl=pw?(pw.alt>=ta?'FL'+String(Math.round(pw.alt/100)).padStart(3,'0'):String(Math.round(pw.alt/10)*10)):null;
+      const sp=r.spd?String(r.spd):pSp||'---',al=r.alt?fAlt(r.alt):pAl||'-----';
+      const st=24-(4+1+6);put(ln,st,sp.padStart(4),r.spd?'m':pSp?col:'w',r.spd?'L':pSp?'S':'L');put(ln,st+4,'/','w');
       /* with predictions: the predicted altitude, after a magenta star (constraint met) or an amber star (missed) */
       const vq=r.alt&&tcum&&p===S.active&&!S.tmpy&&!S.secMode&&S.phase!=='GA'&&typeof vPred==='function'?(vPred()||{wp:{}}).wp[r.ix]:null;
       if(r.alt){put(ln,st+5,al.padStart(6),'m');if(vq)put(ln,st+5+Math.max(0,6-al.length-1),'*',vq.met?'m':'a')}   /* the constraint stays shown */
-      else put(ln,st+5,al.padStart(6),'w')}}
+      else put(ln,st+5,al.padStart(6),pAl?col:'w',pAl?'S':'L')}}
   if(!tmpyFoot()&&p){const di=idxK(p,'dest'),d=p.legs[di];
     let tot=0;ds.forEach((x,ix)=>{if(ix<=di&&x)tot+=x});if(flying()&&p===S.active)tot=Math.max(0,FL.path.sThr-FL.s);   /* distance to the runway counts down in flight */
     put(12,1,'DEST','w','S');put(12,8,flying()?'UTC':'TIME','w','S');rput(12,'DIST','w','S',17);rput(12,'EFOB','w','S',24);
