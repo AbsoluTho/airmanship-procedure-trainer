@@ -128,7 +128,7 @@ function locGeo(pos){const d=destRwy(),g=c=>{const q=enu(d.r.pos,pos),u=[Math.si
   /* VOR/RNP final on its own course (an offset final, e.g. VOR 31 on 311 to runway 306) down to 1 NM, then the runway centreline */
   return ap&&ap.crs!=null&&ap.crs!==d.r.crs&&r.along>1?g(ap.crs+v):r}
 function faf(){const p=S.active,di=idxK(p,'dest');for(let i=di-1;i>0;i--){const l=p.legs[i];if(l.k==='wpt'&&l.alt&&l.seg==='arr')return l.alt.v}return destRwy().tdze+1500}
-function gsAlt(dtg){return destRwy().tdze+50+318*Math.max(0,dtg)}
+function gsAlt(dtg){if(typeof profGeo==='function'){const G=profGeo();return G.B[0][1]+G.fs*Math.max(0,dtg)}return destRwy().tdze+50+318*Math.max(0,dtg)}   /* glide path: the approach's angle and TCH (vnav.js profGeo) */
 /* profileAlt() and tdDist() (constrained descent path, T/D) are in vnav.js */
 const hasLs=()=>{const p=S.active;return!!(p&&p.appr&&(APPRS[destId()]||{})[p.appr])};   /* a published approach: ILS/LOC, or VOR/RNP flown as APP NAV and FINAL */
 const npaAppr=()=>{const p=S.active;return!!(hasLs()&&!/^(ILS|LOC)/.test(p.appr))};
@@ -175,7 +175,7 @@ function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill
   const P=buildPath(),o=DB.apt[orig()],r=o.rwy[S.active.rwy],tr=r.crs+(o.var||0);
   Object.assign(FL,{active:true,running:true,destSeen:undefined,planNew:false,t:0,utc0:Date.now(),path:P,s:0,seg:1,xtk:0,pos:r.pos,hdgT:tr,trkT:tr,roll:0,pitch:0,alt:r.tdze??o.elev,vs:0,ias:0,tas:0,gs:0,mach:0,
     ground:true,lat:'RWY',latArm:FCU.hdgMgd&&!S.active.noSid&&!(S.active.legs[1]&&S.active.legs[1].k==='disc')?'NAV':null,ver:'SRS',verArm:[FCU.lvlch?'CLB':'OP CLB'],thr:'IDLE',conf:['0','1+F','2','3','FULL'][LV.flaps],gear:true,gearPos:1,gaFlap:false,pmGearT:null,pmF3T:null,revDone:false,
-    fob:S.fuel.block-(S.fuel.taxi??0.2),fromIx:0,vsR:0,loT:null,spdLimOn:false,thrIdle:false,toAcc:0,p10:null,tdPitch:null,tdT:null,eoEng:null,crzDes:false,ldgSeq:0,gearT:null,f3T:null,inHold:null,holdExit:null,hsActive:null,cst:null,acc:0,accT:0,soe:false,opSmall:false,spdIsMach:false,capAlt:null,altHold:null,fmaT:{},loc:false,gsCap:false,tdReached:false,stage:'LINEUP',lvrT:null});LV.thr='IDLE';LV.gear='DOWN';LV.decel=false;LV.m1=LV.m2=true;
+    fob:S.fuel.block-(S.fuel.taxi??0.2),fromIx:0,vsR:0,iasR:0,capV:null,loT:null,spdLimOn:false,thrIdle:false,toAcc:0,p10:null,tdPitch:null,tdT:null,eoEng:null,crzDes:false,ldgSeq:0,gearT:null,f3T:null,inHold:null,holdExit:null,hsActive:null,cst:null,acc:0,accT:0,soe:false,opSmall:false,spdIsMach:false,capAlt:null,altHold:null,fmaT:{},loc:false,gsCap:false,tdReached:false,stage:'LINEUP',lvrT:null});LV.thr='IDLE';LV.gear='DOWN';LV.decel=false;LV.m1=LV.m2=true;
   FCU.athr=false;FL.td=P.sThr-tdDist();   /* A/THR armed only when the thrust levers are set to FLX/MCT or TOGA */
   FL.sig=planSig();S.phase='TAKEOFF';setFma();flightTick(0);return[]}
 function q2conf(){const f=S.perf.flaps;return f===1?'1+F':String(f||1)}
@@ -421,7 +421,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
 
   /* take-off roll (measured on the aircraft): 0 to V1 in 40 s at 69 t with FLX thrust, 1 s less per tonne lighter (39 s at 68 t, 30 s at 59 t),
      at a constant acceleration V1 / time; TOGA 13 % more. The same acceleration continues to VR. */
-  if(FL.stage==='ROLL'){const toT=Math.max(25,Math.min(45,40-(69-gwNowF()))),acc=(q.v1||130)/toT*(LV.thr==='TOGA'?1.13:1);FL.toAcc=acc;FL.ias+=acc*dt;if(FL.ias>=q.vr){FL.pitch=Math.min(15,FL.pitch+3*dt);if(FL.ias>=q.vr+4){FL.ground=false;FL.stage='AIR';FL.loT=FL.t}}}
+  if(FL.stage==='ROLL'){const toT=Math.max(25,Math.min(45,40-(69-gwNowF()))),acc=(q.v1||130)/toT*(LV.thr==='TOGA'?1.13:1);FL.toAcc=acc;FL.ias+=acc*dt;if(FL.ias>=q.vr){FL.pitch=Math.min(15,FL.pitch+3*dt);if(FL.ias>=q.vr+4){FL.ground=false;FL.stage='AIR';FL.iasR=FL.toAcc||0;FL.loT=FL.t}}}
   const ga=S.phase==='GA',thrRed=ga?(p2.gaThr??defGa()):(q.thr??defRed()),acc=ga?(p2.gaAcc??defGa()):(q.acc??defRed());
   if(FL.thr==='GA SOFT'&&FL.eoEng)FL.thr='TO';
   if((FL.thr==='TO'||FL.thr==='GA SOFT')&&!FL.ground&&FL.alt>=thrRed){FL.thr='LVR';FL.lvrT=FL.t}
@@ -512,7 +512,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
        height 12 px, dots 36 px apart, 0.4 degree per dot: one third of a dot, 0.13 degree above the path); until then the descent mode in use goes on */
     const gsDev=lg?FL.alt-gsAlt(lg.along):0,gsTop=lg?Math.max(40,lg.along*6076*Math.tan(0.4/3*D2R)):40;
     if(gsArmed&&FL.verArm.includes('G/S')&&FL.loc&&lg.along>0.5&&lg.along<12&&gsDev>=-40&&gsDev<=gsTop){FL.ver='G/S*';FL.verArm=[];FL.gsCap=true;FL.gssT=FL.t}
-    if(['G/S*','G/S','LAND','FLARE'].includes(FL.ver)){const ga=gsAlt(lg?lg.along:dtg);vsT=Math.max(-1500,(ga-FL.alt)*4-318*FL.gs/60);
+    if(['G/S*','G/S','LAND','FLARE'].includes(FL.ver)){const ga=gsAlt(lg?lg.along:dtg);vsT=Math.max(-1500,(ga-FL.alt)*4-(typeof profGeo==='function'?profGeo().fs:318)*FL.gs/60);
       if(FL.ver==='G/S*'&&Math.abs(ga-FL.alt)<30&&FL.t-FL.gssT>8)FL.ver='G/S';
       if(FL.ver==='G/S'&&agl()<400&&FL.lat==='LOC'){FL.ver='LAND';FL.lat='LAND'}
       if(FL.ver==='LAND'&&agl()<40)FL.ver='FLARE';
@@ -589,7 +589,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       /* open descent with a speed below: idle, -250 ft/min while it decelerates; over the last 3 kt the rate of descent goes back to the
          on-speed idle descent as the speed closes on its target, together */
       const dD=FL.ias-spdT;if(dD>0){const f=Math.min(1,dD/3),vOn=-idleVsOpen(0,FL.gs);v=-250*f+vOn*(1-f)}}
-    FL.accT=a;vsT=v}
+    FL.accT=a;FL.capV=climb?cap2:null;vsT=v}
   expedSync();FL.spdT=spdT;vsT=Math.max(-6000,Math.min(6000,vsT));
   /* ---- dynamics ---- */
   if(FL.stage==='AIR'){const g3=FL.gp||1;/* thrust at idle sets how fast the speed can come back: never faster than the idle deceleration of the configuration and rate of descent */
@@ -599,11 +599,18 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
        deceleration. A reduction of 10 kt or less never goes to idle: 90 % of the idle deceleration throughout. */
     if(!FL.soe){const over=FL.ias-spdT;if(over>10&&!FL.thrIdle)FL.thrIdle=true;else if(over<=3)FL.thrIdle=false}else FL.thrIdle=false;
     const dRate=FL.soe?idle:idle*(FL.thrIdle||idle>=0?1:0.9);
-    let dI=FL.soe?FL.accT*dt:Math.max(dRate*dt,Math.max(-1.6*dt,Math.min(1.6*g3*dt,spdT-FL.ias)));
+    /* speed change (kt/s). The pitch leads, the speed follows: with the thrust fixed (speed on elevator: CLB thrust in OP CLB / CLB, idle in
+       OP DES / DES) the acceleration comes from the vertical speed actually flown (the pitch), not the one asked for, so the speed and its
+       trend change only as the pitch changes. With the A/THR on the speed, the speed closes on its target in proportion to the error, and
+       every change of acceleration builds up over about 2 s (engine spool up and down): no jump of the trend arrow or the speed scale. */
+    const kE=Math.max(150,FL.tas)*5.3;
+    let rDes=FL.soe?(FL.capV!=null?(FL.capV-FL.vs)/kE:FL.accT):Math.max(dRate,Math.max(-1.6,Math.min(1.6*g3,(spdT-FL.ias)*0.35)));
     /* V/S or FPA climb above the climb capability: CLB thrust (the A/THR at its maximum) and the speed decays, the faster the steeper the
        climb: the excess rate of climb is paid by the kinetic energy (about 1600 ft/min per kt/s at 300 kt TAS) */
-    if(!FL.soe&&(FL.ver==='V/S'||FL.ver==='FPA')&&FL.vs>0){const ex=FL.vs-clbCapVs();if(ex>0)dI=Math.min(dI,-ex/(Math.max(150,FL.tas)*5.3)*dt)}
-    FL.ias+=dI;
+    if(!FL.soe&&(FL.ver==='V/S'||FL.ver==='FPA')&&FL.vs>0){const ex=FL.vs-clbCapVs();if(ex>0)rDes=Math.min(rDes,-ex/kE)}
+    if(FL.ver==='FLARE')rDes=Math.max(-1.5,Math.min(0,spdT-FL.ias));
+    FL.iasR=(FL.iasR??0)+(rDes-(FL.iasR??0))*Math.min(1,dt/2);
+    FL.ias+=FL.iasR*dt;
     /* lift-off: the rate of climb builds up along an S curve (slow, faster, slow) and reaches its target 5 s after lift-off */
     const lo=FL.ver==='SRS'&&S.phase!=='GA'&&FL.loT!=null?(FL.t-FL.loT)/5:1;
     /* the vertical speed changes smoothly: its rate of change builds up and eases off (at most 500 ft/min per second per second, 700 ft/min

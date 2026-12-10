@@ -20,7 +20,8 @@ function cstrList(P){P=P||vnPath();const p=S.active;if(!p||!P)return[];const out
   return out}
 
 /* managed descent path (ft) as a function of the distance to the threshold (NM), built backwards from the runway:
-   - FAF to the threshold: the final approach angle (3.00° unless the approach gives gpa), exactly, from 50 ft over the threshold. The FAF is
+   - FAF to the threshold: the final approach angle (3.00° unless the approach gives gpa: 2.50° on Tabuk ILS 24), exactly, from the
+     chart's TCH over the threshold (tch, 50 ft by default). The FAF is
      the last approach fix at least 1000 ft above the TDZE (RAGMI on Tabuk VOR 13, not the MAP MA13; SOBOX on ILS 24);
    - DECEL point to the FAF: about 1.7° (180 ft per NM, some 700 ft/min at idle), where the aircraft slows from 250 kt (or a speed
      constraint) and is configured;
@@ -35,16 +36,16 @@ function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed
   if(_prof.k===k)return _prof;const tdze=destRwy().tdze,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],gpa=ap&&ap.gpa||3,fs=Math.tan(gpa*D2R)*FT_NM,
     ff=finalFix();let dF=null;
   if(ff&&P){const pt=P.pts.find(q=>q.ix===ff.ix);if(pt)dF=P.sThr-pt.s}
-  if(dF==null)dF=Math.max(1,(faf()-tdze-50)/fs);
+  if(dF==null)dF=Math.max(1,(faf()-tdze-(ap&&ap.tch||50))/fs);
   /* the final angle goes on above the FAF up to the last AT altitude before it (the glide path or final intercept altitude: 5000 ft at
      CI24 on Tabuk ILS 24, 7.5 NM out), so the path meets that level where the intercept is, not with a step at the fix */
   if(ff&&P){const cs=cstrList(P).filter(c=>c.ix<ff.ix&&c.alt&&c.alt.t==='@'&&p.legs[c.ix]&&p.legs[c.ix].seg==='arr');const c=cs[cs.length-1];
-    if(c){const di=(c.alt.v-tdze-50)/fs;if(di>dF&&di<=c.dc+0.01)dF=di}}
+    if(c){const di=(c.alt.v-tdze-(ap&&ap.tch||50))/fs;if(di>dF&&di<=c.dc+0.01)dF=di}}
   const lim=spdLim('des'),lw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gd=charSpeeds(lw).O,vd=typeof mgd!=='undefined'&&mgd.des?mgd.des():290;
   /* the approach deceleration runs from the DECEL point (decelNm) to the FAF, at idle about 700 ft/min (180 ft per NM, some 1.7°) */
   const dD=typeof decelNm==='function'?decelNm():dF+8,L2=Math.max(3,dD-dF),L1=Math.max(0,(vd-lim.spd)/8);
   /* break points [distance, altitude] going out from the threshold; beyond the last one the path rises at 3° */
-  const B=[[0,tdze+50]];let d=dF,a=tdze+50+fs*dF;B.push([d,a]);
+  const tch=ap&&ap.tch||50,B=[[0,tdze+tch]];let d=dF,a=tdze+tch+fs*dF;B.push([d,a]);
   d+=L2;a+=180*L2;B.push([d,a]);
   if(a<lim.alt){d+=(lim.alt-a)/318;a=lim.alt;B.push([d,a])}
   if(L1>0){d+=L1;a+=100*L1;B.push([d,a])}
@@ -87,7 +88,15 @@ function vPredict(){try{const p=S.active;if(!p||!p.appr||!I().crz)return null;co
   let s=flying()?FL.s:0,alt=flying()?FL.alt:elevO();
   const ver=flying()?FL.ver:'CLB',mgdV=!flying()||MANAGED_V.includes(ver)||(ver==='ALT'&&FL.verArm.includes('DES'));
   const ceil0=flying()?(['CLB','SRS','ALT CST*','ALT CST','OP CLB','EXP CLB','ALT*'].includes(ver)?FCU.alt:Math.max(alt,ver==='V/S'&&FCU.vsVal>0?FCU.alt:alt)):crz;
-  const wp={},lv=[];let held=null;
+  const wp={},lv=[],all={},seen=new Set(),pts=[];let held=null;
+  for(const q of P.pts)if(q.ix!=null&&!seen.has(q.ix)){seen.add(q.ix);if(q.s>=s-0.01)pts.push({ix:q.ix,s:q.s})}
+  /* predicted speed at a point (F-PLN SPD column, FlyByWire predictions): the managed speed of the phase, as a Mach above the crossover */
+  const lim=spdLim('clb'),dl=spdLim('des'),dD=typeof decelNm==='function'?decelNm():13,ff=typeof finalFix==='function'?finalFix():null;
+  const mach=(v,m,a)=>tasOf(v,a)/sos(a)>m?{m}:{v};
+  const spdAt=(s_,a,dtg)=>{if(s_<td){if(a<lim.alt-50)return{v:Math.min(lim.spd,mgd.clb())};if(a>=crz-50)return{m:mgd.crzM()};return mach(mgd.clb(),mgd.crzM(),a)}
+    if(dtg<dD){const w=gwNowF?(flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5):60,cs=charSpeeds(w),va=vappNow(cfgSpeeds(),S.p2);
+      const fd=ff&&P.pts.find(q=>q.ix===ff.ix);return{v:fd&&dtg<=P.sThr-fd.s+0.05?va:cs.O}}
+    if(a<dl.alt+50)return{v:dl.spd};return mach(mgd.des(),mgd.desM(),a)};
   for(let n=0;n<4000&&s<P.sThr;n++){const ds=0.5,dtg=P.sThr-s;
     if(s<td){let ceil=Math.min(ceil0,crz);
       if(mgdV)for(const c of cs)if(c.s>s&&c.ph==='clb'&&c.alt&&(c.alt.t==='-'||c.alt.t==='@')&&c.alt.v<ceil)ceil=c.alt.v;
@@ -95,10 +104,11 @@ function vPredict(){try{const p=S.active;if(!p||!p.appr||!I().crz)return null;co
       if(alt<ceil-20){const vs=alt<10000?2800:alt<25000?2000:1300,gs=tasOf(alt<10000?250:mgd.clb(),alt);const na=Math.min(ceil,alt+vs*60/gs*ds);
         if(na>=ceil-1&&ceil<Math.min(ceil0,crz)-1&&held!==ceil){lv.push({k:'up',s:s+ds,alt:ceil});held=ceil}alt=na}}
     else{const pa=profileAlt(dtg);alt=Math.max(pa,alt-3000*60/tasOf(mgd.des(),alt)*ds);if(!mgdV)alt=Math.max(alt,0)}
-    s+=ds;for(const c of cs)if(c.alt&&wp[c.ix]==null&&c.s<=s)wp[c.ix]=alt}
+    s+=ds;for(const c of cs)if(c.alt&&wp[c.ix]==null&&c.s<=s)wp[c.ix]=alt;
+    for(const q of pts)if(all[q.ix]==null&&q.s<=s)all[q.ix]={alt,...spdAt(q.s,alt,P.sThr-q.s)}}
   const out={};for(const c of cs){if(!c.alt)continue;const a=wp[c.ix]??alt,v=c.alt.v;
     const met=c.alt.t==='+'?a>=v-60:c.alt.t==='-'?a<=v+60:Math.abs(a-v)<=150;out[c.ix]={alt:a,met}}
-  return{wp:out,lv,mgd:mgdV}}catch(e){return null}}
+  return{wp:out,lv,mgd:mgdV,all}}catch(e){return null}}
 let _vp={t:-1,k:null,v:null};
 function vPred(){const k=planSig()+(flying()?Math.floor(FL.t/4):'g')+FCU.alt+(flying()?FL.ver:'');if(_vp.k!==k){_vp={k,v:vPredict()}}return _vp.v}
 window.__vnav={cstrList,cstrNow,vPredict,profileAlt,tdDist,profGeo};

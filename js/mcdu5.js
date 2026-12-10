@@ -17,7 +17,7 @@ function pwList(p){try{if(!p||p!==S.active||S.tmpy||S.secMode||!I().crz)return[]
   for(const w of pw.sort((a,b)=>b.s-a.s)){const at=rows.findIndex(r=>r.k!=='pw'&&r.ix!=null&&sOf(r.ix)!=null&&sOf(r.ix)>w.s);if(at>0)rows.splice(at,0,{k:'pw',id:w.id,s:w.s,alt:w.alt})}
   return rows}}
 function fplnPwRow(r,ln,lb,col){put(ln,0,r.id,col);let t='----';
-  if(flying())t=utcStr(FL.utc0+(FL.t+(r.s-FL.s)/Math.max(150,FL.gs)*3600)*1000);else{const pr=predict();if(pr)t=hhmm(pr.trip.at(r.s)+1)}
+  {const pr=predict();if(pr)t=flying()?utcStr(FL.utc0+(pr.trip.at(r.s)+1)*60000):hhmm(pr.trip.at(r.s)+1)}   /* the same time prediction as the waypoints around it */
   put(ln,8,t,col);const a=Math.round(r.alt/10)*10,al=a>=(TA[orig()]||13000)?'FL'+String(Math.round(a/100)).padStart(3,'0'):String(a);put(ln,13,' ---/','w');put(ln,18,al.padStart(6),col)}
 /* pseudo waypoint lines cannot be revised */
 {const lsk0=P.FPLN.lsk;P.FPLN.lsk=function(s,n){const p=cur();if(p&&n<6){const r=fplnRows(p)[S.fpOff+n-1];if(r&&r.k==='pw')return err('NOT ALLOWED')}return lsk0.call(this,s,n)}}
