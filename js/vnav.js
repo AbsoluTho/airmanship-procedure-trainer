@@ -31,7 +31,7 @@ const FT_NM=6076.12/1;
 function finalFix(){const p=S.active;if(!p||!p.appr)return null;const tdze=destRwy().tdze,di=idxK(p,'dest');
   for(let i=di-1;i>0;i--){const l=p.legs[i];if(l.k==='wpt'&&l.alt&&l.seg==='arr'&&l.via===p.appr&&l.alt.v>=tdze+1000)return{ix:i,alt:l.alt.v}}return null}
 let _prof={k:null};
-function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed(2):'')+'|'+JSON.stringify(spdLim('des'))+'|'+(S.fuel&&S.fuel.zfw)+'|'+I().ci;
+function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed(2):'')+'|'+JSON.stringify(spdLim('des'))+'|'+(S.fuel&&S.fuel.zfw)+'|'+I().ci+'|'+(typeof decelNm==='function'?Math.round(decelNm()*2):0);
   if(_prof.k===k)return _prof;const tdze=destRwy().tdze,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],gpa=ap&&ap.gpa||3,fs=Math.tan(gpa*D2R)*FT_NM,
     ff=finalFix();let dF=null;
   if(ff&&P){const pt=P.pts.find(q=>q.ix===ff.ix);if(pt)dF=P.sThr-pt.s}

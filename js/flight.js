@@ -170,7 +170,7 @@ function flightReady(){const a=S.active,i=I(),q=S.perf,f=S.fuel,miss=[];
 /* V speeds: the pilot's entries are used as entered (any order); a blank one is computed from the take-off weight */
 function vFill(){const q=S.perf,f=S.fuel,tow=(f.zfw||58)+(f.block||8)-(f.taxi??0.2),v2=q.v2||Math.round(150*Math.sqrt(tow/66.8));
   if(!q.v2)q.v2=v2;if(!q.vr)q.vr=Math.min(q.v2,v2-4);if(!q.v1)q.v1=Math.min(q.vr,v2-9)}
-function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;FL.tdSpd=null;FL.spdCstOn={};FL.spdU=0;FL.desS=null;FL.cfgP=null;FL.vlsT=null;FL.vlsD=null;FL.toCfg=true;FL.toFlaps=S.perf.flaps||1;
+function flightStart(){const miss=flightReady();if(miss.length)return miss;vFill();WX.surface={};WX.frozenWind=null;FL.tdSpd=null;FL.decelFix=null;FL.decelLast=null;FL.spdCstOn={};FL.spdU=0;FL.desS=null;FL.cfgP=null;FL.vlsT=null;FL.vlsD=null;FL.toCfg=true;FL.toFlaps=S.perf.flaps||1;
   cockpitAudio.reset();FL.spdCstOn={};
   const P=buildPath(),o=DB.apt[orig()],r=o.rwy[S.active.rwy],tr=r.crs+(o.var||0);
   Object.assign(FL,{active:true,running:true,destSeen:undefined,planNew:false,t:0,utc0:Date.now(),path:P,s:0,seg:1,xtk:0,pos:r.pos,hdgT:tr,trkT:tr,roll:0,pitch:0,alt:r.tdze??o.elev,vs:0,ias:0,tas:0,gs:0,mach:0,
@@ -247,8 +247,14 @@ function flightReset(){S.eo=false;Object.assign(FL,{active:false,running:false,d
    and the approach is strung again after it (behind a discontinuity), to be flown once the approach phase is activated again. */
 const DECEL_NM=13;
 /* DECEL pseudo waypoint (magenta D in a circle on the ND, (DECEL) on the F-PLN): where the approach phase activates automatically and the
-   deceleration from 250 kt (or a speed constraint) begins. 13 NM from the threshold, where it usually stands on the aircraft. */
-function decelNm(){return DECEL_NM}
+   deceleration begins. 13 NM from the threshold for the usual 120 kt to lose (250 kt to a VAPP of about 130 kt), 1 NM more or less for
+   each 20 kt more or less, 11 to 15 NM: 290 kt or more 15 NM, 230 kt 12 NM, 210 kt or less 11 NM. The speed is the one flown before the
+   DECEL point (managed: 250 kt, a speed constraint; or selected). Once the approach phase is on, the point stays where it was. */
+function decelNm(){if(typeof flying==='function'&&flying()&&['APPR','GA','DONE'].includes(S.phase)){if(FL.decelFix==null)FL.decelFix=FL.decelLast??DECEL_NM;return FL.decelFix}
+  let va=130,v0=250;try{if(typeof flying==='function'&&flying()){va=vappNow(cfgSpeeds(),S.p2)||130;
+    v0=!FCU.spdMgd&&FCU.spd!=null&&!FCU.mach?FCU.spd:Math.min(250,FL.spdU||250,FL.cst&&FL.cst.spd?FL.cst.spd:999)}
+    else va=S.p2&&S.p2.vapp?S.p2.vapp:130}catch(e){}
+  const d=Math.max(11,Math.min(15,DECEL_NM+(v0-va-120)/20));if(typeof FL!=='undefined'&&flying())FL.decelLast=d;return d}
 /* ---- deceleration at idle (kt lost per NM flown), from the configuration and the rate of descent ----
    gear up (clean, CONF 1, CONF 2): level 10, 1000 ft/min down 5, 2000 ft/min down 0;
    gear down: 5 more (15, 10, 5); landing configuration (CONF 3 or FULL with the gear down): 10 more (20, 15, 10);
