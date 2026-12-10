@@ -456,7 +456,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       CK=cstrNow();FL.cst=CK;
     const gp=!FL.ground&&(['TAKEOFF','CLB','GA'].includes(S.phase)||CLIMBING.includes(FL.ver)||FL.ver==='SRS')?1-0.35*(FL.gearPos??1):1;FL.gp=gp;   /* gear drag follows the gear position: 35 % less climb rate and acceleration with the gear down (SRS about 1560 ft/min), full once up and locked, gradual in transit */
     if(FL.ver==='SRS'){const rate=FL.thr==='GA SOFT'?2000:2400;
-      spdT=ga?FL.gaSpd:q.v2+10;if(!FCU.spdMgd&&FCU.spd!=null)spdT=FCU.mach?iasOf(FCU.spd*sos(FL.alt),FL.alt):FCU.spd;   /* a selected speed is followed in SRS too, below the acceleration altitude */
+      spdT=ga?FL.gaSpd:q.v2+10;if(!FCU.spdMgd&&FCU.spd!=null)spdT=FCU.mach?iasOf(FCU.spd*sos(FL.alt),FL.alt):FCU.spd;if(ga&&FL.vlsT!=null&&FCU.spdMgd!==false){spdT=Math.min(spdT,FL.vlsT+(FL.eoEng?15:25));spdT=Math.max(spdT,Math.ceil(FL.vlsT))}   /* go-around SRS (FCOM DSC 22-30): VAPP or the speed at TOGA, the higher, at most VLS+25 (VLS+15 one engine out), never below VLS, which rises as the flaps retract (FULL to 3) */   /* a selected speed is followed in SRS too, below the acceleration altitude */
       vsT=(ga?Math.min(rate,FL.vs+600):rate)*gp;
       if(FL.alt>=acc){FL.opSmall=false;if(A>FL.alt+capBand){FL.ver=FL.verArm.includes('OP CLB')?'OP CLB':'CLB';FL.verArm=['ALT']}else{FL.ver='ALT*';FL.verArm=[]}if(!ga)S.phase='CLB'}}
     FL.soe=false;
@@ -549,7 +549,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       if((FCU.spdMgd||FCU.spd==null)&&CK.spd!=null&&!['EXP CLB','EXP DES'].includes(FL.ver))spdT=Math.min(spdT,Math.max(CK.spd,['DES','APPR'].includes(S.phase)?apprCfgSpd(sp,p2):sp.VLS));   /* never below the manoeuvring speed of the configuration (green dot, S, F, VAPP) in the descent and approach */   /* approach phase: the configuration speed directly (not held up by the VLS moving while the flaps travel) */
       /* A/THR speed protection (as on the aircraft): the speed target, managed or selected, is never below VLS of the present configuration
          (VLS moves with the slats and flaps, FL.vlsT); not in SRS, the flare or on the ground */
-      if(FL.stage==='AIR'&&FL.vlsT!=null&&!['SRS','FLARE'].includes(FL.ver))spdT=Math.max(spdT,Math.ceil(FL.vlsT));
+      if(FL.stage==='AIR'&&FL.vlsT!=null&&FL.ver!=='FLARE'&&!(FL.ver==='SRS'&&S.phase!=='GA'))spdT=Math.max(spdT,Math.ceil(FL.vlsT));   /* also in the go-around SRS: VLS rises as the flaps retract (FULL to 3) */
       if(FL.ver==='FLARE')spdT=Math.min(spdT,FL.ias-dt)}   /* about 1 kt/s lost in the flare */
     /* ---- phases ---- */
     if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-crz)<50)S.phase='CRZ';
