@@ -345,7 +345,7 @@ const EK={mode:{cx:342,cy:233,r:52,photo:45,ang:{LS:-90,VOR:-45,NAV:0,ARC:45,PLA
           range:{cx:567,cy:231,r:52,photo:-90,ang:{10:-90,20:-45,40:0,80:45,160:90,320:135}}};
 const EB=[['cstr',281],['wpt',365],['vord',449],['ndb',533],['arpt',617]];      /* x centres of the five pushbuttons */
 const ELBL={mode:[['LS',247,232],['VOR',273,167],['NAV',343,147],['ARC',407,165],['PLAN',440,226],['NAV',268,147]],
-            range:[[10,516,232],[20,506,167],[40,567,146],[80,623,166],[160,651,232],[320,648,282]]};
+            range:[[10,484,223],[20,505,168],[40,567,145],[80,628,165],[160,650,224],[320,636,280]]};   /* label centres measured on the photo */
 const pct=(v,t)=>(v/t*100).toFixed(3)+'%';
 function buildEfis(){const host=$('#efis');if(!host)return;
   let h=`<img class="efis-img" src="${IMG_EFIS}" alt="EFIS control panel">`;
@@ -354,11 +354,8 @@ function buildEfis(){const host=$('#efis');if(!host)return;
     h+=`<div class="knob" id="knob-${k}" style="left:${pct(K.cx-K.r,EW)};top:${pct(K.cy-K.r,EH)};width:${pct(d,EW)};height:${pct(d,EH)}"><img src="${IMG_EFIS}" alt="" style="width:${(EW/d*100).toFixed(2)}%;left:${(-(K.cx-K.r)/d*100).toFixed(2)}%;top:${(-(K.cy-K.r)/d*100).toFixed(2)}%"></div>`;
     h+=`<button class="kz" type="button" data-turn="${k}:-1" aria-label="Turn ${k} selector left" style="left:${pct(K.cx-K.r,EW)};top:${pct(K.cy-K.r,EH)};width:${pct(K.r,EW)};height:${pct(d,EH)}"></button>`;
     h+=`<button class="kz" type="button" data-turn="${k}:1" aria-label="Turn ${k} selector right" style="left:${pct(K.cx,EW)};top:${pct(K.cy-K.r,EH)};width:${pct(K.r,EW)};height:${pct(d,EH)}"></button>`;
-    for(const[v,x,y]of ELBL[k])h+=`<button class="kl" type="button" data-efis="${k}:${v}" aria-label="${k} ${v}" style="left:${pct(x-24,EW)};top:${pct(y-14,EH)};width:${pct(48,EW)};height:${pct(28,EH)}"></button>`}
-  /* minus / plus on the knob itself (left and right of its white cap): tap the knob's left side to turn it left, the right side to turn it right */
-  for(const k of['mode','range']){const K=EK[k];
-    h+=`<button type="button" class="kpm" data-turn="${k}:-1" aria-label="${k} ${k==='range'?'down':'left'}" style="left:${pct(K.cx-38,EW)};top:${pct(K.cy+6,EH)};width:${pct(28,EW)};height:${pct(28,EH)}">−</button>`;
-    h+=`<button type="button" class="kpm" data-turn="${k}:1" aria-label="${k} ${k==='range'?'up':'right'}" style="left:${pct(K.cx+10,EW)};top:${pct(K.cy+6,EH)};width:${pct(28,EW)};height:${pct(28,EH)}">+</button>`}
+    const lw=k==='range'?56:48,lh=k==='range'?36:28;   /* the range figures are short: larger targets than the text, as wide as the mode words */
+    for(const[v,x,y]of ELBL[k])h+=`<button class="kl" type="button" data-efis="${k}:${v}" aria-label="${k} ${v}" style="left:${pct(x-lw/2,EW)};top:${pct(y-lh/2,EH)};width:${pct(lw,EW)};height:${pct(lh,EH)}"></button>`}
   h+=`<button type="button" class="efb2" id="efis-fd" data-efis="fd" aria-label="FD" style="left:${pct(67,EW)};top:${pct(330,EH)};width:${pct(70,EW)};height:${pct(45,EH)}"><i style="left:19%;width:60%;top:13%;height:31%"></i></button>`;
   h+=`<button type="button" class="efb2" id="efis-ls" data-efis="ls" aria-label="LS" style="left:${pct(150,EW)};top:${pct(330,EH)};width:${pct(70,EW)};height:${pct(45,EH)}"><i style="left:19%;width:60%;top:13%;height:31%"></i></button>`;
   h+=`<canvas class="qnh-disp" style="position:absolute;left:${pct(76,EW)};top:${pct(99,EH)};width:${pct(131,EW)};height:${pct(64,EH)};pointer-events:none"></canvas>`;
