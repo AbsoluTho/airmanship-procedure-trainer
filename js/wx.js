@@ -79,9 +79,14 @@ function wxCard(){const ic=wxIcaos(),k=wxKey(),p=S.active,i=typeof I==='function
 document.addEventListener('click',e=>{if(e.target.closest('[data-wx-now]'))wxFetch(true);
   if(e.target.closest('[data-wx-key]')){const v=(document.getElementById('wxKeyIn')||{}).value||'';if(v.trim()){wxSetKey(v.trim());WX.set='';wxFetch(true)}}});
 /* the airport the weather comes from: departure on the first half of the route, destination on the second (the nearest when not flying) */
+/* airport whose METAR gives the actual QNH (and the altimeter error of a wrong setting): the nearest of FROM, TO and ALTN to the aircraft,
+   by position, not by progress along the path (a go-around rebuilds the path; the QNH stays the destination's). Within 25 NM of an airport
+   it is always that airport's. On the ground before the flight: the FROM airport. */
 function wxApt(pos){const p=S.active;if(!p)return null;const from=p.legs[0].id,to=p.legs[idxK(p,'dest')].id;
-  if(typeof flying==='function'&&flying()&&FL.path)return FL.s>FL.path.sThr/2?to:from;
-  const A=[from,to].filter(id=>DB.apt[id]);if(!A.length)return null;return pos?A.reduce((a,b)=>gc(pos,DB.apt[a].pos)<=gc(pos,DB.apt[b].pos)?a:b):from}
+  if(!pos&&typeof flying==='function'&&flying())pos=FL.pos;
+  const A=[from,to,I().altn].filter((id,i,a)=>id&&DB.apt[id]&&a.indexOf(id)===i);if(!A.length)return null;if(!pos)return from;
+  const near=A.find(id=>gc(pos,DB.apt[id].pos)<=25);if(near)return near;
+  return A.reduce((a,b)=>gc(pos,DB.apt[a].pos)<=gc(pos,DB.apt[b].pos)?a:b)}
 /* surface wind: the METAR of the nearest airport (FROM, TO or ALTN) (VRB: a steady direction kept for the airport), else a stable random wind for each
    airport, chosen again when a new flight starts. */
 function surfaceWind(pos){const p=S.active;if(!p)return{dir:0,spd:0};const from=p.legs[0].id,to=p.legs[idxK(p,'dest')].id;
