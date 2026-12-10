@@ -456,7 +456,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       CK=cstrNow();FL.cst=CK;
     const gp=!FL.ground&&(['TAKEOFF','CLB','GA'].includes(S.phase)||CLIMBING.includes(FL.ver)||FL.ver==='SRS')?1-0.35*(FL.gearPos??1):1;FL.gp=gp;   /* gear drag follows the gear position: 35 % less climb rate and acceleration with the gear down (SRS about 1560 ft/min), full once up and locked, gradual in transit */
     if(FL.ver==='SRS'){const rate=FL.thr==='GA SOFT'?2000:2400;
-      spdT=ga?FL.gaSpd:q.v2+10;if(!FCU.spdMgd&&FCU.spd!=null)spdT=FCU.mach?iasOf(FCU.spd*sos(FL.alt),FL.alt):FCU.spd;if(ga&&FL.vlsT!=null)spdT=Math.max(spdT,Math.ceil(FL.vlsT));   /* go-around SRS: never below VLS, which rises as the flaps retract (FULL to 3) */   /* a selected speed is followed in SRS too, below the acceleration altitude */
+      spdT=ga?FL.gaSpd:q.v2+10;if(!FCU.spdMgd&&FCU.spd!=null)spdT=FCU.mach?iasOf(FCU.spd*sos(FL.alt),FL.alt):FCU.spd;if(ga&&FL.vlsT!=null&&FCU.spdMgd!==false){spdT=Math.min(spdT,FL.vlsT+(FL.eoEng?15:25));spdT=Math.max(spdT,Math.ceil(FL.vlsT))}   /* go-around SRS (FCOM DSC 22-30): VAPP or the speed at TOGA, the higher, at most VLS+25 (VLS+15 one engine out), never below VLS, which rises as the flaps retract (FULL to 3) */   /* a selected speed is followed in SRS too, below the acceleration altitude */
       vsT=(ga?Math.min(rate,FL.vs+600):rate)*gp;
       if(FL.alt>=acc){FL.opSmall=false;if(A>FL.alt+capBand){FL.ver=FL.verArm.includes('OP CLB')?'OP CLB':'CLB';FL.verArm=['ALT']}else{FL.ver='ALT*';FL.verArm=[]}if(!ga)S.phase='CLB'}}
     FL.soe=false;
