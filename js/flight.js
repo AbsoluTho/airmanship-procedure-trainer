@@ -54,7 +54,7 @@ function dirArc(p,ix){const l=p.legs[ix];if(l.trk==null)return[];
 const planSig=()=>{const p=S.active;return p?p.legs.map(l=>l.k+(l.id||'')+(l.rwy||'')+(l.k==='hold'?[l.crs,l.turn,l.time,l.dist].join(','):'')).join('|')+(p.appr||'')+(p.ofst?'|OFST'+p.ofst.side+p.ofst.nm:''):''};
 /* the active F-PLN changed in flight (DIR TO, ENABLE ALTN, new approach...): rebuild the path from the present position */
 function flightReplan(){/* hold the actual wind across diversions and route changes, including activation of SEC F-PLN */
-  if(WX.on&&!WX.frozenWind&&FL.wind)WX.frozenWind={dir:FL.wind.dir,spd:FL.wind.spd};
+  if(WX.on&&!WX.frozenWind&&FL.active){const crz=(I().crz||0)*100,w=crz?windAt(FL.pos,crz,crz):FL.wind;if(w)WX.frozenWind={dir:w.dir,spd:w.spd,alt:crz||FL.alt}}   /* the cruise-level wind at this point; below it the profile still tapers to the METAR wind */
   const P=buildPath();FL.path=P;
   /* the FROM floor: after a DIR TO the T-P (or the RADIAL IN point); after a SEC activated in flight, the legs already flown */
   let f0=0;{const ti=S.active.legs.reduce((a,l,i)=>l.k==='tp'?i:a,-1);if(ti>=0)f0=ti;const fl=S.active.flownIx;if(fl!=null&&fl>=0&&fl<S.active.legs.length)f0=Math.max(f0,fl)}
@@ -291,6 +291,14 @@ function idleDecel(vs,gs){const base=idleBase()*(1+spbEff()),v=-vs*Math.min(1,25
 /* the rate of descent (ft/min, positive down) that gives a deceleration of r kt per NM at idle on a fixed path (r negative: an acceleration) */
 function idleVs(r,gs){const base=idleBase()*(1+spbEff()),k=Math.max(1,gs/250);r=Math.max(-30,Math.min(base,r));
   return(base-r)*200*k}
+/* height (ft) above the DES SPD LIM altitude at which the deceleration starts, so the limit speed is met at that altitude. It is worked out
+   with the deceleration the mode will fly, not the present rate: DES shallows the path to about 6.5 kt per NM (idle, idleVs), OP DES goes
+   to about 250 ft/min while it slows, V/S and FPA keep their rate at idle. 300 ft margin, at least 1000 ft. */
+function spdLimLead(dv){if(dv<=0)return 1000;const gs=Math.max(100,FL.gs);let r,vs;
+  if(FL.ver==='DES'){r=6.5;vs=idleVs(6.5,gs)}
+  else if(FL.soe&&DESCENDING.includes(FL.ver)){vs=250;r=Math.max(2.5,idleDecelOpen(-250,gs))}
+  else{vs=Math.max(0,-FL.vs);r=Math.max(2.5,idleDecel(Math.min(0,FL.vs),gs))}
+  return Math.max(1000,dv/r*vs*60/gs+300)}
 /* distance (NM) needed to lose dv kt at idle on the present path */
 function decelLead(dv){return Math.max(0,dv)/Math.max(2.5,idleDecel(Math.min(0,FL.vs),FL.gs))}
 function gaLeg(l){l.seg='ga';if(l.k==='hold'&&!l.fix)return null;return l}
@@ -457,7 +465,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       /* deceleration on the descent path (FMGS deceleration segment): more than 3 kt above the target (a speed constraint, the speed limit,
          a lower selected speed), the rate of descent is reduced to the idle rate giving about 6.5 kt per NM; with a speed constraint flown,
          the path is then rejoined no faster than the idle rate that holds the speed, so the constraint is kept */
-      if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias);if(over>3)vsT=Math.max(vsT,-idleVs(Math.min(6.5,over),FL.gs));
+      if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias);if(over>1)vsT=Math.max(vsT,-idleVs(over>3?6.5:Math.max(4,over+3.5),FL.gs));   /* about 6.5 kt per NM, eased over the last knots, held until 1 kt above */
         else if(FL.cst&&FL.cst.spd!=null&&FL.ias>=FL.cst.spd-2)vsT=Math.max(vsT,-idleVs(0,FL.gs))}
       else if(FL.opSmall&&FL.ver==='OP DES')vsT=-1000;else FL.soe=true;   /* THR IDLE, speed on elevator */
       if(fl!=null&&FL.alt-fl<capBand){FL.ver='ALT CST*';FL.capAlt=fl;FL.verArm=['DES']}else if(fl==null&&FL.alt-A<capBand)FL.ver='ALT*'}
@@ -514,7 +522,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
         else if(S.phase==='CRZ'){spdT=mmo;mm=true;if(mgd.clb()<mmo){spdT=mgd.clb();mm=false}   /* low cruise level (FL170, FL240): the ECON speed, not the Mach (0.77 at FL170 would be 360 kt, above VMO) */
           const rm=typeof rtaMach==='function'?rtaMach(FL.alt):null;if(rm){spdT=iasOf(rm*sos(FL.alt),FL.alt);mm=true}}
         else if(S.phase==='DES'){const em=iasOf(0.80*sos(FL.alt),FL.alt);/* the speed limit is started early enough to be met at the limit altitude, and kept once started (a level-off on the way does not cancel it) */
-          if(FL.alt<dl.alt+Math.max(1000,decelLead(FL.ias-dl.spd)*Math.max(0,-FL.vs)*60/Math.max(100,FL.gs)+300))FL.spdLimOn=true;else if(FL.alt>dl.alt+6000)FL.spdLimOn=false;
+          if(FL.alt<dl.alt+spdLimLead(FL.ias-dl.spd))FL.spdLimOn=true;else if(FL.alt>dl.alt+6000)FL.spdLimOn=false;
           const v=FL.ver==='EXP DES'?340:FL.spdLimOn?dl.spd:mgd.des();
           mm=FL.ver==='EXP DES'?em<340:mmo<v;spdT=FL.ver==='EXP DES'?Math.min(340,em):Math.min(v,mmo)}
         else if(S.phase==='GA')spdT=sp.GD;
