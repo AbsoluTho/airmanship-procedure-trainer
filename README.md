@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.37)
+## Status: Phase 3 prototype (v0.25.38)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,11 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.38**: managed descent profile (the green dot on the altitude tape, VDEV, T/D, DES guidance).
+  - Final: the final approach angle exactly (3.00° unless the approach gives another), from 50 ft over the threshold up to the FAF, the last approach fix at least 1000 ft above the TDZE (before, a VOR approach used its MAP: Tabuk VOR 13 levelled at 3160 ft for 8 NM), and on up to the intercept altitude (the last AT altitude before the FAF: 5000 ft, 7.5 NM out, on Tabuk ILS 24 and VOR 13).
+  - Before it: about 1.7° (some 700 ft/min) from the DECEL point, where the aircraft slows to green dot and is configured; 3° up to the DES SPD LIM altitude; about 600 ft/min while slowing to the limit speed; 3° up to T/D. Altitude constraints still reshape it.
+  - DES guidance: above the path by more than 100 ft, a deceleration no longer shallows the descent (the path and its constraints come first, the speed comes back more slowly).
+  - FAD385 OEJN–OETB: within about 20 ft of the path in the descent at 250 kt, about 100 ft while decelerating (300 ft at D313M), within 10 to 20 ft on the final of ILS 24 and VOR 13.
 - **v0.25.37**: notes from the OEJN–OETB flight.
   - V/S and FPA thrust: in a climb the thrust is shared linearly between the level thrust (0 ft/min) and CLB thrust at the rate CLB thrust holds at the speed (FL200, 64 t: 0 / 500 / 1000 / 1500 ft/min give N1 74.9 / 78.8 / 82.6 / 86.2, CLB 89.9 at 2050 ft/min). Above that rate: CLB thrust and the speed decays, the faster the steeper (FL200, 3000 ft/min: 288 to 259 kt in 60 s; 4000 ft/min: to 228 kt); the speed never goes below VLS: the allowed rate comes down smoothly to the climb capability near VLS, so the aircraft settles at VLS with the rate CLB thrust holds there (FL200, 6000 ft/min selected: 204 to 210 kt with VLS 200 to 208, 1500 to 2000 ft/min, no hunting). In a descent the same between level thrust and idle (-500 / -1000 / -1500 / -2500 ft/min: N1 55 / 48 / 40 / idle); steeper than idle allows, the speed increases. DES on the path: idle or a little thrust to hold the path.
   - EFIS range selector: the tap areas now sit on the printed figures (the 10 area was on the knob edge, the others a few pixels off) and are larger, as wide as the mode words, so a tap on a figure selects it as reliably as on the mode selector.

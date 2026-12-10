@@ -19,10 +19,41 @@ function cstrList(P){P=P||vnPath();const p=S.active;if(!p||!P)return[];const out
     out.push({ix:pt.ix,id:l.id,s:pt.s,dc:P.sThr-pt.s,alt:l.alt||null,spd:l.spd||null,ph})}
   return out}
 
-/* managed descent path (ft) as a function of the distance to the threshold (NM) */
-function baseProfile(dtg){const tdze=destRwy().tdze,Ai=faf(),dgs=(Ai-tdze-50)/318;
-  if(dtg<=dgs)return gsAlt(dtg);if(dtg<=dgs+8)return Ai;return Ai+318*(dtg-dgs-8)}
-function profileAlt(dtg){let a=baseProfile(dtg);const cs=cstrList().filter(c=>c.ph==='des'&&c.alt);
+/* managed descent path (ft) as a function of the distance to the threshold (NM), built backwards from the runway:
+   - FAF to the threshold: the final approach angle (3.00° unless the approach gives gpa), exactly, from 50 ft over the threshold. The FAF is
+     the last approach fix at least 1000 ft above the TDZE (RAGMI on Tabuk VOR 13, not the MAP MA13; SOBOX on ILS 24);
+   - DECEL point to the FAF: about 1.7° (180 ft per NM, some 700 ft/min at idle), where the aircraft slows from 250 kt (or a speed
+     constraint) and is configured;
+   - 3° up to the DES SPD LIM altitude (destination VERT REV, 250/10000 by default);
+   - about 100 ft per NM (some 600 ft/min) over the distance needed to slow from the descent speed to the limit speed (8 kt per NM);
+   - 3° up to the cruise level (T/D). Altitude constraints then reshape it (profileAlt). */
+const FT_NM=6076.12/1;
+function finalFix(){const p=S.active;if(!p||!p.appr)return null;const tdze=destRwy().tdze,di=idxK(p,'dest');
+  for(let i=di-1;i>0;i--){const l=p.legs[i];if(l.k==='wpt'&&l.alt&&l.seg==='arr'&&l.via===p.appr&&l.alt.v>=tdze+1000)return{ix:i,alt:l.alt.v}}return null}
+let _prof={k:null};
+function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed(2):'')+'|'+JSON.stringify(spdLim('des'))+'|'+(S.fuel&&S.fuel.zfw)+'|'+I().ci;
+  if(_prof.k===k)return _prof;const tdze=destRwy().tdze,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],gpa=ap&&ap.gpa||3,fs=Math.tan(gpa*D2R)*FT_NM,
+    ff=finalFix();let dF=null;
+  if(ff&&P){const pt=P.pts.find(q=>q.ix===ff.ix);if(pt)dF=P.sThr-pt.s}
+  if(dF==null)dF=Math.max(1,(faf()-tdze-50)/fs);
+  /* the final angle goes on above the FAF up to the last AT altitude before it (the glide path or final intercept altitude: 5000 ft at
+     CI24 on Tabuk ILS 24, 7.5 NM out), so the path meets that level where the intercept is, not with a step at the fix */
+  if(ff&&P){const cs=cstrList(P).filter(c=>c.ix<ff.ix&&c.alt&&c.alt.t==='@'&&p.legs[c.ix]&&p.legs[c.ix].seg==='arr');const c=cs[cs.length-1];
+    if(c){const di=(c.alt.v-tdze-50)/fs;if(di>dF&&di<=c.dc+0.01)dF=di}}
+  const lim=spdLim('des'),lw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gd=charSpeeds(lw).O,vd=typeof mgd!=='undefined'&&mgd.des?mgd.des():290;
+  /* the approach deceleration runs from the DECEL point (decelNm) to the FAF, at idle about 700 ft/min (180 ft per NM, some 1.7°) */
+  const dD=typeof decelNm==='function'?decelNm():dF+8,L2=Math.max(3,dD-dF),L1=Math.max(0,(vd-lim.spd)/8);
+  /* break points [distance, altitude] going out from the threshold; beyond the last one the path rises at 3° */
+  const B=[[0,tdze+50]];let d=dF,a=tdze+50+fs*dF;B.push([d,a]);
+  d+=L2;a+=180*L2;B.push([d,a]);
+  if(a<lim.alt){d+=(lim.alt-a)/318;a=lim.alt;B.push([d,a])}
+  if(L1>0){d+=L1;a+=100*L1;B.push([d,a])}
+  _prof={k,B,dF,fs};return _prof}
+function baseProfile(dtg){const G=profGeo(),B=G.B;if(dtg<=0)return B[0][1];
+  for(let i=1;i<B.length;i++)if(dtg<=B[i][0]){const[d0,a0]=B[i-1],[d1,a1]=B[i];return a0+(a1-a0)*(dtg-d0)/Math.max(1e-6,d1-d0)}
+  const[dl,al]=B[B.length-1];return al+318*(dtg-dl)}
+function profileAlt(dtg){let a=baseProfile(dtg);const cs=cstrList().filter(c=>c.ph==='des'&&c.alt),dF=profGeo().dF;
+  if(dtg<=dF+0.01)return a;   /* FAF to the runway: the final approach angle exactly */
   for(const c of cs)if(c.alt.t==='-'||c.alt.t==='@')a=Math.min(a,c.alt.v+318*Math.max(0,dtg-c.dc));   /* reach it at the waypoint on a 3° path */
   for(const c of cs)if((c.alt.t==='+'||c.alt.t==='@')&&dtg>=c.dc-0.01)a=Math.max(a,c.alt.v);           /* not below it before the waypoint */
   return a}
@@ -70,4 +101,4 @@ function vPredict(){try{const p=S.active;if(!p||!p.appr||!I().crz)return null;co
   return{wp:out,lv,mgd:mgdV}}catch(e){return null}}
 let _vp={t:-1,k:null,v:null};
 function vPred(){const k=planSig()+(flying()?Math.floor(FL.t/4):'g')+FCU.alt+(flying()?FL.ver:'');if(_vp.k!==k){_vp={k,v:vPredict()}}return _vp.v}
-window.__vnav={cstrList,cstrNow,vPredict,profileAlt,tdDist};
+window.__vnav={cstrList,cstrNow,vPredict,profileAlt,tdDist,profGeo};
