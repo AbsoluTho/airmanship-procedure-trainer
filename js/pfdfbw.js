@@ -206,7 +206,7 @@ function fbwAltitude(g,d){
   if(a<0){fbwT(g,'N',121.51714,77.956947,'Large','w','end');fbwT(g,'E',121.7,83.251389,'Large','w','end');fbwT(g,'G',121.63675,88.486031,'Large','w','end')}
   /* vertical deviation from the managed descent path: green dot, 40.5 units for 500 ft (dot low: above the path); half dot and the value beyond */
   if(d.vdev!=null){const dv=d.vdev,po=Math.max(-500,Math.min(500,dv))*40.5/500,rd=String(Math.min(99,Math.round(Math.abs(dv)/100))).padStart(2,'0');
-    g.save();g.translate(0,po);
+    g.save();g.translate(-1.8,po);   /* all of it on the black, its right edge just touching the tape (left edge 117.75), clear of the digits */
     if(dv>540){fbwF(g,'m116.24 80.796c4.9e-4 0.83465 0.67686 1.511 1.511 1.511 0.83418 0 1.5105-0.67636 1.511-1.511h-1.511z','g')}
     else if(dv<-540){fbwF(g,'m116.24 80.796c4.9e-4 -0.83466 0.67686-1.511 1.511-1.511 0.83418 0 1.5105 0.67635 1.511 1.511h-1.511z','g')}
     else if(Math.abs(dv)<500)fbwF(g,'m119.26 80.796a1.511 1.5119 0 1 0-3.022 0 1.511 1.5119 0 1 0 3.022 0z','g');g.restore();
