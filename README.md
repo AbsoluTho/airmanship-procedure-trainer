@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.62)
+## Status: Phase 3 prototype (v0.25.63)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,12 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.63**: ELEC panel working (first overhead system), COLD & DARK.
+  - Overhead ELEC pushbuttons, pressed on the large panel: BAT 1 / 2, EXT PWR, GEN 1 / 2, APU GEN, BUS TIE, AC ESS FEED, GALY & CAB, COMMERCIAL. Their lights are drawn over the picture (and on the map): OFF white, FAULT amber, EXT PWR AVAIL green and ON blue, ALTN white; the BAT voltmeters show the battery voltage (about 25.7 V, 28 V on charge).
+  - The network (FCOM DSC-24 concepts, simplified): AC BUS 1 / 2 from their GEN, else through the BUS TIE from EXT PWR, the APU GEN or the other GEN; AC ESS from AC BUS 1 (2 with ALTN); TR 1 / 2 to DC BUS 1 / 2; DC BAT BUS from a DC bus or the batteries; DC ESS from DC BAT. Batteries alone on the ground: DC only. GEN FAULT while its engine is stopped.
+  - Power of the displays: PFD, ND, upper ECAM and MCDU on AC ESS, lower ECAM on AC BUS 2, FCU and EFIS windows on DC; unpowered they go black. Lights need DC (EXT PWR AVAIL comes from the ground power unit).
+  - The ECAM ELEC page follows the network: buses green or amber, EXT PWR feeding through the bus tie, generators amber while their engines are stopped, battery voltage and current.
+  - COLD & DARK in the overhead bar: batteries and external power off (the ground power unit stays connected: EXT PWR AVAIL), engines stopped. READY puts them back (BAT AUTO, EXT PWR ON), the start state of the trainer.
 - **v0.25.62**: MASTER WARN and MASTER CAUT; MCDU and levers in one window.
   - MCDU+LEVERS (PC, beside the LEVERS and LDG GEAR buttons) opens one window with the MCDU on the left and the levers on the right at one height, to put on a second screen beside the displays. The page shows the ECAM in the MCDU's place; closing the window (or its dock button) puts both back. Opening the MCDU or the levers alone docks it first, and the other way round.
   - The two glareshield pushbuttons in a column left of the flying section. MASTER WARN (level 3) flashes red with the continuous repetitive chime until it is pressed; MASTER CAUT (level 2) comes on steady amber with a single chime; pressing either puts it out.

@@ -271,14 +271,16 @@ function pgPress(D){const c=D.cab,dP=c.dp,cv=c.vs,ca=c.alt,y=165,R=50,dpx=110,vs
     pack(1,47)+pack(2,478)+`</g>`}
 
 /* ---------- ELEC (SD/Pages/Elec, 600 units) ---------- */
-function pgElec(D){const Y=sdSys(D),AS=13.737375,gOk=D.E.map(e=>!e.fail);
+function pgElec(D){const Y=sdSys(D),AS=13.737375,E_=typeof elecCalc==='function'?elecCalc():null,gOk=E_?[E_.g1,E_.g2]:D.E.map(e=>!e.fail);
+  /* bus supply (green) or not (amber), from the electrical network of the overhead */
+  const ok=k=>!E_||!!E_[k];
   const W=(d,amber)=>`<path class="${amber?'Amber':'Green'}" d="${d}"/>`;
   const arrow=(x,y,dir,cls)=>{const c=cls?` class="${cls}"`:'';return dir==='up'?`<path${c} d="M${x} ${y}h${AS} l-6.8685 -8.99325z"/>`:dir==='down'?`<path${c} d="M${x} ${y}h-${AS} l6.8685 8.99325z"/>`:dir==='right'?`<path${c} d="M${x} ${y}v${AS} l8.99325 -6.8685z"/>`:`<path${c} d="M${x} ${y}v-${AS} l-8.99325 6.8685z"/>`};
   const box=(w,h)=>`<rect class="Box" width="${w}" height="${h}"/>`;
   const prop=(x,y,v,u,ok=true)=>grp(x,y,`<text class="Right ${ok?'Green':'Amber'}">${Math.round(v)}</text><text x="3.75" class="Cyan">${u}</text>`);
   const bus=(x,y,w,name,num,ok)=>grp(x,y,`<rect width="${w}" height="26.25" class="Bus"/><text x="${w/2}" y="21" class="QuiteLarge ${num?'Right':'Middle'} ${ok?'Green':'Amber'}">${name}</text>`+(num?`<text x="${w/2+3.75}" y="22" class="ExtraLarge ${ok?'Green':'Amber'}">${num}</text>`:''));
   const battery=(x,y,n,auto)=>grp(x,y,box(86.25,71.25)+`<text x="52.5" y="21.625" class="Right">BAT</text><text x="56.25" y="21.625" class="Large">${n}</text>`+
-    (auto?prop(52.5,43.125,28,'V')+prop(52.5,65.625,0,'A'):'<text x="43.125" y="41.25" class="Middle" dominant-baseline="middle">OFF</text>'));
+    (auto?prop(52.5,43.125,E_?E_.batV[n-1]:28,'V')+prop(52.5,65.625,E_?Math.abs(E_.batA[n-1]):0,'A'):'<text x="43.125" y="41.25" class="Middle" dominant-baseline="middle">OFF</text>'));
   const batWire=(x,y,closed)=>closed?grp(x,y,W('M0.3 0 h36.15 h-36.15')):'';
   const gen=(x,y,n,load)=>{const ok_=gOk[n-1],a=ok_?'':' Amber';return grp(x,y,box(86.25,93.75)+`<text x="54.375" y="22.5" class="Right${a}">GEN</text><text x="58.125" y="22.5" class="Large${a}">${n}</text>`+
     prop(54.375,45,ok_?load:0,'%',ok_)+prop(54.375,67.5,ok_?115:0,'V',ok_)+prop(54.375,90,ok_?400:0,'HZ',ok_))};
@@ -295,11 +297,12 @@ function pgElec(D){const Y=sdSys(D),AS=13.737375,gOk=D.E.map(e=>!e.fail);
     W('M56.25 117 v44.1 v-44.1')+W('M56.25 238.35 v29 v-29')+W('M536.25 117 v44.1 v-44.1')+W('M536.25 238.35 v29 v-29')+W('M138.57 279.32 h94.63 h-94.63')+
     W('M90.15 103.125 h168.69 v-44 v58.40 v-14.4')+W('M 341.16 103.125 h 166.66 h -166.66 v -42.52 v42.52')+
     arrow(258.84-AS/2,157.58,'up')+arrow(326.25,214.77,'left')+
-    (gOk[0]&&gOk[1]?W('M56.44 302.81 v42.5 v-42.5')+W('M536.25 302.81 v42.5 v-42.5'):gOk[0]?W('M56.44 302.81 v42.5 v-23.75 h479.81 v-20.75'):W('M536.25 302.81 v42.5 v-23.75 h-479.81 v-20.75'))+   /* one generator lost: bus tie */
+    (gOk[0]&&gOk[1]?W('M56.44 302.81 v42.5 v-42.5')+W('M536.25 302.81 v42.5 v-42.5'):gOk[0]?W('M56.44 302.81 v42.5 v-23.75 h479.81 v-20.75'):gOk[1]?W('M536.25 302.81 v42.5 v-23.75 h-479.81 v-20.75'):
+      E_&&(E_.ext||E_.apu)?W('M56.44 302.81 v18.75 h479.81 v-18.75')+W(E_.ext?'M361.9 390 v-68.44':'M215.6 367.5 v-45.94'):'')+   /* one generator lost: bus tie; no generator: EXT PWR or APU GEN through the bus tie */
     arrow(56.25-AS/2,303.77,'up','Green')+arrow(536.25-AS/2,303.77,'up','Green')+
-    battery(108.75,10,1,Y.bat[0])+battery(405,10,2,Y.bat[1])+bus(232.5,35,135,anyBat?'DC BAT':'XX',0,anyBat)+
-    bus(6,90,86.25,'DC',1,true)+bus(507.75,90,86.25,'DC',2,true)+bus(232.5,116.25,135,'DC ESS',0,true)+
-    bus(6,266.25,135,'AC',1,true)+bus(459,266.25,135,'AC',2,true)+bus(232.5,266.25,135,'AC ESS',0,true)+
+    battery(108.75,10,1,Y.bat[0])+battery(405,10,2,Y.bat[1])+bus(232.5,35,135,anyBat||ok('dcBat')?'DC BAT':'XX',0,ok('dcBat'))+
+    bus(6,90,86.25,'DC',1,ok('dc1'))+bus(507.75,90,86.25,'DC',2,ok('dc2'))+bus(232.5,116.25,135,'DC ESS',0,ok('dcEss'))+
+    bus(6,266.25,135,'AC',1,ok('ac1'))+bus(459,266.25,135,'AC',2,ok('ac2'))+bus(232.5,266.25,135,'AC ESS',0,ok('acEss'))+
     gen(13.125,345,1,gOk[1]?35:68)+gen(493.125,345,2,gOk[0]?33:66)+apuGen(168.75,367.5,Y.apu)+(Y.ext?extPwr(315,390):'')+
     trBox(13.125,161.25,1,75)+trBox(493.125,161.25,2,70)+trBox(213.75,161.25,3,0,true)+
     grp(330,161.25,'<text class="Medium" dominant-baseline="middle" x="0.9375" y="45">EMER GEN</text>')+

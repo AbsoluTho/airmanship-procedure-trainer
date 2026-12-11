@@ -714,6 +714,16 @@ async def run(url,b):
     await P('MENU');await P('L2');await P('R2');await P('L2');assert await pg.evaluate("window.__S().page")=='AOCWX','ATSU > AOC MENU > WX REQUEST'
     await P('ATC');assert await pg.evaluate("window.__S().page")=='ATCMENU','ATC COMM key: ATC MENU'
     await P('DATA');await P('L6');assert await pg.evaluate("window.__S().page")=='ETP','DATA INDEX 1: EQUITIME POINT'
+    # ELEC: COLD & DARK (BAT OFF, EXT PWR AVAIL), BAT on (DC only, screens dark), EXT PWR ON (AC: screens on); GEN FAULT with the engines off
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.click('#ovhdCold');await pg.wait_for_timeout(300)
+    assert await pg.evaluate("!__elec.EL().dcBat&&!__elec.EL().pwr.pfd&&__elec.EL().gpu&&!__elec.EL().ext"),'cold and dark: no power, EXT PWR available'
+    assert 'AVAIL' in await pg.evaluate("$('#ovhdLt').innerHTML"),'EXT PWR AVAIL lit in cold and dark'
+    await pg.click('#ovhdLt [data-ovk="bat1"]');await pg.click('#ovhdLt [data-ovk="bat2"]');await pg.wait_for_timeout(300)
+    assert await pg.evaluate("__elec.EL().dcBat&&__elec.EL().dcEss&&!__elec.EL().acEss&&!__elec.EL().pwr.pfd"),'batteries only: DC BAT and DC ESS, no AC, displays dark'
+    await pg.click('#ovhdLt [data-ovk="ext"]');await pg.wait_for_timeout(300)
+    assert await pg.evaluate("__elec.EL().ac1==='EXT'&&__elec.EL().ac2==='EXT'&&__elec.EL().pwr.pfd&&__elec.EL().pwr.sd&&$('#pfd').style.filter===''"),'EXT PWR ON: AC buses and displays powered'
+    assert 'FAULT' in await pg.evaluate("$('#ovhdLt').innerHTML"),'GEN FAULT with the engines stopped'
+    await pg.click('#ovhdFcu')
     # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
     await pg.evaluate("__mw.warn(true);__mw.caut(true)");assert await pg.evaluate("$('#mwWarn').classList.contains('lit')&&$('#mwCaut').classList.contains('lit')"),'master lights on'
     await pg.click('#mwWarn');await pg.click('#mwCaut');assert await pg.evaluate("!__mw.state().warn&&!__mw.state().caut&&!$('#mwWarn').classList.contains('lit')"),'pressing the master lights puts them out'

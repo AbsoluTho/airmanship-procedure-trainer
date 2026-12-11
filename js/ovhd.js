@@ -71,3 +71,41 @@ function ovFit(){ovFitMap();const s=$('#ovhdSel'),g=$('#deck .glare'),d=$('#deck
   /* the picture keeps its proportions inside the frame (never stretched): as large as the frame allows, centred, grey around it */
   const iw=Math.min(w-8,(h-8)*p[2]/p[3]),ih=iw*p[3]/p[2],si=$('#ovhdSel .ovhd-selin');si.style.width=iw+'px';si.style.height=ih+'px'}
 ovBuild();
+
+/* ================= overhead lights and pushbuttons =================
+   Each working panel lists its controls in picture pixels: a pushbutton square (x, y, size) with its upper legend (FAULT, AVAIL...)
+   and lower legend (OFF, ON, ALTN...) when lit, and what a press does. Drawn as an SVG over the picture (on the large panel and on the
+   map), so the lights scale with it; on the large panel the squares can be pressed. Lights need power (DC), except EXT PWR AVAIL. */
+const LC={w:'#f4f6f8',a:'#ffa21a',g:'#3dff6a',b:'#3fd6ff'};
+const pbS=(k,x,y,up,lo,s)=>({k,x,y,s:s||57,up,lo});
+const OVL={
+  elec:{ctl:[
+    pbS('comm',77,19,()=>null,()=>!OH.comm&&['OFF','w']),
+    pbS('galy',77,89,()=>null,()=>!OH.galy&&['OFF','w']),
+    pbS('gen1',191,182,()=>OH.gen1&&!EL.g1&&['FAULT','a'],()=>!OH.gen1&&['OFF','w']),
+    pbS('apuGen',376,182,()=>OH.apuGen&&!!(S.elec&&S.elec.apuRun)&&!EL.apu&&['FAULT','a'],()=>!OH.apuGen&&['OFF','w']),
+    pbS('bat1',457,26,()=>null,()=>!OH.bat1&&['OFF','w']),
+    pbS('bat2',516,26,()=>null,()=>!OH.bat2&&['OFF','w']),
+    pbS('busTie',516,145,()=>null,()=>!OH.busTie&&['OFF','w']),
+    pbS('ext',653,182,()=>EL.gpu&&!EL.ext&&['AVAIL','g',true],()=>EL.ext&&['ON','b',true]),
+    pbS('essAltn',743,51,()=>null,()=>OH.essAltn&&['ALTN','w']),
+    pbS('gen2',842,182,()=>OH.gen2&&!EL.g2&&['FAULT','a'],()=>!OH.gen2&&['OFF','w'])],
+   disp:[[324,42,86,23,()=>EL.batV&&EL.batV[0]],[618,42,82,23,()=>EL.batV&&EL.batV[1]]],
+   press:k=>{if(k==='ext'){if(!EL.gpu)return;OH.ext=!OH.ext}else OH[k]=!OH[k]}}};
+/* legend of a pushbutton: [text, colour, self-powered] */
+function ovLeg(x,y,w,h,L){if(!L)return'';const[t,c,self]=L;if(!self&&!(EL.pwr&&EL.pwr.ann))return'';
+  return`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#101214"/><text x="${x+w/2}" y="${y+h*0.78}" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="${h*0.82}" fill="${LC[c]}" style="filter:drop-shadow(0 0 2px ${LC[c]})">${t}</text>`}
+function ovSvg(k,live){const P=OVL[k],I=OVP[k];if(!P||!EL.pwr)return'';let s='';
+  for(const c of P.ctl){const f=c.s/57,ux=c.x+6*f,w=45*f;s+=ovLeg(ux,c.y+9*f,w,16*f,c.up())+ovLeg(ux,c.y+33*f,w,16*f,c.lo());
+    if(live)s+=`<rect data-ovk="${c.k}" x="${c.x}" y="${c.y}" width="${c.s}" height="${c.s}" fill="transparent"/>`}
+  for(const[x,y,w,h,v]of P.disp||[]){const n=v();if(n!=null)s+=`<text x="${x+w-14}" y="${y+h-3}" text-anchor="end" font-family="AirbusFCU,monospace" font-size="${h*0.95}" fill="#ff8a1e">${n.toFixed(1)}</text><text x="${x+w-3}" y="${y+h*0.55}" text-anchor="end" font-family="Helvetica Neue,Arial" font-size="${h*0.42}" fill="#ff8a1e">V</text>`}
+  return`<svg viewBox="0 0 ${I[2]} ${I[3]}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${s}</svg>`}
+/* redraw the lights where they changed: on the large panel and on the map */
+function ovLights(){for(const k in OVL){const b=$('#ovhdMap [data-ov="'+k+'"]');if(b){let d=b.querySelector('.ovhd-lt');if(!d){d=document.createElement('div');d.className='ovhd-lt';b.appendChild(d)}const h=ovSvg(k,false);if(d._h!==h){d.innerHTML=h;d._h=h}}}
+  const lt=$('#ovhdLt');if(lt){const h=OVS.sel&&OVL[OVS.sel]?ovSvg(OVS.sel,true):'';if(lt._h!==h){lt.innerHTML=h;lt._h=h}}}
+function ovPress(k){const P=OVL[OVS.sel];if(!P)return;P.press(k);if(typeof elecTick==='function')elecTick();if(typeof refreshAll==='function')refreshAll()}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#ovhdLt [data-ovk]');if(r)ovPress(r.dataset.ovk)});
+/* COLD & DARK / READY: in the overhead bar */
+{const bar=$('.ovhd-bar');if(bar){const b=document.createElement('button');b.type='button';b.className='ovhd-btn';b.id='ovhdCold';
+  const lab=()=>{b.textContent=OH.ext||OH.bat1||OH.bat2?'COLD & DARK':'READY';b.title=b.textContent==='READY'?'Batteries and external power on':'Batteries and external power off (EXT PWR AVAIL)'};lab();
+  b.addEventListener('click',()=>{elecSet(b.textContent==='READY'?'ready':'cold');lab()});bar.appendChild(b);setInterval(lab,500)}}
