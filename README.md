@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.53)
+## Status: Phase 3 prototype (v0.25.54)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,12 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.54**: DES speed on the path stays near the bug. The FMS path is taken as planned for idle at the target speed (its geometric segments included), so on the path the speed holds the target, and only what the plan did not know moves it:
+  - about a third of the wind (the forecast error: the air gradient weighed 35 % against the ground one);
+  - a light aircraft (idle gradient x (64 t / weight)^0.15).
+
+  Scratch descents into Gassim from 276 kt: no wind ~277 kt; 30 kt headwind ~272 kt after 4 min; 60 kt headwind ~266 kt; 50 kt tailwind ~288 kt. Only strong winds or a very light aircraft reach a margin.
+  - Above the crossover (Mach target), the path is taken as planned for the constant-Mach descent, so on it the IAS now rises with the Mach target. Before, the IAS stayed put while the target rose, and the speed drained to the lower margin until the IAS target took over. Scratch descent from FL405, no wind: IAS within 1 kt of the Mach target down to the crossover, then within about 6 kt of 276.
 - **v0.25.53**: Managed DES speed range drawn as in FBW SpeedIndicator.tsx (SpeedMargins). The target keeps its normal magenta triangle, and each margin is a thin filled magenta bar (5.36 x 0.7 units) at target - 20 and target + 20 kt. This replaces the double bar and the half triangles. DES below the path (early descent, 1000 ft/min) holds the target speed on thrust (FMA SPEED, no speed range) until the path is met within 50 ft; the speed then floats in the range at idle.
 - **v0.25.52**: Descent path, speed range and audio.
   - **Managed descent path** (built back from the runway):

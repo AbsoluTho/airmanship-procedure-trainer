@@ -657,7 +657,19 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     /* managed DES speed range: idle thrust, the speed follows the path actually flown against the idle gradient (about 0.3 kt/s for each
        100 ft per NM steeper; speed brakes add the drag of their position); at the lower margin the A/THR holds it with thrust */
     FL.marThr=false;
-    if(!FL.soe&&FL.ver==='DES'&&FL.spdMar){const ga=-FL.vs*60/Math.max(100,FL.gs),phys=Math.max(-1.6,Math.min(1.6,0.00314*(ga-idleGrad())-spbEff()*idleBase()*FL.gs/3600)),lo=FL.spdMar[0];
+    /* the FMS builds the path for idle at the target speed (geometric segments included, as the real one plans them with its weight and
+       winds), so on the path the speed stays near the bug. What moves it is what the plan did not know: about a third of the wind
+       (the forecast error: the gradient through the air, vs against TAS, weighed 35 % against the ground one), so a strong headwind
+       makes the path shallower through the air and the speed decays, a tailwind the opposite; and a light aircraft decelerates on it
+       (idle gradient x (64 t / weight)^0.15). Only strong winds or a very light aircraft
+       reach a margin; at the lower one the A/THR holds it (FMA SPEED) */
+    if(!FL.soe&&FL.ver==='DES'&&FL.spdMar){const P=FL.path,dtg=P?P.sThr-FL.s:0,G=P?Math.max(150,profileAlt(dtg+0.5)-profileAlt(Math.max(0,dtg-0.5))):idleGrad(),
+        gw=gwNowF()>30?gwNowF():64,gid=G*Math.pow(64/Math.max(40,gw),0.15),gG=-FL.vs*60/Math.max(100,FL.gs),gA=-FL.vs*60/Math.max(100,FL.tas||FL.gs),ga=gG+0.35*(gA-gG),
+        /* above the crossover the target is a Mach number, and the same Mach is more IAS lower down: the path is planned for the constant
+           Mach descent, so on it the IAS rises with the Mach target (it used to stay put and drift to the lower margin until the IAS
+           target took over) */
+        mR=FL.spdIsMach&&FL.vs<0?(iasOf(mgd.desM()*sos(FL.alt-100),FL.alt-100)-iasOf(mgd.desM()*sos(FL.alt),FL.alt))*(-FL.vs)/6000:0,
+        phys=Math.max(-1.6,Math.min(1.6,0.00314*(ga-gid)+mR-spbEff()*idleBase()*FL.gs/3600)),lo=FL.spdMar[0];
       if(FL.ias<lo+0.5&&phys<(lo-FL.ias)*0.35){rDes=Math.min(1.6,(lo-FL.ias)*0.35);FL.marThr=true}else rDes=phys}
     if(FL.ver==='FLARE')rDes=Math.max(-1.5,Math.min(0,spdT-FL.ias));
     FL.iasR=(FL.iasR??0)+(rDes-(FL.iasR??0))*Math.min(1,dt/2);
