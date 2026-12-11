@@ -32,7 +32,7 @@ const FT_NM=6076.12/1;
 function finalFix(){const p=S.active;if(!p||!p.appr)return null;const tdze=destRwy().tdze,di=idxK(p,'dest');
   for(let i=di-1;i>0;i--){const l=p.legs[i];if(l.k==='wpt'&&l.alt&&l.seg==='arr'&&l.via===p.appr&&l.alt.v>=tdze+1000)return{ix:i,alt:l.alt.v}}return null}
 let _prof={k:null};
-function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed(2):'')+'|'+JSON.stringify(spdLim('des'))+'|'+(S.fuel&&S.fuel.zfw)+'|'+I().ci+'|'+(typeof decelNm==='function'?Math.round(decelNm()*2):0)+'|'+Math.round(flying()?gwNowF():0);
+function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed(2):'')+'|'+JSON.stringify(spdLim('des'))+'|'+(S.fuel&&S.fuel.zfw)+'|'+I().ci+'|'+(typeof decelNm==='function'?Math.round(decelNm()*2):0)+'|'+Math.round(flying()?gwNowF():0)+'|'+(flying()&&S.phase==='DES'?(FL.spdLimOn?FL.decVd:Math.round(FL.ias/2)):0);
   if(_prof.k===k)return _prof;const tdze=destRwy().tdze,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],gpa=ap&&ap.gpa||3,fs=Math.tan(gpa*D2R)*FT_NM,
     ff=finalFix();let dF=null;
   if(ff&&P){const pt=P.pts.find(q=>q.ix===ff.ix);if(pt)dF=P.sThr-pt.s}
@@ -41,7 +41,9 @@ function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed
      CI24 on Tabuk ILS 24, 7.5 NM out), so the path meets that level where the intercept is, not with a step at the fix */
   if(ff&&P){const cs=cstrList(P).filter(c=>c.ix<ff.ix&&c.alt&&c.alt.t==='@'&&p.legs[c.ix]&&p.legs[c.ix].seg==='arr');const c=cs[cs.length-1];
     if(c){const di=(c.alt.v-tdze-(ap&&ap.tch||50))/fs;if(di>dF&&di<=c.dc+0.01)dF=di}}
-  const lim=spdLim('des'),vd=typeof mgd!=='undefined'&&mgd.des?mgd.des():290,L1=Math.max(0,(vd-lim.spd)/8),
+  /* the slowdown to the limit speed starts from the speed actually flown in the descent (it floats in the speed range), so the path's
+     deceleration segment is as long as the slowdown will be */
+  const lim=spdLim('des'),vd0=typeof mgd!=='undefined'&&mgd.des?mgd.des():290,vd=flying()&&S.phase==='DES'?(FL.spdLimOn?(FL.decVd??vd0):(FL.decVd=Math.max(vd0,Math.round(FL.ias/2)*2))):vd0,L1=Math.max(0,(vd-lim.spd)/8),
     f3=Math.tan(3*D2R)*FT_NM,f2=Math.tan(2*D2R)*FT_NM,f1=Math.tan(1*D2R)*FT_NM;
   /* IF: the first fix of the approach itself (CF15G on Gassim ILS 15); IAF: the first fix of the approach transition (GOKDU) */
   const dOf=ix=>{if(ix<0||!P)return null;const pt=P.pts.find(q=>q.ix===ix);return pt?P.sThr-pt.s:null};
@@ -53,11 +55,14 @@ function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed
   if(dIF!=null){a+=f3*(dIF-d);d=dIF;B.push([d,a])}                                  /* FAF to the IF: 3° */
   if(dIAF!=null&&a<lim.alt){const e=Math.min(dIAF,d+(lim.alt-a)/f2);a+=f2*(e-d);d=e;B.push([d,a])}   /* IF to the IAF: 2° */
   if(a<lim.alt){d+=(lim.alt-a)/f3;a=lim.alt;B.push([d,a])}                           /* 3° up to the speed limit altitude */
-  if(L1>0){d+=L1;a+=f1*L1;B.push([d,a])}                                             /* 1° while slowing to the limit speed */
+  /* while slowing to the limit speed: the gradient that gives 8 kt per NM at idle (the same model the guidance flies), about 1°
+     (0.7° to 1.2° with the weight and the true airspeed there) */
+  const gw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gi=Math.tan(3*Math.pow(64/Math.max(40,gw),0.3)*D2R)*FT_NM,gwW=gw>30?gw:64,
+    g8=Math.min(Math.tan(1.2*D2R)*FT_NM,Math.max(Math.tan(0.7*D2R)*FT_NM,gi*Math.pow(64/Math.max(40,gwW),0.15)-8*vd*(1+lim.alt/50000)/(3600*0.00314)));
+  const dLim=d;if(L1>0){d+=L1;a+=g8*L1;B.push([d,a])}const dDec=L1>0?d:null;
   /* above it, up to the T/D: the idle descent gradient at the descent speed, which depends on the weight (3.0° at 64 t, steeper lighter,
      shallower heavier: 3.1° at 55 t, 2.9° at 75 t) */
-  const gw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gi=Math.tan(3*Math.pow(64/Math.max(40,gw),0.3)*D2R)*FT_NM;
-  _prof={k,B,dF,fs,gi};return _prof}
+  _prof={k,B,dF,fs,gi,dLim,dDec};return _prof}
 function idleGrad(){return profGeo().gi||318}
 function baseProfile(dtg){const G=profGeo(),B=G.B;if(dtg<=0)return B[0][1];
   for(let i=1;i<B.length;i++)if(dtg<=B[i][0]){const[d0,a0]=B[i-1],[d1,a1]=B[i];return a0+(a1-a0)*(dtg-d0)/Math.max(1e-6,d1-d0)}
@@ -90,7 +95,10 @@ function cstrNow(){const r={clb:null,clbIx:null,des:null,desIx:null,spd:null};if
       if(c.ph==='des'&&['DES','APPR'].includes(S.phase)&&!(!ahead&&FL.desS!=null&&c.s<FL.desS-0.5)){const togo=c.s-FL.s,L=FL.spdCstOn||(FL.spdCstOn={}),key=c.ix+':'+c.spd,vRef=Math.max(FL.ias,FL.spdU||0);
         const vMan=typeof apprCfgSpd==='function'?apprCfgSpd(cfgSpeeds(),S.p2):0,vEff=Math.max(c.spd,vMan);
         const lead=Math.max(0,vRef-vEff)/Math.max(2.5,idleDecel(-1000,FL.gs))+1;
-        if(!ahead||L[key]||togo<=lead){L[key]=true;r.spd=Math.min(r.spd??999,c.spd)}}}}
+        if(!ahead||L[key]||togo<=lead){L[key]=true;r.spd=Math.min(r.spd??999,c.spd);if(!ahead&&(FL.spdKeepIx==null||c.ix>=FL.spdKeepIx)){FL.spdKeep=c.spd;FL.spdKeepIx=c.ix}}}}}
+  /* the last descent speed constraint passed stays the maximum speed until the next one is passed, even if its waypoint later leaves the
+     flight plan (DIR TO, a new approach, the secondary activated); cleared in a go-around or a climb */
+  if(['DES','APPR'].includes(S.phase)){if(FL.spdKeep!=null)r.spd=Math.min(r.spd??999,FL.spdKeep)}else{FL.spdKeep=null;FL.spdKeepIx=null}
   return r}
 
 /* ---------- vertical prediction along the path (altitude at each constrained waypoint) ---------- */

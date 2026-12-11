@@ -318,9 +318,13 @@ function idleVs(r,gs){const base=idleBase()*(1+spbEff()),k=Math.max(1,gs/250);r=
    with the deceleration the mode will fly, not the present rate: DES shallows the path to about 6.5 kt per NM (idle, idleVs), OP DES goes
    to about 250 ft/min while it slows, V/S and FPA keep their rate at idle. The DES SPD LIM deceleration is flown at about 8 kt per NM
    (about 600 ft/min): from 290 kt it starts some 700 ft above the limit. 200 ft margin, at least 500 ft. */
+/* idle descent physics (managed DES): through the air, each 100 ft per NM shallower than the idle gradient slows the aircraft about 0.31 kt/s
+   (g x sin of the difference); the gradient that gives a deceleration of r kt per NM at the ground speed gs */
+function idleGradW(){const gw=gwNowF()>30?gwNowF():64;return idleGrad()*Math.pow(64/Math.max(40,gw),0.15)}
+function decelGrad(r,gs){return Math.max(0,idleGradW()-r*Math.max(100,gs)/(3600*0.00314))}
 function spdLimDecel(){if(!FL.spdLimOn)return false;const d=spdLim('des');return Math.abs((FL.spdT??0)-d.spd)<1}
 function spdLimLead(dv){if(dv<=0)return 500;const gs=Math.max(100,FL.gs);let r,vs;
-  if(FL.ver==='DES'){r=8;vs=idleVs(8,gs)}
+  if(FL.ver==='DES'){r=8;vs=decelGrad(8,gs)*gs/60}   /* the deceleration segment of the path: about 1° (8 kt per NM at idle) */
   else if(FL.soe&&DESCENDING.includes(FL.ver)){vs=250;r=Math.max(2.5,idleDecelOpen(-250,gs))}
   else{vs=Math.max(0,-FL.vs);r=Math.max(2.5,idleDecel(Math.min(0,FL.vs),gs))}
   return Math.max(500,dv/r*vs*60/gs+200)}
@@ -509,8 +513,8 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
           /* about 6.5 kt per NM (8 kt per NM, about 600 ft/min, for the DES SPD LIM), eased over the last knots, held until 1 kt above */
           /* the speed comes first: the deceleration shallows the descent even above the path (the aircraft ends high, VDEV down, and
              rejoins the path at idle once the speed is reached) */
-          if(over>1)vsT=Math.max(vsT,-idleVs(over>3?r:Math.max(4,over+3.5),FL.gs));
-        else if(FL.cst&&FL.cst.spd!=null&&FL.ias>=FL.cst.spd-2)vsT=Math.max(vsT,-idleVs(0,FL.gs))}
+          if(over>1)vsT=Math.max(vsT,-decelGrad(over>3?r:Math.max(4,over+3.5),FL.gs)*FL.gs/60);
+        else if((lim||(FL.cst&&FL.cst.spd!=null))&&FL.ias>=(FL.spdT??FL.ias)-2)vsT=Math.max(vsT,-idleGradW()*FL.gs/60)}   /* at the limit or constraint speed: no steeper than idle allows without gaining speed (no dive and brake, no fight) */
       else if(FL.opSmall&&FL.ver==='OP DES')vsT=-1000;else FL.soe=true;   /* THR IDLE, speed on elevator */
       if(fl!=null&&FL.alt-fl<capBand){FL.ver='ALT CST*';FL.capAlt=fl;FL.verArm=['DES']}else if(fl==null&&FL.alt-A<capBand)FL.ver='ALT*'}
     if(FL.ver==='V/S'||FL.ver==='FPA'){vsT=FL.ver==='FPA'?Math.tan((FCU.fpa||0)*D2R)*FL.gs*101.27:(FCU.vsVal||0);
@@ -568,7 +572,10 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
         else if(S.phase==='CRZ'){spdT=mmo;mm=true;if(mgd.clb()<mmo){spdT=mgd.clb();mm=false}   /* low cruise level (FL170, FL240): the ECON speed, not the Mach (0.77 at FL170 would be 360 kt, above VMO) */
           const rm=typeof rtaMach==='function'?rtaMach(FL.alt):null;if(rm){spdT=iasOf(rm*sos(FL.alt),FL.alt);mm=true}}
         else if(S.phase==='DES'){const em=iasOf(0.80*sos(FL.alt),FL.alt);/* the speed limit is started early enough to be met at the limit altitude, and kept once started (a level-off on the way does not cancel it) */
-          if(FL.alt<dl.alt+spdLimLead(FL.ias-dl.spd))FL.spdLimOn=true;else if(FL.alt>dl.alt+6000)FL.spdLimOn=false;
+          /* in DES on the path: where the path's deceleration segment begins (so the slowdown is flown on it, not after it with the path
+             running away below); otherwise from the altitude */
+          const pg=FL.ver==='DES'&&FL.path?profGeo():null,dDec=pg&&pg.dDec!=null&&dl.alt===spdLim('des').alt?pg.dDec:null;
+          if(FL.alt<dl.alt+spdLimLead(FL.ias-dl.spd)||(dDec!=null&&dtg<=dDec+0.2&&FL.alt>dl.alt-500))FL.spdLimOn=true;else if(FL.alt>dl.alt+6000)FL.spdLimOn=false;
           const v=FL.ver==='EXP DES'?340:FL.spdLimOn?dl.spd:mgd.des();
           mm=FL.ver==='EXP DES'?em<340:mmo<v;spdT=FL.ver==='EXP DES'?Math.min(340,em):Math.min(v,mmo)}
         else if(S.phase==='GA')spdT=sp.GD;
@@ -671,6 +678,12 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
         mR=FL.spdIsMach&&FL.vs<0?(iasOf(mgd.desM()*sos(FL.alt-100),FL.alt-100)-iasOf(mgd.desM()*sos(FL.alt),FL.alt))*(-FL.vs)/6000:0,
         phys=Math.max(-1.6,Math.min(1.6,0.00314*(ga-gid)+mR-spbEff()*idleBase()*FL.gs/3600)),lo=FL.spdMar[0];
       if(FL.ias<lo+0.5&&phys<(lo-FL.ias)*0.35){rDes=Math.min(1.6,(lo-FL.ias)*0.35);FL.marThr=true}else rDes=phys}
+    /* managed DES outside the speed range (slowing to the speed limit or a constraint, or holding it): the A/THR holds the target with
+       thrust when slow; when fast, idle, and the speed comes off by the same physics as on the path (so the deceleration segment of the
+       path, about 1°, gives the 8 kt per NM it is planned for) */
+    else if(!FL.soe&&FL.ver==='DES'){const gA=-FL.vs*60/Math.max(100,FL.tas||FL.gs),gG=-FL.vs*60/Math.max(100,FL.gs),ga=gG+0.35*(gA-gG),
+        idle=Math.max(-1.6,Math.min(1.6,0.00314*(ga-idleGradW())-spbEff()*idleBase()*FL.gs/3600));
+      rDes=Math.max(idle,Math.max(-1.6,Math.min(1.6*g3,(spdT-(FL.ias+(FL.iasR||0)*2))*0.35)))}
     if(FL.ver==='FLARE')rDes=Math.max(-1.5,Math.min(0,spdT-FL.ias));
     FL.iasR=(FL.iasR??0)+(rDes-(FL.iasR??0))*Math.min(1,dt/2);
     FL.ias+=FL.iasR*dt;

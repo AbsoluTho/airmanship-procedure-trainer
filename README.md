@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.54)
+## Status: Phase 3 prototype (v0.25.55)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,14 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.55**: Slowdown to the speed limit flown on the path, and passed speed constraints kept.
+  - **One idle model** for the path's deceleration segment, the slowdown guidance and the DES speed physics: the gradient that gives 8 kt per NM at idle (about 0.7° to 1.2°, with the weight and the true airspeed).
+  - **Segment length** is taken from the speed actually flown when the slowdown begins, so it is as long as the slowdown will be.
+  - **Start point:** the slowdown begins in DES where that segment begins.
+  - **After the slowdown:** at the limit or constraint speed the descent is held to the idle gradient, with no dive and brake.
+
+  Scratch descent into Gassim (limit 12,200 ft), starting on the path at 276 kt: 250 kt at 12,300 ft, about 140 ft above the path, then steady 150 ft above it. Before: about 1,300 ft high, then a dive-and-brake fight.
+  - **Passed speed constraints:** the last descent speed constraint passed stays the maximum speed until the next one is passed, even if its waypoint later leaves the flight plan (DIR TO, a new approach, the secondary activated). It is cleared in a go-around or a climb.
 - **v0.25.54**: DES speed on the path stays near the bug. The FMS path is taken as planned for idle at the target speed (its geometric segments included), so on the path the speed holds the target, and only what the plan did not know moves it:
   - about a third of the wind (the forecast error: the air gradient weighed 35 % against the ground one);
   - a light aircraft (idle gradient x (64 t / weight)^0.15).
