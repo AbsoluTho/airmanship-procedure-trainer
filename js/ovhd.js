@@ -15,19 +15,20 @@ const OVP={   /* key: [picture, name, width, height] (pixels of the picture) */
   fctl2:['img/ov-fctl2.webp','FLT CTL 2',676,165],cargosmoke:['img/ov-cargosmoke.webp','CARGO SMOKE',676,187],vent:['img/ov-vent.webp','VENTILATION',676,176],
   engman:['img/ov-engman.webp','ENG MAN START',676,184],pa:['img/ov-pa.webp','PA / COCKPIT DOOR VIDEO',676,165],cargovent:['img/ov-cargovent.webp','CARGO VENT',676,244],
   acp3:['img/ov-acp3.webp','3rd ACP',676,319]};
-/* the forward overhead, three columns from top to bottom (rows of the centre column with two panels side by side) */
-const OV_COLS=[[676,['adirs','fctl1','evac','emerelec','gpws','rcdr','oxy','calls','wiper']],
-  [1126,['fire','hyd','fuel','elec','aircond',['antiice','press'],['extlt','apu'],['signs','intlt']]],
-  [676,['fctl2','cargosmoke','vent','engman','pa','cargovent','acp3']]];
+/* the forward overhead as it is laid out (FlyByWire A32NX flight deck view): x, y, width, height of every panel
+   (blank panels: null picture). The F/O wiper panel uses the CAPT one's picture */
+const OV_RECTS={pa:[280,115,430,130],adirs:[280,245,430,295],blankl:[280,545,430,75],fctl1:[280,625,430,110],evac:[280,740,430,100],
+  emerelec:[280,845,430,105],gpws:[280,955,430,100],rcdr:[280,1058,430,82],oxy:[280,1140,430,100],calls:[280,1240,430,95],wiper:[280,1335,430,145],
+  blankc:[715,115,1035,140],fire:[715,255,1035,180],hyd:[715,440,1035,150],fuel:[715,595,1035,140],elec:[715,740,1035,235],aircond:[715,980,1035,250],
+  antiice:[715,1235,590,110],press:[1305,1235,445,110],extlt:[715,1350,450,230],apu:[1165,1350,115,230],intlt:[1280,1350,470,90],signs:[1280,1440,470,140],
+  acp3:[1755,95,425,210],blankr1:[1755,310,425,190],blankr2:[1755,505,425,240],fctl2:[1755,750,425,105],cargovent:[1755,860,425,155],
+  cargosmoke:[1755,1015,425,115],vent:[1755,1135,425,95],engman:[1755,1235,425,110],wiper2:[1755,1345,425,135]};
+OVP.wiper2=['img/ov-wiper.webp','WIPER (F/O)',676,187];
 const OVS={open:false,sel:null};
-/* positions on the map in picture units: every panel in its column, a pair sharing the column width at one height */
-function ovLayout(){const L={};let x=0,H=0;
-  for(const[w,items]of OV_COLS){let y=0;
-    for(const it of items){if(Array.isArray(it)){const asp=it.map(k=>OVP[k][2]/OVP[k][3]),h=w/asp.reduce((a,b)=>a+b,0);let xx=x;
-        it.forEach((k,i)=>{L[k]=[xx,y,asp[i]*h,h];xx+=asp[i]*h});y+=h}
-      else{const h=w*OVP[it][3]/OVP[it][2];L[it]=[x,y,w,h];y+=h}}
-    H=Math.max(H,y);x+=w}
-  return{L,W:x,H}}
+function ovLayout(){const L={};let x0=1e9,y0=1e9,x1=0,y1=0;
+  for(const k in OV_RECTS){const r=OV_RECTS[k];x0=Math.min(x0,r[0]);y0=Math.min(y0,r[1]);x1=Math.max(x1,r[0]+r[2]);y1=Math.max(y1,r[1]+r[3])}
+  for(const k in OV_RECTS){const r=OV_RECTS[k];L[k]=[r[0]-x0,r[1]-y0,r[2],r[3]]}
+  return{L,W:x1-x0,H:y1-y0}}
 function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H}=ovLayout(),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
   /* the bar above the FCU: OVHD opens (or closes) the map; FCU puts the chosen panel away */
   const bar=document.createElement('div');bar.className='ovhd-bar';
@@ -36,8 +37,8 @@ function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H
   const pn=document.createElement('div');pn.className='ovhd-pnl';pn.id='ovhdSel';pn.hidden=true;
   pn.innerHTML='<div class="ovhd-selin"><img id="ovhdSelImg" alt=""><div class="ovhd-lt" id="ovhdLt"></div></div>';deck.appendChild(pn);
   const o=document.createElement('div');o.className='ovhd';o.id='ovhd';o.setAttribute('aria-label','Overhead panel');o.setAttribute('aria-hidden','true');
-  o.innerHTML='<div class="ovhd-mapw"><div class="ovhd-map" id="ovhdMap" style="aspect-ratio:'+W.toFixed(0)+'/'+H.toFixed(0)+'">'+
-    Object.keys(L).map(k=>{const r=L[k];return'<button type="button" class="ovhd-p" data-ov="'+k+'" title="'+OVP[k][1]+'" style="left:'+pc(r[0],W)+';top:'+pc(r[1],H)+';width:'+pc(r[2],W)+';height:'+pc(r[3],H)+'"><img src="'+OVP[k][0]+'" alt="'+OVP[k][1]+'"></button>'}).join('')+
+  o.innerHTML='<div class="ovhd-mapw"><div class="ovhd-map" id="ovhdMap">'+
+    Object.keys(L).map(k=>{const r=L[k];if(!OVP[k])return'<div class="ovhd-blank" style="left:'+pc(r[0],W)+';top:'+pc(r[1],H)+';width:'+pc(r[2],W)+';height:'+pc(r[3],H)+'"></div>';return'<button type="button" class="ovhd-p" data-ov="'+k+'" title="'+OVP[k][1]+'" style="left:'+pc(r[0],W)+';top:'+pc(r[1],H)+';width:'+pc(r[2],W)+';height:'+pc(r[3],H)+'"><img src="'+OVP[k][0]+'" alt="'+OVP[k][1]+'"></button>'}).join('')+
     '</div></div>';
   deck.appendChild(o);
   $('#ovhdOpen').addEventListener('click',()=>ovOpen(!OVS.open));$('#ovhdFcu').addEventListener('click',()=>{ovOpen(false);ovSel(null)});
@@ -45,12 +46,15 @@ function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H
   pn.addEventListener('click',e=>{if(e.target.id==='ovhdSelImg'&&typeof ovPanelClick==='function')ovPanelClick(OVS.sel,e)});
   addEventListener('resize',ovFit);new ResizeObserver(ovFit).observe(deck)}
 /* the map rolls down over the flying section; tapping a panel rolls it back up, leaving that panel in the FCU's place */
-function ovOpen(on){OVS.open=on;const o=$('#ovhd');if(!o)return;o.classList.toggle('on',on);o.setAttribute('aria-hidden',on?'false':'true');
+function ovOpen(on){OVS.open=on;const o=$('#ovhd');if(!o)return;ovFitMap();o.classList.toggle('on',on);o.setAttribute('aria-hidden',on?'false':'true');
   $('#ovhdOpen').textContent=on?'OVHD ▴':'OVHD ▾';$('#ovhdOpen').classList.toggle('on',on)}
 function ovSel(k){OVS.sel=k;const s=$('#ovhdSel');if(!s)return;s.hidden=!k;$('#ovhdFcu').hidden=!k;
   document.querySelectorAll('#ovhdMap [data-ov]').forEach(b=>b.classList.toggle('sel',b.dataset.ov===k));
   if(k){const p=OVP[k],im=$('#ovhdSelImg');im.src=p[0];im.alt=p[1]+' panel';$('#ovhdSel .ovhd-selin').style.aspectRatio=p[2]+'/'+p[3];ovFit()}}
 /* the panel covers the FCU row at least; a tall one (ADIRS, APU) grows down over the PFD and ND, up to 60 % of the deck */
-function ovFit(){const s=$('#ovhdSel'),g=$('#deck .glare'),d=$('#deck');if(!s||!g||!d||!OVS.sel)return;const p=OVP[OVS.sel],w=d.clientWidth,gh=g.offsetHeight;
+/* the map as large as the flying section allows, its proportions kept */
+function ovFitMap(){const m=$('#ovhdMap'),w=m&&m.parentElement;if(!m||!w)return;const{W,H}=ovLayout(),cw=w.clientWidth,ch=w.clientHeight;if(!cw||!ch)return;
+  const k=Math.min(cw/W,ch/H);m.style.width=Math.floor(W*k)+'px';m.style.height=Math.floor(H*k)+'px'}
+function ovFit(){ovFitMap();const s=$('#ovhdSel'),g=$('#deck .glare'),d=$('#deck');if(!s||!g||!d||!OVS.sel)return;const p=OVP[OVS.sel],w=d.clientWidth,gh=g.offsetHeight;
   const h=Math.max(gh,Math.min(w*p[3]/p[2],d.clientHeight*0.6));s.style.top=g.offsetTop+'px';s.style.height=h+'px'}
 ovBuild();
