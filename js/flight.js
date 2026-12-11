@@ -564,7 +564,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     const gsDev=lg?FL.alt-gsAlt(lg.along):0,gsTop=lg?Math.max(40,lg.along*6076*Math.tan(0.4/3*D2R)):40;
     /* a LOC approach (LOC 24, LOC 31): no glide slope signal, so G/S never captures (it stays armed if APPR is pushed); the descent is flown in V/S or FPA */
     const gsSig=!/^LOC/.test((S.active&&S.active.appr)||'');
-    if(gsSig&&gsArmed&&FL.verArm.includes('G/S')&&FL.loc&&lg.along>0.5&&lg.along<12&&gsDev>=-40&&gsDev<=gsTop){FL.ver='G/S*';FL.verArm=[];FL.gsCap=true;FL.gssT=FL.t}
+    if(gsSig&&gsArmed&&FL.verArm.includes('G/S')&&FL.loc&&lg.along>0.5&&lg.along<25&&gsDev>=-40&&gsDev<=gsTop){FL.ver='G/S*';FL.verArm=[];FL.gsCap=true;FL.gssT=FL.t}   /* G/S usable out to 25 NM (it captured only inside 12 NM: on the beam at 20 NM out of Madinah it waited until 11 NM) */
     if(['G/S*','G/S','LAND','FLARE'].includes(FL.ver)){const ga=gsAlt(lg?lg.along:dtg);vsT=Math.max(-1500,(ga-FL.alt)*4-(typeof profGeo==='function'?profGeo().fs:318)*FL.gs/60);
       if(FL.ver==='G/S*'&&Math.abs(ga-FL.alt)<30&&FL.t-FL.gssT>8)FL.ver='G/S';
       if(FL.ver==='G/S'&&agl()<400&&FL.lat==='LOC'){FL.ver='LAND';FL.lat='LAND'}
