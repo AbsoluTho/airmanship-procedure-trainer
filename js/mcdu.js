@@ -234,7 +234,7 @@ P.LATREV={render(){const p=cur(),l=S.lr===-1?{k:'altn',id:I().altn,rwy:I().altnR
   else if(l.k==='dest'){rput(3,'ARRIVAL>');put(6,1,'ALTN','w','S');put(7,0,I().altn?'<'+I().altn:'[    ]','b');rput(4,'LL XING/INCR/NO','w','S',23);rput(5,'[  ]°/[ ]°/[]','b')}
   else{rput(3,'FIX INFO>');put(5,0,'<OFFSET');rput(4,'LL XING/INCR/NO','w','S',23);rput(5,'[  ]°/[ ]°/[]','b');
     put(7,0,'<HOLD');rput(6,'NEXT WPT','w','S',23);rput(7,'[    ]','b');rput(8,'NEW DEST','w','S',23);rput(9,'[   ]','b');rput(11,'AIRWAYS>');
-    if(I().altn&&l.k==='wpt'&&!S.secMode){put(8,1,'ENABLE','b','S');put(9,0,'{ALTN','b')}}
+    if(I().altn&&l.k==='wpt'&&!S.secMode){put(8,1,'ENABLE','b','S');put(9,0,'←ALTN','b')}}
   if(l.k==='orig'){rput(6,'NEXT WPT','w','S',23);rput(7,'[    ]','b');rput(8,'NEW DEST','w','S',23);rput(9,'[   ]','b')}
   if(!tmpyFoot())put(13,0,'<RETURN')},
  lsk(s,n){const p=cur(),l=S.lr===-1?{k:'altn',id:I().altn,rwy:I().altnRwy}:p.legs[S.lr],k=s+n;

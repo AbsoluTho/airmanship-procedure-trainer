@@ -24,5 +24,5 @@ function fplnPwRow(r,ln,lb,col){put(ln,0,r.id,col);let t='----';
 
 /* PERF GO AROUND: ACTIVATE APPR PHASE (CONFIRM) in the GA phase, for another approach */
 {const r0=P.PERFGA.render;P.PERFGA.render=function(){r0.call(this);if(S.phase==='GA'){for(const r of[12,13])for(let c=0;c<12;c++)BUF[r-1][c]={ch:' ',c:'w',s:'L'};
-   if(S.apprArm){put(12,1,'CONFIRM','a','S');put(13,0,'*APPR PHASE','a')}else{put(12,1,'ACTIVATE','w','S');put(13,0,'{APPR PHASE','b')}}}
- const l0=P.PERFGA.lsk;P.PERFGA.lsk=function(s,n){if(s+n==='L6'&&S.phase==='GA'){if(S.apprArm){S.phase='APPR';S.apprArm=false;go('PERFAPPR')}else S.apprArm=true;return}return l0.call(this,s,n)}}
+   put(12,1,'ACTIVATE','w','S');put(13,0,'*APPR PHASE','b')}}
+ const l0=P.PERFGA.lsk;P.PERFGA.lsk=function(s,n){if(s+n==='L6'&&S.phase==='GA'){S.phase='APPR';S.apprArm=false;go('PERFAPPR');return}return l0.call(this,s,n)}}

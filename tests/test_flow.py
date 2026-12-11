@@ -312,7 +312,8 @@ async def run(url,b):
     assert 'QNH' in await scr(),'PERF APPR'
     await t('1013');await k('L1');await t('2750');await k('R2');assert await pg.evaluate('window.__S().p2.qnh')==1013
     await k('R6');assert 'GO AROUND' in await scr()
-    await k('SECF');await k('L1');assert await pg.evaluate('!!window.__S().sec'),'SEC copy'
+    await k('SECF');assert '*COPY ACTIVE' in await scr(),'COPY ACTIVE star';await k('L1');assert await pg.evaluate('!!window.__S().sec'),'SEC copy'
+    assert await pg.evaluate('window.__S().secMode&&window.__S().page==="FPLN"'),'COPY ACTIVE opens the SEC F-PLN';await k('SECF')
     await k('R1');assert 'SEC INIT' in await scr(),'SEC INIT A';await t('35');await k('L5')
     assert await pg.evaluate('[I().ci,window.__S().sec.data.init.ci]')==[20,35],'SEC INIT keeps its own cost index'
     await k('RIGHT');assert 'SEC INIT FUEL PRED' in await scr(),'SEC INIT B'
@@ -539,7 +540,7 @@ async def run(url,b):
     assert pp==[True,'HOLD','PPOS HOLD R PUSPO',179,'R',1,['PARALLEL','TEARDROP','DIRECT','TEARDROP']],f'L1 in flight: LAT REV FROM PPOS, HOLD at the present position (track, right, 1 min); hold entries (FBW sectors): {pp}'
     hg=await pg.evaluate("(()=>{const v=FL.active;FL.active=false;const r=[holdR(null),holdLen(null),holdLen({time:1.5}),holdLen({dist:6})];FL.active=v;return r.map(x=>Math.round(x*10)/10)})()")
     assert 1.2<=hg[0]<=1.6 and 3.3<=hg[1]<=3.8 and abs(hg[2]-1.5*hg[1])<0.2 and hg[3]==6,f'hold: 25 deg bank radius, 1 min legs at the hold speed, distance entered: {hg}'
-    sc=await pg.evaluate("""(()=>{const A0=clone(S.active),Q0=clone(S.p2),sec0=S.sec,ph=S.phase,fa=FL.active,fg=FL.ground;S.sec=null;S.phase='DES';FL.active=true;FL.ground=false;S.page='SECIDX';press('L1');press('R2');
+    sc=await pg.evaluate("""(()=>{const A0=clone(S.active),Q0=clone(S.p2),sec0=S.sec,ph=S.phase,fa=FL.active,fg=FL.ground;S.sec=null;S.phase='DES';FL.active=true;FL.ground=false;S.page='SECIDX';press('L1');S.page='SECIDX';press('R2');
       const pgn=S.page;S.page='SECPERFAPPR';S.sp='1005';P.SECPERFAPPR.lsk('L',1);const act=S.p2.qnh,sec=S.sec.data.p2.qnh;
       S.page='SECIDX';press('L4');const after=S.p2.qnh;S.active=A0;S.p2=Q0;S.sec=sec0;S.phase=ph;FL.active=fa;FL.ground=fg;return[pgn,act,sec,after]})()""")
     assert sc[0]=='SECPERFDES' and sc[1]!=1005 and sc[2]==1005 and sc[3]==1005,f'SEC PERF in flight: its own APPR data, made active with ACTIVATE SEC: {sc}'

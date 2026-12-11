@@ -120,7 +120,7 @@ P.LATREV={render(){const p=cur(),l=lrLeg(),isPp=isFromLeg(),isW=l.k==='wpt'&&!is
   if((isO&&!flying())||isW||isD){rput(6,'NEXT WPT ','w','S');rput(7,'[    ]','b')}
   if(isW||isPp)put(7,0,'<HOLD');   /* in flight from the FROM line: HOLD at the present position */
   if(isD){put(6,1,'ALTN','w','S');put(7,0,I().altn?'<'+I().altn:'[    ]','b')}
-  if(isW&&I().altn&&!S.secMode){put(8,1,'ENABLE','b','S');put(9,0,'{ALTN','b')}
+  if(isW&&I().altn&&!S.secMode){put(8,1,'ENABLE','b','S');put(9,0,'←ALTN','b')}
   if(!isD&&!isA&&(!ppos||l.k==='tp'||isPp)){rput(8,'NEW DEST ','w','S');rput(9,'[  ]','b')}
   if(isW)rput(11,'AIRWAYS>');
   if(!tmpyFoot())put(13,0,'<RETURN')},
