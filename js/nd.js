@@ -14,7 +14,7 @@ function indicatedAltitude(alt){return EFIS.std?alt:alt+(baroHpa()-actualQnh())*
 /* VOR/ADF stations: manual RAD NAV tuning, otherwise the nearest station is autotuned */
 function navStation(n){const r=S.rad||{},sw=EFIS['nav'+n];if(sw==='OFF')return null;const ac=acState().pos,isA=sw==='ADF';
   const man=isA?r['adf'+n]:r['vor'+n];if(man&&man.id&&DB.nav[man.id])return{id:man.id,...DB.nav[man.id],adf:isA};
-  const list=Object.entries(DB.nav||{}).filter(([,x])=>isA?/NDB/.test(x.type):/VOR|TACAN/.test(x.type)).map(([id,x])=>({id,...x,d:gc(ac,x.pos),adf:isA})).sort((a,b)=>a.d-b.d);
+  const list=Object.entries(DB.nav||{}).filter(([id,x])=>(isA?/NDB/.test(x.type):/VOR|TACAN/.test(x.type))&&!(S.deselNav||[]).includes(id)).map(([id,x])=>({id,...x,d:gc(ac,x.pos),adf:isA})).sort((a,b)=>a.d-b.d);
   const st=list[n===1?0:1];return st&&st.d<200?st:null}
 const MODES=['LS','VOR','NAV','ARC','PLAN'];
 const EFIS_OPTS=['cstr','wpt','vord','ndb','arpt'];
@@ -103,7 +103,8 @@ function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle=
   if(A)geos.push([displayGeo(A,'g',fr),false]);
   if(T)geos.push([displayGeo(T,'y',fr),true]);
   if(S.secMode&&S.sec)geos.push([displayGeo(S.sec,'w'),'sec']);
-  if(V.m==='PLAN'&&A&&I().altn&&DB.apt[I().altn]){const d=A.legs[idxK(A,'dest')],dp=legPos(d),ap=DB.apt[I().altn].pos,R=typeof altRte==='function'?altRte():{wpts:[],dct:true};const wp=R.wpts.map(id=>DB.wpt[id]).filter(Boolean);line([dp,...wp,...(R.dct?[ap]:[])],'b',[14,10]);
+  if(V.m==='PLAN'&&A&&I().altn&&DB.apt[I().altn]){const d=A.legs[idxK(A,'dest')],dp=legPos(d),ap=DB.apt[I().altn].pos,R=typeof altRte==='function'?altRte():{wpts:[],dct:true};const AL=typeof altArrLegs==='function'?altArrLegs():[],wp=R.wpts.map(id=>DB.wpt[id]).filter(Boolean),wa=AL.map(l=>DB.wpt[l.id]);line([dp,...wp,...(R.dct||AL.length?[...wa,ap]:[])],'b',[14,10]);   /* with its STAR and approach */
+    AL.forEach(l=>{const q=DB.wpt[l.id],[x,y]=pj(q);if(!inMap(x,y,30))return;diamond(x,y,'b',9);label(l.id,x+16,y+2,'b',26)});
     R.wpts.forEach(id=>{const q=DB.wpt[id];if(!q)return;const[x,y]=pj(q);if(!inMap(x,y,30))return;diamond(x,y,'b',9);label(id,x+16,y+2,'b',26)});   /* ALTN F-PLN waypoints: cyan diamond and name */
     const[x,y]=pj(ap);star(x,y,'b');label(I().altn,x+16,y+2,'b')}
   /* offset: the original route dashed between the entry point and the rejoin point, the offset path solid */

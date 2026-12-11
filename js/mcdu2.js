@@ -143,6 +143,9 @@ P.VREV={render(){const p=cur(),l=p.legs[S.vr];if(!l){S.page='FPLN';return P.FPLN
 function tdInfo(){try{if(flying()){if(FL.s>=FL.td)return{d:0,t:utcStr(FL.utc0+FL.t*1000)};const d=FL.td-FL.s;return{d,t:utcStr(FL.utc0+(FL.t+d/Math.max(150,FL.gs)*3600)*1000)}}
   if(!S.active||!S.active.appr||!I().crz)return null;const P=buildPath(),td=P.sThr-tdDist(),pr=predict();return{d:td,t:pr?hhmm(pr.trip.at(td)):'----'}}catch(e){return null}}
 function perfNav(s,n,prev,next){if(s==='L'&&n===6&&prev){go(prev);return true}if(s==='R'&&n===6&&next){go(next);return true}return false}
+/* CG of the aircraft at gross weight gw (t): ZFW at the ZFWCG plus the fuel at its own CG (the OFP's, from its TOCG; 24 % MAC otherwise) */
+function gwCg(gw){const f=S.fuel;if(f.zfw==null||f.cg==null)return null;const fu=gw-f.zfw;if(fu<=0)return f.cg;
+  const o=typeof wxOfp==='function'?wxOfp():null,arm=o&&typeof ofpFuelArm==='function'?ofpFuelArm(o):null;return(f.zfw*f.cg+fu*(arm??24))/gw}
 function gwNow(){const f=S.fuel;return f.zfw!=null&&f.block!=null?f.zfw+f.block-(f.taxi??0.2):null}
 function apprArmRow(){if(!['CLB','CRZ','DES'].includes(S.phase))return false;
   if(S.apprArm){put(12,1,'CONFIRM','a','S');put(13,0,'*APPR PHASE','a')}else{put(12,1,'ACTIVATE','w','S');put(13,0,'*APPR PHASE','b')}return true}   /* first press arms, second press (CONFIRM) activates */
@@ -270,7 +273,9 @@ P.FUELPRED={render(){const f=S.fuel,pr=predict(),d=destId(),al=I().altn,D='---.-
   {const fb=flying()&&FL.fob!=null?FL.fob:f.block;rput(9,fb!=null?(Math.floor(fb*10+1e-6)/10).toFixed(1):D,fb!=null?'g':'w')}
   put(10,0,'FINAL/TIME','w','S');rput(10,'GW/   CG','w','S');
   segs(11,0,[[pr?f1(pr.final.fuel):D,pr?'b':'w',pr&&f.final==null?'S':'L'],['/','w'],[hhmm(pr?pr.final.time:(f.finalTime??30)),'b',f.finalTime!=null?'L':'S']]);
-  const gw=f.zfw!=null&&f.block!=null?f.zfw+f.block:null;rput(11,gw?f1(gw)+'/ '+f1(f.cg):D+'/ --.-',gw?'g':'w');
+  /* GW/CG: the actual gross weight and CG. The ZFWCG (INIT B) is fixed; the fuel moves the CG: at takeoff it is the loadsheet TOCG
+     (OFP flights), then it changes as the fuel burns. Before engine start: ZFW + block less taxi (the takeoff weight) */
+  const gw=flying()&&FL.fob!=null&&f.zfw!=null?f.zfw+FL.fob:gwNow(),cg=gw!=null?gwCg(gw):null;rput(11,gw?f1(gw)+'/ '+(cg!=null?f1(cg):'--.-'):D+'/ --.-',gw?'g':'w');
   put(12,0,'MIN DEST FOB','w','S');rput(12,'EXTRA/TIME','w','S');
   put(13,0,pr?f1(pr.minFob):D,pr?'b':'w',pr&&f.minFob==null?'S':'L');
   {const ex=pr?(flying()?efobAt(pr,pr.D)-pr.minFob:pr.extra.fuel):0,et=pr?(flying()?ex/PM.hold(pr.lw)*60:pr.extra.time):0;   /* in flight: EFOB less MIN DEST FOB */

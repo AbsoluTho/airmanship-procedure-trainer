@@ -705,6 +705,15 @@ async def run(url,b):
     assert r[2]==32 and r[3]=='17,18,35,36' and r[4]=='ILS24,LOC24,VOR24,VOR06,VOR13,VOR31-1,ILS31,LOC31,VOR31-2',f'chart data: {r[2:]}'
     await P('PERF');await P('MENU');assert 'MCDU MENU' in await pg.evaluate("[...document.querySelectorAll('#scr .ln')].map(l=>l.textContent).join(' ')")
     await P('L1');assert await pg.evaluate("window.__S().page")=='PERFTO','MCDU MENU: FMGC returns to the last FMGC page'
+    # ---- FBW pages added from legacy_pages: each renders, and the ATSU / ATC / D-ATIS / DATA keys reach them ----
+    bad=await pg.evaluate("""(()=>{const L=['IRSSTAT','POSFRZ','SELNAV','ATSU','ATSUDL','COMMMENU','AOCMENU','AOCINIT','AOCINIT2','AOCWX','AOCATIS','AOCFREE','AOCRCVD','AOCSENT','ATCMENU','ATCCONN','ATCNOTIF','ATCSTAT','ATCDELAY','ATCFLTREQ',
+      'ATCUSUAL','ATCGND','ATCLAT','ATCLAT2','ATCVERT','ATCVERT2','ATCSPD','ATCPROC','ATCCONTACT','ATCOCEAN','ATCDEPART','ATCTEXT','ATCTEXT2','ATCREPORTS','ATCPOSREP','ATCEMER','ATCEMER2','ATCREC','ATCMON','ATCATIS','ATCATISAUTO',
+      'CFDS','CFDS2','CFDSAVS','CFDSAVS2','CFDSTEST','CFDSTEST2','CFDSINST','CFDSEIS','CFDSEIST','CFDSEISD','AIDS','ETP','ROUTESDB'],b=[],p0=S.page;
+      for(const x of L){try{S.page=x;render();if(!BUF.some(r=>r.some(c=>c.ch!==' ')))b.push(x+' blank')}catch(e){b.push(x+' '+e.message)}}S.page=p0;render();return b})()""")
+    assert bad==[],f'FBW pages render: {bad}'
+    await P('MENU');await P('L2');await P('R2');await P('L2');assert await pg.evaluate("window.__S().page")=='AOCWX','ATSU > AOC MENU > WX REQUEST'
+    await P('ATC');assert await pg.evaluate("window.__S().page")=='ATCMENU','ATC COMM key: ATC MENU'
+    await P('DATA');await P('L6');assert await pg.evaluate("window.__S().page")=='ETP','DATA INDEX 1: EQUITIME POINT'
     await pg.evaluate("localStorage.removeItem('airmanship.stored.v1')")
     # METAR tab (the Cockpit 3D tab is gone): decoded reports for FROM, TO, ALTN
     await pg.evaluate("WX.metar.OEJN=metarParse('OEJN 081800Z 33014G24KT 6000 -TSRA BKN030CB SCT040 31/22 Q1009 TEMPO 3000 TSRA')")

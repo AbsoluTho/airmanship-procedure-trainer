@@ -72,7 +72,7 @@ function insertWpt(p,i,id,after){
   else if(!after&&p.legs[i].k==='disc')p.legs.splice(i,1,W(id,{seg:'enr'}),{k:'disc'});
   else p.legs.splice(at,0,W(id,{seg:'enr'}),{k:'disc'});
   normalize(p)}
-function legPos(l){if(l.k==='wpt'||l.k==='altwpt')return DB.wpt[l.id];if(l.k==='tp')return l.pos;
+function legPos(l){if(l.k==='wpt'||l.k==='altwpt'||l.k==='altarr')return DB.wpt[l.id];if(l.k==='tp')return l.pos;
   if(l.k==='altorig'){const a=DB.apt[l.id];return l.rwy&&a.rwy[l.rwy]?a.rwy[l.rwy].pos:a.pos}
   if(l.k==='orig'||l.k==='dest'||l.k==='altn'){const a=DB.apt[l.id];return l.rwy&&a.rwy[l.rwy]?a.rwy[l.rwy].pos:a.pos}return null}
 function dists(p){let prev=null;return p.legs.map(l=>{
@@ -141,7 +141,8 @@ function fplnRows(p){let rows=p?p.legs.map((l,ix)=>Object.assign({},l,{ix})):[];
   /* alternate F-PLN: destination, then direct to the alternate airport (shown in blue) */
   if(I().altn&&p){const d=p.legs[idxK(p,'dest')],R=altRte();rows.push({k:'altorig',id:d.id,rwy:d.rwy});
     R.wpts.forEach((id,i)=>rows.push({k:'altwpt',id,i,via:(R.via||{})[id]||''}));if(!R.dct)rows.push({k:'altdisc'});
-    rows.push({k:'altn',id:I().altn,rwy:I().altnRwy||null,via:R.wpts.length?'':'DCT'});rows.push({k:'end',t:'END OF ALTN F-PLN'})}
+    const AL=altArrLegs();AL.forEach(l=>rows.push({k:'altarr',id:l.id,via:l.lbl||l.via||'',alt:l.alt||null,spd:l.spd||null}));   /* its STAR, VIA and approach */
+    rows.push({k:'altn',id:I().altn,rwy:I().altnRwy||null,via:AL.length?(I().altnP.appr||''):R.wpts.length?'':'DCT'});rows.push({k:'end',t:'END OF ALTN F-PLN'})}
   else rows.push({k:'end',t:'NO ALTN F-PLN'});
   return rows}
 /* ALTN F-PLN: waypoints entered by the pilot, and a discontinuity before the ALTN airport until it is cleared (then DCT) */
@@ -158,12 +159,12 @@ P.FPLN={render(){const p=cur(),rows=fplnRows(p),ds=p?dists(p):[];
     if(n===0){put(lb,8,S.fplnB?'EFOB':flying()?'UTC':'TIME','w','S');rput(lb,S.fplnB?'T.WIND':'SPD/ALT','w','S',22)}
     if(r.k==='end'){put(ln,0,dash(r.t),'w');continue}
     if(r.k==='disc'||r.k==='altdisc'){put(ln,0,dash('F-PLN DISCONTINUITY'),'w');continue}
-    const alt_=r.k==='altn'||r.k==='altorig'||r.k==='altwpt';
+    const alt_=r.k==='altn'||r.k==='altorig'||r.k==='altwpt'||r.k==='altarr';
     const col=alt_||r.seg==='map'?'b':(flying()&&p===S.active&&!S.tmpy&&n===1&&S.fpOff===0)?'w':base;   /* TO waypoint in white */
     if(r.k==='hold'){fplnHoldRow(r,ln,lb,col,p,n);continue}
     if(r.k==='pw'){fplnPwRow(r,ln,lb,col);continue}
-    if((r.k==='altn'||r.k==='altwpt')&&n>0){const pr_=rows[S.fpOff+n-1];if(r.via)put(lb,1,r.via,'w','S');
-      const a0=pr_&&pr_.k!=='altdisc'?legPos(pr_.k==='altwpt'?{k:'wpt',id:pr_.id}:pr_):null,a1=legPos(r.k==='altwpt'?{k:'wpt',id:r.id}:r);if(a0&&a1)rput(lb,String(Math.round(gc(a0,a1))),'w','S',19)}
+    if((r.k==='altn'||r.k==='altwpt'||r.k==='altarr')&&n>0){const pr_=rows[S.fpOff+n-1];if(r.via)put(lb,1,String(r.via).slice(0,7),'w','S');
+      const a0=pr_&&pr_.k!=='altdisc'?legPos(pr_.k==='altwpt'||pr_.k==='altarr'?{k:'wpt',id:pr_.id}:pr_):null,a1=legPos(r.k==='altwpt'||r.k==='altarr'?{k:'wpt',id:r.id}:r);if(a0&&a1)rput(lb,String(Math.round(gc(a0,a1))),'w','S',19)}
     /* header line (FlyByWire F-PLN): annotation on the left (airway, or the procedure course C303°), BRG from the aircraft to the TO
        waypoint above it, TRK of the leg above the next one, the distance on the right ("NM" after the first), then the final approach
        angle (-3.0°, -2.5° on Tabuk ILS 24) from the final approach fix to the runway */
@@ -275,19 +276,26 @@ P.DEP={items(){const p=cur(),o=p.legs[0],ap=DB.apt[o.id];
 
 /* ENABLE ALTN (FlyByWire A32NX): the route after this waypoint is replaced by a direct leg to the alternate, which becomes the destination */
 function enableAltn(ix){const p=S.tmpy||S.active,a=I().altn,R=altRte();p.legs=p.legs.slice(0,ix+1);R.wpts.forEach(id=>p.legs.push(W(id,{seg:'enr'})));p.legs.push({k:'dest',id:a,rwy:I().altnRwy||null});
-  p.appr=null;p.via=null;p.star=null;I().to=a;I().altn=null;I().altnRwy=null;S.fpOff=0;ok()}
+  const q=I().altnP&&I().altnP.apt===a?I().altnP:null;p.appr=q?q.appr:null;p.via=q?q.via:null;p.star=q?q.star:null;I().to=a;I().altn=null;I().altnRwy=null;I().altnP=null;
+  if(p.appr||p.star){normalize(p);buildArr(p)}S.fpOff=0;ok()}   /* the alternate's STAR, VIA and approach come with it */
 const arrApt=()=>{const p=cur();return S.arrAlt?I().altn:p.legs[idxK(p,'dest')].id};
-P.ARR={items(){const p=cur(),aid=arrApt(),t=S.arrAlt?{}:(APPRS[aid]||{});
+/* ALTN procedures (ARRIVAL TO the alternate): approach, VIA and STAR kept with the alternate airport they belong to */
+function altP(){const i=I();if(!i.altnP||i.altnP.apt!==i.altn)i.altnP={apt:i.altn,appr:null,via:null,star:null};return i.altnP}
+/* the ALTN F-PLN arrival legs: the alternate route with its STAR, VIA and approach built as a plan of its own */
+function altArrLegs(){const i=I(),q=i.altnP,p=S.active;if(!i.altn||!q||q.apt!==i.altn||(!q.appr&&!q.star)||!p)return[];
+  const R=altRte(),t={legs:[{k:'orig',id:p.legs[idxK(p,'dest')].id},...R.wpts.map(id=>W(id,{seg:'enr'})),{k:'dest',id:i.altn}],appr:q.appr,via:q.via,star:q.star};
+  try{buildArr(t)}catch(e){return[]}return t.legs.filter(l=>l.seg==='arr'&&l.k==='wpt'&&DB.wpt[l.id])}
+P.ARR={items(){const p=S.arrAlt?altP():cur(),aid=arrApt(),t=APPRS[aid]||{};
   if(S.arr.list==='APPR'&&!Object.keys(t).length){const rw=Object.keys((DB.apt[aid]||{rwy:{}}).rwy);return rw.length?rw.map(r=>({id:'RWY'+r,rwy:r,txt:'<RWY'+r})):[{id:null,txt:'<NO APPR'}]}
   if(S.arr.list==='APPR'){const k=Object.keys(t);return k.length?k.map(id=>({id,txt:'<'+id}))   /* the approach name only */:[{id:null,txt:'<NO APPR'}]}
   if(S.arr.list==='VIA'){const ap=t[p.appr];return[{id:'NO VIA',txt:'<NO VIA'},...Object.keys(ap.vias).map(id=>({id,txt:'<'+id}))]}
-  const ss=S.arrAlt?{}:(STARS[aid]||{}),ap=t[p.appr],rw=ap?ap.rwy:(p.appr&&/^RWY/.test(p.appr)?p.appr.slice(3):null);
+  const ss=STARS[aid]||{},ap=t[p.appr],rw=ap?ap.rwy:(p.appr&&/^RWY/.test(p.appr)?p.appr.slice(3):null);
   return[{id:'NO STAR',txt:'<NO STAR'},...Object.keys(ss).filter(id=>!rw||ss[id].rwys.includes(rw)).map(id=>({id,txt:'<'+id}))]},
- render(){const p=cur(),d=p.legs[idxK(p,'dest')],c=S.tmpy?'y':'g';
+ render(){const p=S.arrAlt?altP():cur(),c=S.arrAlt?'b':S.tmpy?'y':'g';
   csegs(1,[['ARRIVAL','w'],[' TO ','w','S'],[arrApt(),S.arrAlt?'b':'g']]);
   put(2,1,'APPR','w','S');put(2,10,'VIA','w','S');
-  const ap_=S.arrAlt?(I().altnRwy?'RWY'+I().altnRwy:null):p.appr;
-  put(3,1,ap_||'------',ap_?(S.arrAlt?'b':c):'w');put(3,10,ap_&&!S.arrAlt?(p.via||'NO VIA'):'------',ap_&&!S.arrAlt?c:'w');
+  const ap_=S.arrAlt?(p.appr||(I().altnRwy?'RWY'+I().altnRwy:null)):p.appr,hasV=ap_&&(APPRS[arrApt()]||{})[ap_];
+  put(3,1,ap_||'------',ap_?c:'w');put(3,10,hasV?(p.via||'NO VIA'):'------',hasV?c:'w');
   put(4,1,'STAR','w','S');put(4,10,'TRANS','w','S');
   put(5,1,p.star||'------',p.star?c:'w');put(5,10,'------','w');
   cput(6,{APPR:'APPROACHES',VIA:'APPR VIAS',STAR:'STARS'}[S.arr.list],'w','S');
@@ -297,10 +305,14 @@ P.ARR={items(){const p=cur(),aid=arrApt(),t=S.arrAlt?{}:(APPRS[aid]||{});
   if(k==='L6'){if(S.tmpy)S.tmpy=null;S.page='FPLN';return ok()}
   if(k==='R6'){if(S.tmpy){S.active=S.tmpy;S.tmpy=null;S.page='FPLN';return ok()}return}
   if(k==='L1'){S.arr={list:'APPR',off:0};return}
-  if(k==='R1'){if(S.arrAlt||!p.appr||!(APPRS[arrApt()]||{})[p.appr])return err('NOT ALLOWED');S.arr={list:'VIA',off:0};return}
+  if(k==='R1'){const q=S.arrAlt?altP():p;if(!q.appr||!(APPRS[arrApt()]||{})[q.appr])return err('NOT ALLOWED');S.arr={list:'VIA',off:0};return}
   if(k==='L2'){S.arr={list:'STAR',off:0};return}
   if(s==='L'&&n>=3&&n<=5){const x=this.items()[S.arr.off+n-3];if(!x)return;if(!x.id)return err('NOT ALLOWED');
-    if(x.rwy){if(S.arrAlt){I().altnRwy=x.rwy;return}const q=edit();dropSeg(q,'arr','map');const d=q.legs[idxK(q,'dest')];d.rwy=x.rwy;q.appr=x.id;q.via=null;q.star=null;S.arr={list:'STAR',off:0};return}
+    /* the alternate: the choices are kept for the ALTN F-PLN (drawn dashed cyan, flown after ENABLE ALTN) */
+    if(S.arrAlt){const q=altP(),A=APPRS[arrApt()]||{};if(x.rwy){I().altnRwy=x.rwy;q.appr=null;q.via=null;S.arr={list:'STAR',off:0};return}
+      if(S.arr.list==='APPR'){q.appr=x.id;q.via=null;I().altnRwy=A[x.id]?A[x.id].rwy:I().altnRwy;S.arr={list:'VIA',off:0}}
+      else if(S.arr.list==='VIA'){q.via=x.id==='NO VIA'?null:x.id;S.arr={list:'STAR',off:0}}else q.star=x.id==='NO STAR'?null:x.id;return}
+    if(x.rwy){const q=edit();dropSeg(q,'arr','map');const d=q.legs[idxK(q,'dest')];d.rwy=x.rwy;q.appr=x.id;q.via=null;q.star=null;S.arr={list:'STAR',off:0};return}
     if(S.arr.list==='APPR'){const d=p.legs[idxK(p,'dest')];if(!(APPRS[d.id]||{})[x.id])return err('NOT IN DATA BASE');
       const q=edit();q.appr=x.id;q.via=null;q.star=null;buildArr(q);S.arr={list:'VIA',off:0}}
     else if(S.arr.list==='VIA'){const q=edit();q.via=x.id==='NO VIA'?null:x.id;buildArr(q);S.arr={list:'STAR',off:0}}
