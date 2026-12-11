@@ -239,7 +239,7 @@ async def run(url,b):
     await pg.click('#lgBtn');await pg.click('#lvBtn');assert await pg.evaluate("document.querySelector('#lgPanel').hidden&&document.querySelector('#lvPanel').hidden")
     await pg.evaluate("window.__ecam.show(false)")
     # pop-out windows: the MCDU, the levers and the landing gear panel each open in a window of their own; the displays stay in the page
-    assert await pg.evaluate("[...document.querySelectorAll('.pop-main')].map(b=>b.dataset.pop).sort().join()")=='gear,levers,mcdu','pop-out buttons'
+    assert await pg.evaluate("[...document.querySelectorAll('.pop-main')].map(b=>b.dataset.pop).sort().join()")=='gear,levers,mcdu,mcdulv','pop-out buttons'
     e0=await pg.evaluate("EC.on")
     async with pg.expect_popup() as pi: await pg.click('.pop-main[data-pop="mcdu"]')
     pop=await pi.value;await pop.wait_for_timeout(500)
