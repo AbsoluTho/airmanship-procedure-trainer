@@ -718,7 +718,8 @@ async def run(url,b):
     await pg.click('#ovhdOpen');assert await pg.evaluate("OVS.open&&document.querySelectorAll('#ovhdMap [data-ov]').length===27"),'overhead: 27 panels on the map'
     await pg.click('[data-ov="elec"]');assert await pg.evaluate("OVS.sel==='elec'&&!$('#ovhdSel').hidden&&$('#ovhdSelImg').naturalWidth>0||OVS.sel==='elec'"),'overhead: ELEC panel shown'
     await pg.wait_for_function("$('#ovhdSelImg').complete&&$('#ovhdSelImg').naturalWidth===1126")
-    await pg.click('#ovhdClose');assert await pg.evaluate("!OVS.open"),'overhead closes'
+    assert await pg.evaluate("!OVS.open"),'choosing a panel rolls the map up'
+    await pg.click('#ovhdFcu');assert await pg.evaluate("!OVS.sel&&$('#ovhdSel').hidden"),'FCU: the panel is put away'
     await pg.evaluate("localStorage.removeItem('airmanship.stored.v1')")
     # METAR tab (the Cockpit 3D tab is gone): decoded reports for FROM, TO, ALTN
     await pg.evaluate("WX.metar.OEJN=metarParse('OEJN 081800Z 33014G24KT 6000 -TSRA BKN030CB SCT040 31/22 Q1009 TEMPO 3000 TSRA')")

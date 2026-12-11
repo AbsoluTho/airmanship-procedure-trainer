@@ -29,19 +29,28 @@ function ovLayout(){const L={};let x=0,H=0;
     H=Math.max(H,y);x+=w}
   return{L,W:x,H}}
 function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H}=ovLayout(),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
-  const tab=document.createElement('button');tab.type='button';tab.className='ovhd-open';tab.id='ovhdOpen';tab.textContent='OVHD ▾';tab.title='Open the overhead panel';deck.appendChild(tab);
+  /* the bar above the FCU: OVHD opens (or closes) the map; FCU puts the chosen panel away */
+  const bar=document.createElement('div');bar.className='ovhd-bar';
+  bar.innerHTML='<button type="button" class="ovhd-btn" id="ovhdOpen" title="Overhead panel">OVHD ▾</button><button type="button" class="ovhd-btn" id="ovhdFcu" title="Put the panel away: back to the FCU" hidden>FCU ▴</button>';
+  deck.insertBefore(bar,deck.firstChild);
+  const pn=document.createElement('div');pn.className='ovhd-pnl';pn.id='ovhdSel';pn.hidden=true;
+  pn.innerHTML='<div class="ovhd-selin"><img id="ovhdSelImg" alt=""><div class="ovhd-lt" id="ovhdLt"></div></div>';deck.appendChild(pn);
   const o=document.createElement('div');o.className='ovhd';o.id='ovhd';o.setAttribute('aria-label','Overhead panel');o.setAttribute('aria-hidden','true');
-  o.innerHTML='<div class="ovhd-sel" id="ovhdSel" hidden><div class="ovhd-selin"><img id="ovhdSelImg" alt=""><div class="ovhd-lt" id="ovhdLt"></div></div></div>'+
-    '<div class="ovhd-mapw"><div class="ovhd-map" id="ovhdMap" style="aspect-ratio:'+W.toFixed(0)+'/'+H.toFixed(0)+'">'+
+  o.innerHTML='<div class="ovhd-mapw"><div class="ovhd-map" id="ovhdMap" style="aspect-ratio:'+W.toFixed(0)+'/'+H.toFixed(0)+'">'+
     Object.keys(L).map(k=>{const r=L[k];return'<button type="button" class="ovhd-p" data-ov="'+k+'" title="'+OVP[k][1]+'" style="left:'+pc(r[0],W)+';top:'+pc(r[1],H)+';width:'+pc(r[2],W)+';height:'+pc(r[3],H)+'"><img src="'+OVP[k][0]+'" alt="'+OVP[k][1]+'"></button>'}).join('')+
-    '</div></div><button type="button" class="ovhd-close" id="ovhdClose" title="Close the overhead panel">OVHD ▴</button>';
+    '</div></div>';
   deck.appendChild(o);
-  tab.addEventListener('click',()=>ovOpen(true));$('#ovhdClose').addEventListener('click',()=>ovOpen(false));
-  $('#ovhdMap').addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(b)ovSel(OVS.sel===b.dataset.ov?null:b.dataset.ov)});
-  $('#ovhdSel').addEventListener('click',e=>{if(e.target.id==='ovhdSelImg'&&typeof ovPanelClick==='function')ovPanelClick(OVS.sel,e)})}
-function ovOpen(on){OVS.open=on;const o=$('#ovhd');if(!o)return;o.classList.toggle('on',on);o.setAttribute('aria-hidden',on?'false':'true');$('#ovhdOpen').hidden=on}
-/* the chosen panel large in the FCU's place (tapping it on the map again puts it away) */
-function ovSel(k){OVS.sel=k;const s=$('#ovhdSel');if(!s)return;s.hidden=!k;
+  $('#ovhdOpen').addEventListener('click',()=>ovOpen(!OVS.open));$('#ovhdFcu').addEventListener('click',()=>{ovOpen(false);ovSel(null)});
+  $('#ovhdMap').addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(b){ovSel(b.dataset.ov);ovOpen(false)}});
+  pn.addEventListener('click',e=>{if(e.target.id==='ovhdSelImg'&&typeof ovPanelClick==='function')ovPanelClick(OVS.sel,e)});
+  addEventListener('resize',ovFit);new ResizeObserver(ovFit).observe(deck)}
+/* the map rolls down over the flying section; tapping a panel rolls it back up, leaving that panel in the FCU's place */
+function ovOpen(on){OVS.open=on;const o=$('#ovhd');if(!o)return;o.classList.toggle('on',on);o.setAttribute('aria-hidden',on?'false':'true');
+  $('#ovhdOpen').textContent=on?'OVHD ▴':'OVHD ▾';$('#ovhdOpen').classList.toggle('on',on)}
+function ovSel(k){OVS.sel=k;const s=$('#ovhdSel');if(!s)return;s.hidden=!k;$('#ovhdFcu').hidden=!k;
   document.querySelectorAll('#ovhdMap [data-ov]').forEach(b=>b.classList.toggle('sel',b.dataset.ov===k));
-  if(k){const p=OVP[k],im=$('#ovhdSelImg');im.src=p[0];im.alt=p[1]+' panel';$('#ovhdSel .ovhd-selin').style.aspectRatio=p[2]+'/'+p[3]}}
+  if(k){const p=OVP[k],im=$('#ovhdSelImg');im.src=p[0];im.alt=p[1]+' panel';$('#ovhdSel .ovhd-selin').style.aspectRatio=p[2]+'/'+p[3];ovFit()}}
+/* the panel covers the FCU row at least; a tall one (ADIRS, APU) grows down over the PFD and ND, up to 60 % of the deck */
+function ovFit(){const s=$('#ovhdSel'),g=$('#deck .glare'),d=$('#deck');if(!s||!g||!d||!OVS.sel)return;const p=OVP[OVS.sel],w=d.clientWidth,gh=g.offsetHeight;
+  const h=Math.max(gh,Math.min(w*p[3]/p[2],d.clientHeight*0.6));s.style.top=g.offsetTop+'px';s.style.height=h+'px'}
 ovBuild();
