@@ -293,7 +293,9 @@ P.PROG={render(){const i=I(),rm=recMax(),opt=rm?Math.min(rm,Math.round((rm-20-(I
  lsk(s,n){const k=s+n,v=S.sp;
   if(k==='L2')return go('REPORT');if(k==='L5')return go('PREDGPS');
   if(k==='R4'){if(!v)return;if(v==='CLR'){S.prog.to=null;return ok()}if(!/^[A-Z0-9]{2,7}$/.test(v))return err('FORMAT ERROR');if(!anyPos(v))return err('NOT IN DATA BASE');S.prog.to=v;return ok()}   /* waypoint, navaid, airport or runway (OEDF34R) */
-  if(k==='L1'){if(!v)return;return P.INIT.lsk.call(P.INIT,'L',6)}
+  /* a new CRZ FL in the go-around or approach phase (after ENABLE ALTN, the diversion): the FMS goes to the climb phase as soon as the
+     aircraft climbs toward it (FCOM / FBW: GO AROUND or APPROACH -> CLIMB on a new cruise level), then cruise, descent and approach again */
+  if(k==='L1'){if(!v)return;const r=P.INIT.lsk.call(P.INIT,'L',6);if(['GA','APPR'].includes(S.phase)&&flying()&&!FL.ground&&I().crz&&I().crz*100>FL.alt+200)S.newCrzClb=true;return r}
   return err('NOT ALLOWED')}};
 P.REPORT={render(){const t=toWpt(),p=S.active,nx=p?p.legs.filter(l=>l.k==='wpt')[1]:null,d=destId();
   cput(1,'REPORT');put(2,1,'OVHD','w','S');cat(2,'ALT','w','S');rput(2,'UTC','w','S');

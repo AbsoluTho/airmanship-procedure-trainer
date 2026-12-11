@@ -564,7 +564,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     const gsDev=lg?FL.alt-gsAlt(lg.along):0,gsTop=lg?Math.max(40,lg.along*6076*Math.tan(0.4/3*D2R)):40;
     /* a LOC approach (LOC 24, LOC 31): no glide slope signal, so G/S never captures (it stays armed if APPR is pushed); the descent is flown in V/S or FPA */
     const gsSig=!/^LOC/.test((S.active&&S.active.appr)||'');
-    if(gsSig&&gsArmed&&FL.verArm.includes('G/S')&&FL.loc&&lg.along>0.5&&lg.along<12&&gsDev>=-40&&gsDev<=gsTop){FL.ver='G/S*';FL.verArm=[];FL.gsCap=true;FL.gssT=FL.t}
+    if(gsSig&&gsArmed&&FL.verArm.includes('G/S')&&FL.loc&&lg.along>0.5&&lg.along<25&&gsDev>=-40&&gsDev<=gsTop){FL.ver='G/S*';FL.verArm=[];FL.gsCap=true;FL.gssT=FL.t}   /* G/S usable out to 25 NM (it captured only inside 12 NM: on the beam at 20 NM out of Madinah it waited until 11 NM) */
     if(['G/S*','G/S','LAND','FLARE'].includes(FL.ver)){const ga=gsAlt(lg?lg.along:dtg);vsT=Math.max(-1500,(ga-FL.alt)*4-(typeof profGeo==='function'?profGeo().fs:318)*FL.gs/60);
       if(FL.ver==='G/S*'&&Math.abs(ga-FL.alt)<30&&FL.t-FL.gssT>8)FL.ver='G/S';
       if(FL.ver==='G/S'&&agl()<400&&FL.lat==='LOC'){FL.ver='LAND';FL.lat='LAND'}
@@ -608,6 +608,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       if(FL.stage==='AIR'&&FL.vlsT!=null&&FL.ver!=='FLARE'&&!(FL.ver==='SRS'&&S.phase!=='GA'))spdT=Math.max(spdT,Math.ceil(FL.vlsT));   /* also in the go-around SRS: VLS rises as the flaps retract (FULL to 3) */
       if(FL.ver==='FLARE')spdT=Math.min(spdT,FL.ias-dt)}   /* about 1 kt/s lost in the flare */
     /* ---- phases ---- */
+    /* diversion: a new CRZ FL entered on the PROG page in the go-around or approach phase, and the aircraft climbing toward it: climb phase */
+    if(S.newCrzClb){if(!['GA','APPR'].includes(S.phase)||FL.alt>=crz-50)S.newCrzClb=false;
+      else if(FL.vs>300&&['CLB','OP CLB','V/S','FPA','ALT CST*','ALT*','EXP CLB'].includes(FL.ver)&&(FL.ver!=='SRS')){S.phase='CLB';S.newCrzClb=false;S.apprArm=false;FL.desS=null;FL.spdLimOn=false;FL.spdKeep=null;FL.spdKeepIx=null;FL.spdCstOn={};FL.decVd=null;FL.gaFlap=false}}
     if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-crz)<50)S.phase='CRZ';
     if((S.phase==='CRZ'||S.phase==='CLB')&&FL.s>FL.path.len*0.4&&(vsT<0||FL.vs<-300)&&(DESCENDING.includes(FL.ver)||FL.ver==='V/S'||FL.ver==='FPA')&&FL.alt<crz-200){S.phase='DES';FL.desS=FL.s}   /* where the descent began: speed constraints passed before it (in cruise) no longer apply */
     if(S.phase==='DES'&&dtg<decelNm()&&['NAV','LOC*','LOC'].includes(FL.lat))S.phase='APPR';   /* DECEL: approach phase in NAV or LOC, else ACTIVATE APPR PHASE */
