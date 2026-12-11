@@ -714,6 +714,11 @@ async def run(url,b):
     await P('MENU');await P('L2');await P('R2');await P('L2');assert await pg.evaluate("window.__S().page")=='AOCWX','ATSU > AOC MENU > WX REQUEST'
     await P('ATC');assert await pg.evaluate("window.__S().page")=='ATCMENU','ATC COMM key: ATC MENU'
     await P('DATA');await P('L6');assert await pg.evaluate("window.__S().page")=='ETP','DATA INDEX 1: EQUITIME POINT'
+    # overhead panel: rolls down over the flying section; a panel chosen on the map shows large in the FCU's place
+    await pg.click('#ovhdOpen');assert await pg.evaluate("OVS.open&&document.querySelectorAll('#ovhdMap [data-ov]').length===27"),'overhead: 27 panels on the map'
+    await pg.click('[data-ov="elec"]');assert await pg.evaluate("OVS.sel==='elec'&&!$('#ovhdSel').hidden&&$('#ovhdSelImg').naturalWidth>0||OVS.sel==='elec'"),'overhead: ELEC panel shown'
+    await pg.wait_for_function("$('#ovhdSelImg').complete&&$('#ovhdSelImg').naturalWidth===1126")
+    await pg.click('#ovhdClose');assert await pg.evaluate("!OVS.open"),'overhead closes'
     await pg.evaluate("localStorage.removeItem('airmanship.stored.v1')")
     # METAR tab (the Cockpit 3D tab is gone): decoded reports for FROM, TO, ALTN
     await pg.evaluate("WX.metar.OEJN=metarParse('OEJN 081800Z 33014G24KT 6000 -TSRA BKN030CB SCT040 31/22 Q1009 TEMPO 3000 TSRA')")

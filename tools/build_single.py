@@ -22,7 +22,7 @@ css=re.sub(r"url\(\.\./fonts/([^)]+\.(woff2|ttf))\)",lambda m:"url(data:font/%s;
 html=re.sub(r'<link rel="stylesheet" href="css/app.css(\?v=[0-9a-f]+)?">',lambda m:'<style>\n'+css+'</style>',html)
 def inline(m):
     src=rd(m.group(1))
-    src=re.sub(r"'(img/[a-z_\-]+\.webp)'",lambda k:"'data:image/webp;base64,%s'"%b64(k.group(1)),src)
+    src=re.sub(r"'(img/[a-z0-9_\-]+\.webp)'",lambda k:"'data:image/webp;base64,%s'"%b64(k.group(1)),src)
     src=re.sub(r"'(audio/[a-z0-9-]+\.wav)'",lambda k:"'data:audio/wav;base64,%s'"%b64(k.group(1)),src)
     return '<script>\n'+src.replace('</script','<\\/script')+'\n</script>'
 html=re.sub(r'<script src="([^"?]+)(?:\?v=[0-9a-f]+)?"></script>',inline,html)
