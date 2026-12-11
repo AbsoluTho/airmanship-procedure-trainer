@@ -184,8 +184,9 @@ P.HOLD={render(){const p=cur(),l=p&&p.legs[S.hold];if(!l||l.k!=='hold'){S.page='
   put(2,0,'INB CRS','w','S');put(3,0,String(l.crs).padStart(3,'0')+'°',c,sz(l.crs!==l.def.crs));
   put(4,0,'TURN','w','S');put(5,0,l.turn,c,sz(l.turn!==l.def.turn));if(mod){rput(4,'REVERT TO','w','S');rput(5,(l.def.type)+'→','b')}
   put(6,0,'TIME/DIST','w','S');segs(7,0,[[time.toFixed(1).padStart(4),c,l.time!=null&&mod?'L':'S'],['/',c],[dist.toFixed(1),c,l.dist!=null&&mod?'L':'S']]);
-  rput(8,' LAST EXIT','w','S');rput(9,'UTC   FUEL','w','S');
-  {const le=lastExit();rput(10,le?le.utc+'  '+f1(le.fuel):'----  ----',le?'g':'w')}
+  /* LAST EXIT centred on the screen (FBW HoldAtPage: the centre column), the time and fuel in magenta under UTC and FUEL */
+  cput(8,'LAST EXIT','w','S');cput(9,'UTC   FUEL','w','S');
+  {const le=lastExit();cput(10,le?String(le.utc).padStart(4)+'  '+f1(le.fuel).padStart(4):'----  ----',le?'m':'w')}
   if(tm){put(13,0,'←ERASE','a');rput(13,'INSERT*','a')}else put(13,0,'<RETURN')},
  lsk(s,n){const k=s+n,v=S.sp;
   if(k==='L6'){if(S.tmpy&&!S.secMode)S.tmpy=null;S.lr=S.hold-1;const l=cur()&&cur().legs[S.lr];return go(l&&l.k==='wpt'?'LATREV':'FPLN')}
