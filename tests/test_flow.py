@@ -720,7 +720,7 @@ async def run(url,b):
     # overhead panel: rolls down over the flying section; a panel chosen on the map shows large in the FCU's place
     await pg.click('#ovhdOpen');assert await pg.evaluate("OVS.open&&document.querySelectorAll('#ovhdMap [data-ov]').length===28"),'overhead: 28 panels on the map'
     await pg.click('[data-ov="elec"]');assert await pg.evaluate("OVS.sel==='elec'&&!$('#ovhdSel').hidden&&$('#ovhdSelImg').naturalWidth>0||OVS.sel==='elec'"),'overhead: ELEC panel shown'
-    await pg.wait_for_function("$('#ovhdSelImg').complete&&$('#ovhdSelImg').naturalWidth===1126")
+    await pg.wait_for_function("$('#ovhdSelImg').complete&&$('#ovhdSelImg').naturalWidth===OVP.elec[2]")
     assert await pg.evaluate("!OVS.open"),'choosing a panel rolls the map up'
     await pg.click('#ovhdFcu');assert await pg.evaluate("!OVS.sel&&$('#ovhdSel').hidden"),'FCU: the panel is put away'
     await pg.evaluate("localStorage.removeItem('airmanship.stored.v1')")

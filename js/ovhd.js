@@ -5,27 +5,40 @@
    Panel pictures: FlyByWire A32NX documentation (flight deck, overhead panel), the A320neo of FlyByWire.
    Lights and switches are added system by system on top of these pictures. */
 const OVP={   /* key: [picture, name, width, height] (pixels of the picture) */
-  adirs:['img/ov-adirs.webp','ADIRS',676,468],fctl1:['img/ov-fctl1.webp','FLT CTL 1',676,168],evac:['img/ov-evac.webp','EVAC',676,165],
-  emerelec:['img/ov-emerelec.webp','EMER ELEC PWR',676,179],gpws:['img/ov-gpws.webp','GPWS',676,162],rcdr:['img/ov-rcdr.webp','RCDR',676,138],
-  oxy:['img/ov-oxy.webp','OXYGEN',676,186],calls:['img/ov-calls.webp','CALLS',676,155],wiper:['img/ov-wiper.webp','WIPER',676,187],
-  fire:['img/ov-fire.webp','FIRE',1126,186],hyd:['img/ov-hyd.webp','HYD',1126,172],fuel:['img/ov-fuel.webp','FUEL',1126,160],
-  elec:['img/ov-elec.webp','ELEC',1126,264],aircond:['img/ov-aircond.webp','AIR COND',1126,283],antiice:['img/ov-antiice.webp','ANTI ICE',676,133],
-  press:['img/ov-press.webp','CABIN PRESS',676,179],extlt:['img/ov-extlt.webp','EXT LT',676,287],apu:['img/ov-apu.webp','APU',225,386],
-  signs:['img/ov-signs.webp','SIGNS',676,140],intlt:['img/ov-intlt.webp','INT LT',676,146],
-  fctl2:['img/ov-fctl2.webp','FLT CTL 2',676,165],cargosmoke:['img/ov-cargosmoke.webp','CARGO SMOKE',676,187],vent:['img/ov-vent.webp','VENTILATION',676,176],
-  engman:['img/ov-engman.webp','ENG MAN START',676,184],pa:['img/ov-pa.webp','PA / COCKPIT DOOR VIDEO',676,165],cargovent:['img/ov-cargovent.webp','CARGO VENT',676,244],
-  acp3:['img/ov-acp3.webp','3rd ACP',676,319]};
-/* the forward overhead as it is laid out (FlyByWire A32NX flight deck view): x, y, width, height of every panel
-   (blank panels: null picture). Each column is one width and its panels sit edge to edge at their own proportions, so the frames,
-   screws and border lines meet; the blank plates take up the rest (columns end level: the sides at one height, the centre lower). The F/O wiper panel: the CAPT one's plate mirrored, its knob and RAIN RPLNT swapped sides (text kept) */
-const OV_RECTS={pa:[280.0,115.0,430.0,105.0],adirs:[280.0,220.0,430.0,297.7],blankl:[280.0,517.6,430.0,110.0],fctl1:[280.0,627.6,430.0,106.9],evac:[280.0,734.5,430.0,105.0],emerelec:[280.0,839.5,430.0,113.9],gpws:[280.0,953.3,430.0,103.0],rcdr:[280.0,1056.4,430.0,87.8],oxy:[280.0,1144.1,430.0,118.3],calls:[280.0,1262.5,430.0,98.6],wiper:[280.0,1361.1,430.0,118.9],
-  blankc:[710.0,115.0,1035.0,174.0],fire:[710.0,289.0,1035.0,171.0],hyd:[710.0,460.0,1035.0,158.1],fuel:[710.0,618.1,1035.0,147.1],elec:[710.0,765.2,1035.0,242.7],aircond:[710.0,1007.8,1035.0,260.1],antiice:[710.0,1268.0,593.8,116.8],press:[1303.8,1268.0,441.2,116.8],extlt:[710.0,1384.8,459.8,195.2],apu:[1169.8,1384.8,113.8,195.2],intlt:[1283.6,1384.8,461.4,99.7],signs:[1283.6,1484.4,461.4,95.6],
-  acp3:[1745.0,95.0,425.0,200.6],blankr1:[1745.0,295.6,425.0,205.0],blankr2:[1745.0,500.5,425.0,260.9],fctl2:[1745.0,761.4,425.0,103.7],cargovent:[1745.0,865.1,425.0,153.4],cargosmoke:[1745.0,1018.5,425.0,117.6],vent:[1745.0,1136.1,425.0,110.7],engman:[1745.0,1246.8,425.0,115.7],wiper2:[1745.0,1362.4,425.0,117.6]};
-OVP.wiper2=['img/ov-wiper2.webp','WIPER (F/O)',676,187];
+  adirs:['img/ov-adirs.webp','ADIRS',652,462],fctl1:['img/ov-fctl1.webp','FLT CTL 1',652,162],evac:['img/ov-evac.webp','EVAC',652,159],
+  emerelec:['img/ov-emerelec.webp','EMER ELEC PWR',652,173],gpws:['img/ov-gpws.webp','GPWS',652,156],rcdr:['img/ov-rcdr.webp','RCDR',652,132],
+  oxy:['img/ov-oxy.webp','OXYGEN',652,180],calls:['img/ov-calls.webp','CALLS',652,140],wiper:['img/ov-wiper.webp','WIPER',664,181],
+  fire:['img/ov-fire.webp','FIRE',1086,180],hyd:['img/ov-hyd.webp','HYD',1086,166],fuel:['img/ov-fuel.webp','FUEL',1086,146],
+  elec:['img/ov-elec.webp','ELEC',1086,258],aircond:['img/ov-aircond.webp','AIR COND',1086,277],antiice:['img/ov-antiice.webp','ANTI ICE',652,127],
+  press:['img/ov-press.webp','CABIN PRESS',652,173],extlt:['img/ov-extlt.webp','EXT LT',652,281],apu:['img/ov-apu.webp','APU',217,380],
+  signs:['img/ov-signs.webp','SIGNS',652,134],intlt:['img/ov-intlt.webp','INT LT',652,140],
+  fctl2:['img/ov-fctl2.webp','FLT CTL 2',652,159],cargosmoke:['img/ov-cargosmoke.webp','CARGO SMOKE',652,181],vent:['img/ov-vent.webp','VENTILATION',652,161],
+  engman:['img/ov-engman.webp','ENG MAN START',652,178],pa:['img/ov-pa.webp','PA / COCKPIT DOOR VIDEO',652,159],cargovent:['img/ov-cargovent.webp','CARGO VENT',652,238],
+  acp3:['img/ov-acp3.webp','3rd ACP',652,313]};
+/* the forward overhead as it is laid out (FlyByWire A32NX flight deck view): three columns, each one width, its panels edge to edge
+   at their own proportions so that frames, screws and border lines meet; blank plates (no picture) take up the rest, the side columns
+   ending level and the centre lower. The pictures are trimmed to their own frames (the rail screws and bits of the neighbours cut off).
+   The F/O wiper panel: the CAPT one's plate mirrored, its knob and RAIN RPLNT swapped sides (text kept) */
+OVP.wiper2=['img/ov-wiper2.webp','WIPER (F/O)',664,181];
+const OV_COLS=[{x:280,w:430,y:115,bottom:1480,items:['pa','adirs',['blank',1],'fctl1','evac','emerelec','gpws','rcdr','oxy','calls','wiper']},
+  {x:1745,w:425,y:95,bottom:1480,items:['acp3',['blank',0.44],['blank',0.56],'fctl2','cargovent','cargosmoke','vent','engman','wiper2']},
+  {x:710,w:1035,y:115,bottom:1580,items:[['blank',1],'fire','hyd','fuel','elec','aircond',['row','antiice','press'],['lower']]}];
 const OVS={open:false,sel:null};
-function ovLayout(){const L={};let x0=1e9,y0=1e9,x1=0,y1=0;
-  for(const k in OV_RECTS){const r=OV_RECTS[k];x0=Math.min(x0,r[0]);y0=Math.min(y0,r[1]);x1=Math.max(x1,r[0]+r[2]);y1=Math.max(y1,r[1]+r[3])}
-  for(const k in OV_RECTS){const r=OV_RECTS[k];L[k]=[r[0]-x0,r[1]-y0,r[2],r[3]]}
+function ovLayout(){const L={},asp=k=>OVP[k][2]/OVP[k][3];let nb=0;
+  for(const c of OV_COLS){const{x,w}=c;
+    /* centre bottom block: EXT LT, APU, then INT LT over SIGNS, all one height */
+    const lowerH=w/(asp('extlt')+asp('apu')+1/(1/asp('intlt')+1/asp('signs')));
+    const hOf=it=>typeof it==='string'?w/asp(it):it[0]==='row'?w/(asp(it[1])+asp(it[2])):it[0]==='lower'?lowerH:0;
+    const fixed=c.items.reduce((a,it)=>a+hOf(it),0),wb=c.items.filter(it=>it[0]==='blank').reduce((a,it)=>a+it[1],0),free=c.bottom-c.y-fixed;
+    let y=c.y;
+    for(const it of c.items){
+      if(typeof it==='string'){L[it]=[x,y,w,hOf(it)];y+=hOf(it);continue}
+      if(it[0]==='blank'){const h=free*it[1]/wb;L['blank'+(nb++)]=[x,y,w,h];y+=h;continue}
+      if(it[0]==='row'){const h=hOf(it),w1=asp(it[1])*h;L[it[1]]=[x,y,w1,h];L[it[2]]=[x+w1,y,w-w1,h];y+=h;continue}
+      if(it[0]==='lower'){const H=lowerH,we=asp('extlt')*H,wa=asp('apu')*H,wr=w-we-wa,hi=wr/asp('intlt');
+        L.extlt=[x,y,we,H];L.apu=[x+we,y,wa,H];L.intlt=[x+we+wa,y,wr,hi];L.signs=[x+we+wa,y+hi,wr,H-hi];y+=H}}}
+  let x0=1e9,y0=1e9,x1=0,y1=0;for(const k in L){const r=L[k];x0=Math.min(x0,r[0]);y0=Math.min(y0,r[1]);x1=Math.max(x1,r[0]+r[2]);y1=Math.max(y1,r[1]+r[3])}
+  for(const k in L){const r=L[k];L[k]=[r[0]-x0,r[1]-y0,r[2],r[3]]}
   return{L,W:x1-x0,H:y1-y0}}
 function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H}=ovLayout(),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
   /* the bar above the FCU: OVHD opens (or closes) the map; FCU puts the chosen panel away */
