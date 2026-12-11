@@ -16,13 +16,11 @@ const OVP={   /* key: [picture, name, width, height] (pixels of the picture) */
   engman:['img/ov-engman.webp','ENG MAN START',676,184],pa:['img/ov-pa.webp','PA / COCKPIT DOOR VIDEO',676,165],cargovent:['img/ov-cargovent.webp','CARGO VENT',676,244],
   acp3:['img/ov-acp3.webp','3rd ACP',676,319]};
 /* the forward overhead as it is laid out (FlyByWire A32NX flight deck view): x, y, width, height of every panel
-   (blank panels: null picture). The F/O wiper panel: the CAPT one's plate mirrored, its knob and RAIN RPLNT swapped sides (text kept) */
-const OV_RECTS={pa:[280,115,430,130],adirs:[280,245,430,295],blankl:[280,545,430,75],fctl1:[280,625,430,110],evac:[280,740,430,100],
-  emerelec:[280,845,430,105],gpws:[280,955,430,100],rcdr:[280,1058,430,82],oxy:[280,1140,430,100],calls:[280,1240,430,95],wiper:[280,1335,430,145],
-  blankc:[715,115,1035,140],fire:[715,255,1035,180],hyd:[715,440,1035,150],fuel:[715,595,1035,140],elec:[715,740,1035,235],aircond:[715,980,1035,250],
-  antiice:[715,1235,590,110],press:[1305,1235,445,110],extlt:[715,1350,450,230],apu:[1165,1350,115,230],intlt:[1280,1350,470,90],signs:[1280,1440,470,140],
-  acp3:[1755,95,425,210],blankr1:[1755,310,425,190],blankr2:[1755,505,425,240],fctl2:[1755,750,425,105],cargovent:[1755,860,425,155],
-  cargosmoke:[1755,1015,425,115],vent:[1755,1135,425,95],engman:[1755,1235,425,110],wiper2:[1755,1345,425,135]};
+   (blank panels: null picture). Each column is one width and its panels sit edge to edge at their own proportions, so the frames,
+   screws and border lines meet; the blank plates take up the rest (columns end level: the sides at one height, the centre lower). The F/O wiper panel: the CAPT one's plate mirrored, its knob and RAIN RPLNT swapped sides (text kept) */
+const OV_RECTS={pa:[280.0,115.0,430.0,105.0],adirs:[280.0,220.0,430.0,297.7],blankl:[280.0,517.6,430.0,110.0],fctl1:[280.0,627.6,430.0,106.9],evac:[280.0,734.5,430.0,105.0],emerelec:[280.0,839.5,430.0,113.9],gpws:[280.0,953.3,430.0,103.0],rcdr:[280.0,1056.4,430.0,87.8],oxy:[280.0,1144.1,430.0,118.3],calls:[280.0,1262.5,430.0,98.6],wiper:[280.0,1361.1,430.0,118.9],
+  blankc:[710.0,115.0,1035.0,174.0],fire:[710.0,289.0,1035.0,171.0],hyd:[710.0,460.0,1035.0,158.1],fuel:[710.0,618.1,1035.0,147.1],elec:[710.0,765.2,1035.0,242.7],aircond:[710.0,1007.8,1035.0,260.1],antiice:[710.0,1268.0,593.8,116.8],press:[1303.8,1268.0,441.2,116.8],extlt:[710.0,1384.8,459.8,195.2],apu:[1169.8,1384.8,113.8,195.2],intlt:[1283.6,1384.8,461.4,99.7],signs:[1283.6,1484.4,461.4,95.6],
+  acp3:[1745.0,95.0,425.0,200.6],blankr1:[1745.0,295.6,425.0,205.0],blankr2:[1745.0,500.5,425.0,260.9],fctl2:[1745.0,761.4,425.0,103.7],cargovent:[1745.0,865.1,425.0,153.4],cargosmoke:[1745.0,1018.5,425.0,117.6],vent:[1745.0,1136.1,425.0,110.7],engman:[1745.0,1246.8,425.0,115.7],wiper2:[1745.0,1362.4,425.0,117.6]};
 OVP.wiper2=['img/ov-wiper2.webp','WIPER (F/O)',676,187];
 const OVS={open:false,sel:null};
 function ovLayout(){const L={};let x0=1e9,y0=1e9,x1=0,y1=0;
