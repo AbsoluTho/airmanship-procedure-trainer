@@ -91,7 +91,13 @@ const OVL={
     pbS('essAltn',743,51,()=>null,()=>OH.essAltn&&['ALTN','w']),
     pbS('gen2',842,182,()=>OH.gen2&&!EL.g2&&['FAULT','a'],()=>!OH.gen2&&['OFF','w'])],
    disp:[[324,42,86,23,()=>EL.batV&&EL.batV[0]],[618,42,82,23,()=>EL.batV&&EL.batV[1]]],
-   press:k=>{if(k==='ext'){if(!EL.gpu)return;OH.ext=!OH.ext}else OH[k]=!OH[k]}}};
+   press:k=>{if(k==='ext'){if(!EL.gpu)return;OH.ext=!OH.ext}else OH[k]=!OH[k]}},
+  /* APU: MASTER SW (ON blue, FAULT), START (ON blue, AVAIL green) */
+  apu:{ctl:[pbS('master',71,93,()=>null,()=>APU.master&&['ON','b'],105),
+    pbS('start',71,238,()=>APU.avail&&['AVAIL','g'],()=>APU.start&&!APU.avail&&['ON','b'],105)],
+   press:k=>{if(k==='master')apuMaster();else apuStart()}},
+  /* AIR COND: APU BLEED (ON blue) */
+  aircond:{ctl:[pbS('apuBleed',515,199,()=>null,()=>OH.apuBleed&&['ON','b'])],press:k=>{OH[k]=!OH[k]}}};
 /* legend of a pushbutton: [text, colour, self-powered] */
 function ovLeg(x,y,w,h,L){if(!L)return'';const[t,c,self]=L;if(!self&&!(EL.pwr&&EL.pwr.ann))return'';
   return`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#101214"/><text x="${x+w/2}" y="${y+h*0.78}" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="${h*0.82}" fill="${LC[c]}" style="filter:drop-shadow(0 0 2px ${LC[c]})">${t}</text>`}

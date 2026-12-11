@@ -7,8 +7,8 @@
    (BAT pushbuttons AUTO); DC ESS from the DC BAT BUS. Batteries alone (on the ground): DC BAT and DC ESS only, the AC buses are not supplied
    (the static inverter is not used below 50 kt), so the displays stay dark.
    Displays: CAPT PFD, ND, upper ECAM and MCDU on AC ESS; lower ECAM on AC BUS 2; FCU on DC ESS / DC BUS 2. */
-const OH_READY={bat1:true,bat2:true,ext:true,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true};
-const OH_COLD={bat1:false,bat2:false,ext:false,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true};
+const OH_READY={bat1:true,bat2:true,ext:true,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false};
+const OH_COLD={bat1:false,bat2:false,ext:false,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false};
 let OH=Object.assign({},OH_READY);
 const EL={};   /* the network as last computed */
 /* battery charge, as its own voltage: supplying the aircraft alone it runs down slowly (0.1 V in 10 s), on charge it comes back */
@@ -20,7 +20,7 @@ function batTick(){const t=performance.now()/1000,dt=BATQ.t==null?0:Math.min(2,t
 function elecCalc(){const air=typeof FL!=='undefined'&&FL.active&&!FL.ground,fl=typeof flying==='function'&&flying();
   /* an engine drives its generator when it runs (in flight: unless it has failed) */
   const eng=n=>fl?FL.eoEng!==n:!!(typeof ENG!=='undefined'&&ENG.e[n-1]&&ENG.e[n-1].st==='run');
-  const gpu=!air&&OH.gpu,ext=gpu&&OH.ext,apu=!!(S.elec&&S.elec.apu)&&OH.apuGen;
+  const gpu=!air&&OH.gpu,ext=gpu&&OH.ext,apu=typeof APU!=='undefined'&&APU.avail&&OH.apuGen;
   const g1=eng(1)&&OH.gen1,g2=eng(2)&&OH.gen2;
   const tie=OH.busTie?(ext?'EXT':apu?'APU':null):null;
   const ac1=g1?'GEN1':tie||(OH.busTie&&g2?'GEN2':null),ac2=g2?'GEN2':tie||(OH.busTie&&g1?'GEN1':null);
@@ -31,7 +31,7 @@ function elecCalc(){const air=typeof FL!=='undefined'&&FL.active&&!FL.ground,fl=
     batV:[1,2].map(n=>(dc1||dc2)&&OH['bat'+n]?28.1-0.1*n:BATQ.v[n-1]),batA:[1,2].map(n=>!OH['bat'+n]?0:(dc1||dc2)?Math.round(2+58*Math.exp(-(performance.now()/1000-BATQ.tc[n-1])/0.8)):-(18+n)),
     pwr:{pfd:acEss,nd:acEss,ewd:acEss,mcdu:acEss,sd:!!ac2,fcu:dcEss||dc2,ann:dcBat||dc2}});
   /* the old flags the ECAM pages read */
-  if(S.elec){S.elec.bat1=OH.bat1;S.elec.bat2=OH.bat2;S.elec.ext=ext}
+  if(S.elec){S.elec.bat1=OH.bat1;S.elec.bat2=OH.bat2;S.elec.ext=ext;S.elec.apu=typeof APU!=='undefined'&&APU.avail}
   return EL}
 /* display units (FlyByWire DisplayUnit): OFF - power on - SELF TEST IN PROGRESS (15 s) - ON; power lost: STANDBY for 10 s
    (power back within that time: ON at once), then OFF. While not ON the screen is black (the self test shows its message). */
@@ -55,11 +55,12 @@ function elecScreens(){const P=EL.pwr;if(!P)return;duTick();
   dark($('#pfd'),duOn('pfd'));dark($('#nd'),duOn('nd'));dark($('#ewd'),duOn('ewd'));dark($('#sd'),duOn('sd'));vis($('#sdsvg'),duOn('sd'));vis($('#scr'),P.mcdu);
   const f=typeof fcuG!=='undefined'&&fcuG?fcuG.canvas:null;dark(f,P.fcu);document.querySelectorAll('#efis canvas').forEach(c=>dark(c,P.fcu))}
 let elSig='';
-function elecTick(){elecCalc();batTick();elecCalc();elecScreens();if(typeof ovLights==='function')ovLights();
+function elecTick(){elecCalc();if(typeof apuTick==='function')apuTick();batTick();elecCalc();elecScreens();if(typeof ovLights==='function')ovLights();
   /* the network changed: the ECAM pages and displays are drawn again */
-  const g=JSON.stringify([OH,EL.ac1,EL.ac2,EL.acEss,EL.dcBat,EL.ext,EL.g1,EL.g2,EL.batA,EL.batV.map(v=>Math.round(v*10))]);if(g!==elSig){elSig=g;if(typeof drawEcam==='function')drawEcam()}}
+  const A_=typeof APU!=='undefined'?[APU.master,APU.start,APU.avail,Math.round(APU.n),Math.round(APU.egt/5),APU.flap>=1]:0;
+  const g=JSON.stringify([OH,EL.ac1,EL.ac2,EL.acEss,EL.dcBat,EL.ext,EL.g1,EL.g2,EL.batA,EL.batV.map(v=>Math.round(v*10)),A_]);if(g!==elSig){elSig=g;if(typeof drawEcam==='function')drawEcam()}}
 /* COLD & DARK: batteries and external power off (the ground power unit stays connected: EXT PWR AVAIL); READY: BAT AUTO, EXT PWR ON */
-function elecSet(mode){OH=Object.assign({},mode==='cold'?OH_COLD:OH_READY);for(const k in DU)DU[k].st=mode==='cold'?'off':'on';if(mode!=='cold')BATQ.v=BATQ.full.slice();
+function elecSet(mode){if(typeof APU!=='undefined'){Object.assign(APU,{master:false,start:false,n:0,egt:null,flap:0,avail:false,t95:null,cool:0})}OH=Object.assign({},mode==='cold'?OH_COLD:OH_READY);for(const k in DU)DU[k].st=mode==='cold'?'off':'on';if(mode!=='cold')BATQ.v=BATQ.full.slice();
   /* cold and dark: the engines are stopped too (on the ground) */
   if(mode==='cold'&&!(typeof flying==='function'&&flying())&&typeof engInit==='function'){engInit(0,false);engInit(1,false);if(typeof LV!=='undefined'){LV.m1=LV.m2=false}}elecTick();if(typeof refreshAll==='function')refreshAll()}
 setInterval(elecTick,250);

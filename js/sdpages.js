@@ -202,8 +202,8 @@ const triS=(x,y,col,fill,orient,sc=1)=>`<polygon class="${col}Line${fill?' Fill'
 /* Bleed/Cond Valve: V open in a vertical duct, H across it, D in transit */
 const valveS=(x,y,r,pos,css)=>`<g><circle cx="${x}" cy="${y}" r="${r}" class="${css}"/>${pos==='V'?pth(`M ${x},${y-r} l 0,${2*r}`,css):pos==='H'?pth(`M ${x-r},${y} l ${2*r},0`,css):pth(`M ${x-0.707*r},${y-0.707*r} l ${1.414*r},${1.414*r}`,css)}</g>`;
 /* systems state: the trainer simulates the engines, cabin pressure, EXT PWR and APU MASTER SW; the rest is shown normal */
-function sdSys(D){const air=D.air,el=S.elec||{},apu=!air&&!!el.apu;
-  return{air,gnd:!air,apu,apuBleed:apu,ext:!air&&!!el.ext,bat:[air||!!el.bat1,air||!!el.bat2],n2:D.E.map(e=>e.n2)}}
+function sdSys(D){const air=D.air,el=S.elec||{},A_=typeof APU!=='undefined'?APU:null,apu=A_?A_.avail:!air&&!!el.apu;
+  return{air,gnd:!air,apu,apuBleed:A_?apuBleedOpen():apu,apuMaster:A_?A_.master||A_.n>0:apu,ext:!air&&!!el.ext,bat:[air||!!el.bat1,air||!!el.bat2],n2:D.E.map(e=>e.n2)}}
 
 /* ---------- BLEED (SD/Pages/Bleed, 600 units) ---------- */
 function pgBleed(D){const Y=sdSys(D),xOpen=Y.apuBleed,prv=[!Y.apuBleed,!Y.apuBleed],pack=[true,true];
@@ -335,10 +335,12 @@ function pgHyd(D){const run=D.E.map(e=>e.n2>15&&!e.fail);
     tx(243,157,'PSI','Cyan Standard')+tx(481,157,'PSI','Cyan Standard'))+`</g>`}
 
 /* ---------- APU (SD/Pages/Apu, 600 units) ---------- */
-function pgApu(D){const Y=sdSys(D),on=Y.apu,n=on?100:0,egt=on?345:Math.round(satC()),egtD=Math.round(egt/5)*5,warn=1090;
+function pgApu(D){const Y=sdSys(D),A_=typeof APU!=='undefined'?APU:null,on=Y.apu,n=A_?Math.round(A_.n):on?100:0,egt=A_?Math.round(A_.egt):on?345:Math.round(satC()),egtD=Math.round(egt/5)*5,warn=1090,genOn=A_?A_.master:on;
   const nG={x:-1,y:50,min:0,max:120,r:50,sa:240,ea:60},eG={x:-1,y:50,min:3,max:11,r:50,sa:240,ea:90};
-  const gen=grp(105,100,(on?'<rect class="Box" width="100" height="111"/>':'')+'<text x="50" y="20" class="Center FontNormal">APU GEN</text>'+
-    (on?grp(60,55,'<text x="0" y="0" class="Right FontLarger Green">0</text><text x="0" y="25" class="Right FontLarger Green">115</text><text x="0" y="50" class="Right FontLarger Green">400</text>')+
+  /* APU GEN: its box with MASTER SW ON, the values once the APU is available */
+  const ld=typeof EL!=='undefined'&&(EL.ac1==='APU'||EL.ac2==='APU')?(EL.ac1==='APU'&&EL.ac2==='APU'?38:21):0,gv=on?[ld,115,400]:[0,0,0],gc=on?'Green':'Amber';   /* load: both AC buses about 38 % */
+  const gen=grp(105,100,(genOn?'<rect class="Box" width="100" height="111"/>':'')+'<text x="50" y="20" class="Center FontNormal">APU GEN</text>'+
+    (genOn?grp(60,55,`<text x="0" y="0" class="Right FontLarger ${gc}">${gv[0]}</text><text x="0" y="25" class="Right FontLarger ${gc}">${gv[1]}</text><text x="0" y="50" class="Right FontLarger ${gc}">${gv[2]}</text>`)+
       grp(70,55,'<text x="0" y="0" class="Cyan FontNormal">%</text><text x="0" y="25" class="Cyan FontNormal">V</text><text x="0" y="50" class="Cyan FontNormal">HZ</text>'):''));
   const bOpen=Y.apuBleed,psi=bOpen?Math.round(35/2)*2:0;
   const bleed=grp(420,153,'<rect class="Box" width="100" height="57"/><text x="50" y="22" class="Center FontNormal">BLEED</text>'+
@@ -357,7 +359,7 @@ function pgApu(D){const Y=sdSys(D),on=Y.apu,n=on?100:0,egt=on?345:Math.round(sat
     grp(80,13,'<text x="0" y="0" class="White Center FontNormal">EGT</text><text x="0" y="30" class="Cyan Center FontNormal" letter-spacing="-2">°C</text>')+tx(10,80,String(egtD),'FontLarger Left Green'));
   return`<g class="p-apu">`+tx(283,33,'APU','PageTitle','dominant-baseline="central"')+(on?grp(305,85,'<text x="0" y="0" class="Green FontTitle Center">AVAIL</text>'):'')+gen+bleed+
     grp(83,252,'<line class="Line Grey" x1="0" y1="0" x2="0" y2="26"/><line class="Line Grey" x1="-1" y1="0" x2="456" y2="0"/><line class="Line Grey" x1="455" y1="0" x2="455" y2="26"/>')+
-    nGauge+eGauge+grp(370,335,on?'<text class="Green FontNormal" x="0" y="60">FLAP OPEN</text>':'')+`</g>`}
+    nGauge+eGauge+grp(370,335,(A_?A_.flap>=1:on)?'<text class="Green FontNormal" x="0" y="60">FLAP OPEN</text>':'')+`</g>`}
 
 /* ---------- COND (SD/Pages/Cond, 768 units) ---------- */
 function pgCond(){const unit=(t,x,cab,trim,valve)=>grp(x,105,tx(47,23,t,'Large Center')+tx(26,56,String(cab),'Large Green')+tx(29,106,String(trim),'Standard Green')+

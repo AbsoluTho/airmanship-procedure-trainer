@@ -85,7 +85,9 @@ function sfTick(){const now=flying()?FL.t:performance.now()/1000,key=flying()?'f
   SF.s+=Math.max(-20*dt,Math.min(20*dt,ts-SF.s));SF.f+=Math.max(-7.5*dt,Math.min(7.5*dt,tf-SF.f))}
 
 /* ---------- automatic SD page (flight phase) ---------- */
-function autoPage(){if(!flying())return typeof ENG!=='undefined'&&(ENG.mode==='IGN'||ENG.e.some(e=>e.st==='start'))?'eng':'wheel';   /* ENGINE page during the engine start */
+function autoPage(){if(!flying()){if(typeof ENG!=='undefined'&&(ENG.mode==='IGN'||ENG.e.some(e=>e.st==='start')))return'eng';   /* ENGINE page during the engine start */
+    /* APU page: from MASTER SW ON until 10 s after AVAIL */
+    if(typeof APU!=='undefined'&&APU.master&&(!APU.avail||performance.now()/1000-APU.tAvail<10))return'apu';return'wheel'}
   const agl=FL.alt-groundElev();if(FL.stage==='ROLL'||FL.thr==='TO'||(!FL.ground&&agl<1500&&S.phase==='TAKEOFF'))return'eng';
   if(FL.ground)return'wheel';if(FL.gear&&S.phase==='APPR')return'wheel';return'crz'}
 const sdPage=()=>EC.page||autoPage();

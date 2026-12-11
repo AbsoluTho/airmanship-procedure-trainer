@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.63)
+## Status: Phase 3 prototype (v0.25.64)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,12 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.64**: APU (MASTER SW, START, APU GEN, APU BLEED): the aircraft can be powered without ground power.
+  - APU panel pushbuttons on the overhead: MASTER SW (ON blue; DC power needed), START (ON blue, AVAIL green). MASTER SW opens the air intake flap (about 4 s); START turns the APU once the flap is open: N reaches 100 % in about 45 s, the EGT peaks near 750 °C on the way and settles near 400 °C; at N 95 %, 2 s later, START ON goes out and AVAIL comes on.
+  - APU GEN then supplies the AC buses through the BUS TIE (EXT PWR first when it is ON): from cold and dark, BAT 1 + 2, MASTER SW, START, and the displays come up with their self test once AVAIL.
+  - APU BLEED pushbutton (AIR COND panel, ON blue) opens the APU bleed valve once the APU is available (ECAM BLEED and APU pages).
+  - MASTER SW OFF: AVAIL, the generator and the bleed are lost at once; the APU runs on for its cooling (60 s if the bleed was used in the last minute, else 10 s), then runs down; the flap closes once it has stopped.
+  - ECAM APU page from MASTER SW ON until 10 s after AVAIL: APU GEN box (amber values until AVAIL, then 115 V 400 Hz and its load), N and EGT moving, FLAP OPEN, bleed valve and pressure, AVAIL.
 - **v0.25.63**: ELEC panel working (first overhead system), COLD & DARK.
   - Display units as in FlyByWire (DisplayUnit): powered from cold they show SELF TEST IN PROGRESS (MAX 40 SECONDS) in green for 15 s, then their picture; power lost: 10 s standby (back at once if power returns), then off. PFD, ND, upper and lower ECAM.
   - Batteries: alone on the DC BAT BUS they run down slowly (0.1 V in 10 s), on charge they come back; connected to a powered DC BAT BUS a battery takes about 60 A that falls to about 2 A in some 3 s (ECAM ELEC page).
