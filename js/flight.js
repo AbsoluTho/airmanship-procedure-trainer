@@ -94,6 +94,20 @@ function interceptGeo(){const P=FL.path;if(!P||!flying()||FL.ground||FL.latArm!=
     return{I:ll(...I),L,si:i,legIx:j<a.length?a[j].ix:null,fromIx:f,path:pts,s:a[i-1].s+r}}
   return null}
 /* ground radius (NM) of a 25° bank turn: TAS gives the turn rate, the ground speed the radius over the ground (wind included) */
+/* NAV: the leg flown is the present one until the turn point of the next fly-by waypoint, R x tan(turn/2) before it (R: the
+   25° bank radius at the ground speed), then the next one: the turn onto a leg is one 25° bank arc that rolls out on it, with
+   no corner cutting and no creeping in parallel to the course afterwards */
+function navTrk(P,L){const a=P.pts,sA=Math.min(P.len,FL.s);if(P.len-sA<0.3)return brg(FL.pos,posAt(P,Math.min(P.len,sA+L)).pos);
+  let i=1;while(i<a.length-1&&a[i].s<=sA)i++;
+  const R=capR(),c=(m)=>brg(a[m-1].p,a[m].p);
+  /* the next real turn: small polyline steps (arcs) are passed one by one; a turn of more than 150° (a course reversal) is flown over the waypoint */
+  if(i+1<a.length){const d=Math.abs(((c(i+1)-c(i)+540)%360)-180),lead=d>150?0:R*1.2*Math.tan(d/2*D2R)+(d>10?(FL.gs||200)*2.5/3600:0);if(a[i].s-sA<=Math.max(lead,0.02))i++}   /* + 2.5 s of roll-in */
+  const A=a[i-1].p,B=a[i].p,q=enu(A,FL.pos),e=enu(A,B),Ln=Math.hypot(e[0],e[1])||1,u=[e[0]/Ln,e[1]/Ln],x=u[0]*q[1]-u[1]*q[0],cB=brg(A,B),
+    ax=Math.abs(x),now=Math.abs(((FL.trkT-cB+540)%360)-180);
+  /* the angle of the 25° bank circle tangent to the leg at this distance (the turn itself), 150° per NM close in (no hunting), and
+     no more than 45° or the angle already flown, whichever is more (a turn in progress is not flattened) */
+  const th=Math.min(Math.acos(Math.max(-1,1-ax/(R*1.2)))/D2R,ax*150,Math.min(120,Math.max(45,now)));
+  return(cB+Math.sign(x)*th+360)%360}
 function capR(){const tas=Math.max(100,FL.tas||200)*0.5144,gs=Math.max(80,FL.gs||FL.tas||200)*0.5144;return tas*gs/(9.81*Math.tan(25*D2R))/1852}
 function navCapture(P){const al=activeLeg(P);if(!al)return false;const{q,xte,tae}=al,v=Math.max(150,FL.tas)/1.94384,R=v*v/(9.81*Math.tan(25*D2R))/1852;
   /* DIR TO RADIAL IN: HDG/TRK stays active (NAV armed) until the aircraft reaches the start of the intercept turn drawn on the ND; with no
@@ -443,12 +457,16 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     if(lsArmed&&!['LOC*','LOC','LAND'].includes(FL.lat)){FL.latArm='LOC';
       const hdif=Math.abs(((lg.crs-FL.trkT+540)%360)-180),R=capR();
       /* LOC capture as the turn onto the course must begin: the turn radius x (1 - cos intercept angle), from 0.25 NM to 1.5 NM off the course */
-      if(lg.along>0.5&&lg.along<30&&Math.abs(lg.xtk)<Math.min(2,Math.max(0.1,R*(1-Math.cos(Math.min(100,hdif)*D2R))+0.03))&&hdif<100){FL.lat='LOC*';FL.latArm=null;FL.loc=true}}
+      const dR=destRwy(),foot=dst(dR.r.pos,lg.crs+180,lg.along),side=Math.sign(((brg(FL.pos,foot)-lg.crs+540)%360)-180)||1,
+        closing=hdif<3||Math.sign(((FL.trkT-lg.crs+540)%360)-180)===side,ang=Math.atan2(Math.abs(lg.xtk),lg.along+(dR.r.len||3000)/1852)/D2R;
+      /* or, closing at up to 60°, inside the beam (2° from the course, about 1.6 dots): no creeping in parallel just outside the arc window */
+      const arc=Math.abs(lg.xtk)<Math.min(2.4,Math.max(0.1,R*1.2*(1-Math.cos(Math.min(100,hdif)*D2R))+0.03))&&hdif<100,beam=ang<2&&hdif<=60&&closing;
+      if(lg.along>0.5&&lg.along<30&&(arc||beam)){FL.lat='LOC*';FL.latArm=null;FL.loc=true;FL.locAng=arc?100:Math.max(15,hdif)}}
     if(!lsArmed&&FL.latArm==='LOC')FL.latArm=null;
     if(FL.lat==='LOC*'&&lg&&Math.abs(lg.xtk)<0.08&&Math.abs(((lg.crs-FL.trkT+540)%360)-180)<4)FL.lat='LOC';
     const vr=DB.apt[orig()].var||3,L=Math.max(0.8,Math.min(4,FL.gs*30/3600));
     if(FL.lat==='RWY'||FL.lat==='RWY TRK'){const o=DB.apt[orig()],r=o.rwy[S.active.rwy];trkT=r.crs+(o.var||0)}
-    else if(FL.lat==='NAV'){if(FL.s>=P.len-0.05){FL.lat='HDG';FCU.hdgMgd=false;FCU.hdg=Math.round((FL.hdgT-vr+360)%360)||360}else trkT=brg(FL.pos,posAt(P,Math.min(P.len,FL.s+L)).pos)}
+    else if(FL.lat==='NAV'){if(FL.s>=P.len-0.05){FL.lat='HDG';FCU.hdgMgd=false;FCU.hdg=Math.round((FL.hdgT-vr+360)%360)||360}else trkT=navTrk(P,L)}
     else if(FL.lat==='TRK')trkT=(FCU.hdg??Math.round(FL.trkT-vr))+vr;
     else if(FL.lat==='HDG')trkT=trkOfHdg((FCU.hdg??Math.round(FL.hdgT-vr))+vr,FL.tas,FL.wind);   /* HDG: the selected heading drifts with the wind */
     else if(FL.lat==='GA TRK')trkT=FL.gaTrk;
@@ -457,7 +475,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
          which a circle of the ground radius R tangent to the course passes at the present distance from it (xtk = R(1-cos angle)); close
          in, the 12 s lookahead keeps the course */
       if(FL.lat==='LOC*'&&Math.abs(lg.xtk)>0.04){const R=capR(),foot=dst(d.r.pos,lg.crs+180,lg.along),side=Math.sign(((brg(FL.pos,foot)-lg.crs+540)%360)-180)||1,
-          th=Math.acos(Math.max(-1,Math.min(1,1-Math.abs(lg.xtk)/R)))/D2R;trkT=(lg.crs+side*Math.min(th,100)+360)%360}}   /* tighter than NAV: 12 s ahead on the course */
+          th=Math.acos(Math.max(-1,Math.min(1,1-Math.abs(lg.xtk)/(R*1.2))))/D2R;trkT=(lg.crs+side*Math.min(th,FL.locAng??100,100)+360)%360}}   /* captured inside the beam: hold the intercept angle (at least 15°) and roll out on the arc */   /* tighter than NAV: 12 s ahead on the course */
     /* ---- vertical ---- */
     const capBand=Math.max(50,Math.abs(FL.vs)*0.10),   /* ALT*: thrust change and capture start at 10 % of the vertical speed before the altitude (3000 ft/min: 300 ft) */
       CK=cstrNow();FL.cst=CK;

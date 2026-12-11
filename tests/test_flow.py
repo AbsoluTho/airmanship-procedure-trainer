@@ -599,7 +599,7 @@ async def run(url,b):
     tgt=await pg.evaluate("(()=>{S.rta={id:'TBK',t:0};const g=rtaGeo(),t=nowUtcS()+g.d/(0.76*sos(FL.alt))*3600;S.rta=null;return hms(t).replace(/:/g,'')})()")
     rows=await pg.evaluate("fplnRows(window.__S().active).map(r=>r.id||r.k)");await P('FPLN');await pg.evaluate(f"window.__S().fpOff={rows.index('TBK')-1}");await P('R2');await P('R2')
     for ch in tgt: await P(ch)
-    await P('R1');r=await pg.evaluate("(()=>{for(let n=0;n<1400;n++)step(0.5);const g=rtaGeo();return[S.rta.id,Math.round(g.err),Math.round(FL.mach*100)/100]})()")
+    await P('R1');r=await pg.evaluate("(()=>{for(let n=0;n<1400&&rtaGeo()&&rtaGeo().d>12;n++)step(0.5);const g=rtaGeo();return[S.rta.id,Math.round(g.err),Math.round(FL.mach*100)/100]})()")
     assert r[0]=='TBK' and abs(r[1])<30 and 0.72<=r[2]<=0.80,f'RTA at TBK met by the managed Mach: {r}'
     await pg.evaluate("window.__S().rta=null;window.__flight('eng:2')");r=await pg.evaluate("(()=>{for(let n=0;n<400;n++)step(0.5);return[S.eo,Math.round(FL.ias),cfgSpeeds().GD,sdPageSvg('hyd').includes('>LO<'),sdPageSvg('elec').includes('GEN</text>')]})()")
     assert r[0] and abs(r[1]-r[2])<=5 and r[3] and r[4],f'engine 2 failure: EO condition, green dot, SD pages: {r}'
