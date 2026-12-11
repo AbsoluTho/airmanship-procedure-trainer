@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.57)
+## Status: Phase 3 prototype (v0.25.58)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,7 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.58**: FUEL PRED FOB shows the actual fuel on board of the EWD in flight, down to the 100 kg (3,960 kg reads 3.9). Before, it kept showing the block fuel. Before engine start it is still the block fuel.
 - **v0.25.57**: Diversion flight phases. In the go-around or approach phase (for example after a missed approach and ENABLE ALTN), a new CRZ FL entered on the PROG page sets the climb phase as soon as the aircraft climbs toward it (CLB, OP CLB, V/S, FPA or EXP CLB, at more than 300 ft/min). Then cruise at the new level, and descent and approach again as usual. The descent and approach items of the previous approach are reset (speed limit, passed speed constraints, ACTIVATE APPR). Scratch check from GA and from APPR: CRZ FL 150 entered, OP CLB pulled, CLB phase right away, CRZ at FL150.
   - In the approach phase before the T/D (heading for the alternate after a go-around and ENABLE ALTN) the VDEV is not shown, on the PROG page or the PFD. Before, the path beyond the T/D ran up to about 100,000 ft and the PROG VDEV read about -98,000.
   - Climbing out of a go-around (GA phase, or APPR with a new CRZ FL pending) through the transition altitude, the QNH blinks again for STD.

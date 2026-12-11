@@ -266,7 +266,8 @@ P.FUELPRED={render(){const f=S.fuel,pr=predict(),d=destId(),al=I().altn,D='---.-
   rput(7,f.zfw!=null?f1(f.zfw)+'/'+f1(f.cg):BOX+BOX+'.'+BOX+'/'+BOX+BOX+'.'+BOX,f.zfw!=null?'b':'a');
   put(8,0,'ALTN /TIME','w','S');rput(8,'FOB','w','S');
   segs(9,0,[[pr?f1(pr.altn.fuel):D,pr?'b':'w',pr&&f.altn==null?'S':'L'],['/','w'],[pr?hhmm(pr.altn.time):T,pr?'g':'w','S']]);
-  rput(9,f.block!=null?f1(f.block):D,f.block!=null?'g':'w');
+  /* FOB: in flight the fuel on board of the EWD (3,960 kg reads 3.9, down to the 100 kg), the block fuel only before engine start */
+  {const fb=flying()&&FL.fob!=null?FL.fob:f.block;rput(9,fb!=null?(Math.floor(fb*10+1e-6)/10).toFixed(1):D,fb!=null?'g':'w')}
   put(10,0,'FINAL/TIME','w','S');rput(10,'GW/   CG','w','S');
   segs(11,0,[[pr?f1(pr.final.fuel):D,pr?'b':'w',pr&&f.final==null?'S':'L'],['/','w'],[hhmm(pr?pr.final.time:(f.finalTime??30)),'b',f.finalTime!=null?'L':'S']]);
   const gw=f.zfw!=null&&f.block!=null?f.zfw+f.block:null;rput(11,gw?f1(gw)+'/ '+f1(f.cg):D+'/ --.-',gw?'g':'w');
