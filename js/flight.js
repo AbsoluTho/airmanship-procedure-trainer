@@ -100,9 +100,12 @@ function interceptGeo(){const P=FL.path;if(!P||!flying()||FL.ground||FL.latArm!=
 function navTrk(P,L){const a=P.pts,sA=Math.min(P.len,FL.s);if(P.len-sA<0.3)return brg(FL.pos,posAt(P,Math.min(P.len,sA+L)).pos);
   let i=1;while(i<a.length-1&&a[i].s<=sA)i++;
   const R=capR(),c=(m)=>brg(a[m-1].p,a[m].p);
-  /* the next real turn: small polyline steps (arcs) are passed one by one; a turn of more than 150° (a course reversal) is flown over the waypoint */
-  if(i+1<a.length){const d=Math.abs(((c(i+1)-c(i)+540)%360)-180),lead=d>150?0:R*1.2*Math.tan(d/2*D2R)+(d>10?(FL.gs||200)*2.5/3600:0);if(a[i].s-sA<=Math.max(lead,0.02))i++}   /* + 2.5 s of roll-in */
-  const A=a[i-1].p,B=a[i].p,q=enu(A,FL.pos),e=enu(A,B),Ln=Math.hypot(e[0],e[1])||1,u=[e[0]/Ln,e[1]/Ln],x=u[0]*q[1]-u[1]*q[0],cB=brg(A,B),
+  /* on a curve drawn as short steps (a DIR TO turn, a hold, an arc): the course of the chord 4 s ahead along the path (it turns
+     smoothly with the curve, no step at each point) plus the same cross-track correction: one steady bank, no roll at each step */
+  const dv=m=>m>1&&m<a.length?Math.abs(((c(m)-c(m-1)+540)%360)-180):0,dP=dv(i-1),dN=dv(i),curve=a[i].s-a[i-1].s<1.5&&((dP>0.5&&dP<15)||(dN>0.5&&dN<15));
+  /* the next real turn: a turn of more than 150° (a course reversal) is flown over the waypoint */
+  if(!curve&&i+1<a.length){const d=Math.abs(((c(i+1)-c(i)+540)%360)-180),lead=d>150?0:R*1.2*Math.tan(d/2*D2R)+(d>10?(FL.gs||200)*2.5/3600:0);if(a[i].s-sA<=Math.max(lead,0.02))i++}   /* + 2.5 s of roll-in */
+  const A=a[i-1].p,B=a[i].p,q=enu(A,FL.pos),e=enu(A,B),Ln=Math.hypot(e[0],e[1])||1,u=[e[0]/Ln,e[1]/Ln],x=u[0]*q[1]-u[1]*q[0],cB=curve?brg(posAt(P,sA).pos,posAt(P,Math.min(P.len,sA+Math.max(0.15,(FL.gs||200)*4/3600))).pos):brg(A,B),
     ax=Math.abs(x),now=Math.abs(((FL.trkT-cB+540)%360)-180);
   /* the angle of the 25° bank circle tangent to the leg at this distance (the turn itself), 150° per NM close in (no hunting), and
      no more than 45° or the angle already flown, whichever is more (a turn in progress is not flattened) */
@@ -123,10 +126,11 @@ function navCapture(P){const al=activeLeg(P);if(!al)return false;const{q,xte,tae
    HDG/TRK: the selected heading is kept and NAV is armed. NAV: kept only if the aircraft is on the new active leg (within 0.5 NM, tracking
    along it); otherwise HDG (TRK) at the present heading with NAV armed. NAV then captures as usual when the route is reached. */
 function planNewLat(){const d=S.active&&S.active.legs[idxK(S.active,'dest')],did=d?d.id:null;if(FL.destSeen!==undefined&&did!==FL.destSeen)FL.planNew=true;FL.destSeen=did;
-  if(!FL.planNew)return;FL.planNew=false;if(!FL.path)return;
-  if(FL.lat==='HDG'||FL.lat==='TRK'){FL.latArm='NAV';return}
+  if(!FL.planNew)return;const sec=FL.planNew==='sec';FL.planNew=false;if(!FL.path)return;
+  /* ACTIVATE SEC / SWAP ACTIVE never arms NAV: in HDG/TRK it stays as it is, and NAV off the new path reverts to HDG/TRK; NAV is the pilot's choice */
+  if(FL.lat==='HDG'||FL.lat==='TRK'){if(!sec)FL.latArm='NAV';else if(FL.latArm==='NAV')FL.latArm=null;return}
   if(FL.lat!=='NAV')return;const al=activeLeg(FL.path);if(al&&al.q.d<0.5&&Math.abs(al.tae)<45)return;
-  const vr=DB.apt[orig()].var||3;FL.lat=FCU.trkFpa?'TRK':'HDG';FCU.hdgMgd=false;FCU.hdgPre=null;FCU.hdg=Math.round(((FCU.trkFpa?FL.trkT:FL.hdgT)-vr+360)%360)||360;FL.latArm='NAV'}
+  const vr=DB.apt[orig()].var||3;FL.lat=FCU.trkFpa?'TRK':'HDG';FCU.hdgMgd=false;FCU.hdgPre=null;FCU.hdg=Math.round(((FCU.trkFpa?FL.trkT:FL.hdgT)-vr+360)%360)||360;FL.latArm=sec?null:'NAV'}
 /* local flat projection around a point (NM) */
 function enu(o,p){return[(p[1]-o[1])*60*Math.cos(o[0]*D2R),(p[0]-o[0])*60]}
 /* closest point on the path: along-track distance and cross-track (+ right of track) */

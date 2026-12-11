@@ -512,7 +512,7 @@ async def run(url,b):
         if(st===2&&FL.pos[0]<DB.wpt.PAXOS[0]-0.03){st=3;o.abeam=id();FCU.hdg=246}
         if(st===3&&brg(FL.pos,DB.wpt.PAXOS)>275){st=4;directTo('PAXOS');S.sp='';P.DIR.lsk('R',2);P.DIR.lsk('R',6);o.fp=S.active.legs.slice(FL.fromIx+1).map(l=>l.id||l.k).slice(0,4).join(' ');step(0.5);o.from=S.active.legs[FL.fromIx].id+' '+FL.lat+'/'+FL.latArm}}
       window.__flight('reset');PM_AUTO=pm;S.active=A0;S.tmpy=null;FCU.hdgMgd=true;return o})()""")
-    assert sq=={'ca':'(1548)','abeam':'(1548)','fp':'IN156 PAXOS NALPI OEJN','from':'IN156 HDG/NAV'},f'downwind beside the final: nothing sequenced (FBW sequencing area); DIR TO PAXOS keeps NALPI and the runway: {sq}'
+    assert sq=={'ca':'(1548)','abeam':'(1548)','fp':'IN156 PAXOS NALPI OEJN','from':'IN156 HDG/null'},f'downwind beside the final: nothing sequenced (FBW sequencing area); DIR TO PAXOS FINAL CRS keeps NALPI and the runway, present heading with no NAV armed: {sq}'
     ab=await pg.evaluate("""(()=>{const A0=clone(S.active),f0=[FL.active,FL.ground,FL.pos,FL.trkT,FL.gs,FL.fromIx,FL.stage],r0=refreshAll,c0=fcuRefresh;refreshAll=()=>{};fcuRefresh=()=>{};
       const p=newPlan('OETB','OEJN');setRunway(p,'13');p.legs.splice(2,1);const di=idxK(p,'dest');p.legs.splice(di,0,W('PUSPO',{seg:'enr'}));p.appr='ILS34RZ';p.via='SOLOG';buildArr(p);normalize(p);p.legs=p.legs.filter(l=>l.k!=='disc');S.active=p;
       Object.assign(FL,{active:true,ground:false,stage:'AIR',pos:dst(DB.wpt.PUSPO,0,25),trkT:180,gs:300,fromIx:1});
@@ -544,6 +544,11 @@ async def run(url,b):
       const pgn=S.page;S.page='SECPERFAPPR';S.sp='1005';P.SECPERFAPPR.lsk('L',1);const act=S.p2.qnh,sec=S.sec.data.p2.qnh;
       S.page='SECIDX';press('L4');const after=S.p2.qnh;S.active=A0;S.p2=Q0;S.sec=sec0;S.phase=ph;FL.active=fa;FL.ground=fg;return[pgn,act,sec,after]})()""")
     assert sc[0]=='SECPERFDES' and sc[1]!=1005 and sc[2]==1005 and sc[3]==1005,f'SEC PERF in flight: its own APPR data, made active with ACTIVATE SEC: {sc}'
+    sn=await pg.evaluate("""(()=>{const f0={lat:FL.lat,arm:FL.latArm,path:FL.path,pn:FL.planNew,ds:FL.destSeen,act:FL.active,gr:FL.ground},o=[];FL.active=true;FL.ground=false;FL.path=FL.path||buildPath(S.active);FL.destSeen=undefined;
+      S.sec=clone(S.active);FL.lat='HDG';FL.latArm=null;S.page='SECIDX';press('L4');planNewLat();o.push(FL.lat+'/'+FL.latArm);
+      FL.lat='HDG';FL.latArm=null;FL.planNew=true;planNewLat();o.push(FL.lat+'/'+FL.latArm);
+      Object.assign(FL,{lat:f0.lat,latArm:f0.arm,path:f0.path,planNew:f0.pn,destSeen:f0.ds,active:f0.act,ground:f0.gr});return o})()""")
+    assert sn==['HDG/None','HDG/NAV'] or sn==['HDG/null','HDG/NAV'],f'ACTIVATE SEC in HDG: NAV not armed (other new plans still arm it): {sn}'
     vs=await pg.evaluate("""(()=>{const c0=FL.conf,sp={GD:210,S:180,F:150,VLS:130},o={};for(const c of ['0','1','2','3','FULL']){FL.conf=c;o[c]=apprCfgSpd(sp,{vapp:136,conf3:false})}FL.conf='3';o.c3=apprCfgSpd(sp,{vapp:136,conf3:true});FL.conf=c0;return o})()""")
     assert vs=={'0':210,'1':180,'2':150,'3':150,'FULL':136,'c3':136},f'approach phase speed by configuration (GD, S, F, F or VAPP when CONF 3 lands, VAPP): {vs}'
     al=await pg.evaluate("""(()=>{let m=0;for(const[a,x]of Object.entries(APPRS))for(const y of Object.values(x)){if(!y||!/^(ILS|LOC)/.test(y.type||''))continue;const ap=DB.apt[a],r=ap.rwy[y.rwy],cT=r.crs+(ap.var||0);
