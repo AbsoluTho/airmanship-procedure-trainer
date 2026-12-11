@@ -61,7 +61,11 @@ function holdName(l){l.id='HOLD '+l.turn;l.lbl='C'+String(l.crs).padStart(3,'0')
 function makeHold(fix,d,seg){const l={k:'hold',fix:fix.id,crs:d.crs,turn:d.turn,time:d.time,dist:d.dist,type:d.type,def:Object.assign({},d),seg:seg||fix.seg||'enr'};holdName(l);return l}
 
 /* ---------- offset: the route shifted left or right from the entry point to the start of the approach, joined and left at 45° ---------- */
-function offsetPts(pts,p){const o=p.ofst;if(!o||pts.length<2)return;let s=0;pts.forEach((q,i)=>{if(i)s+=gc(pts[i-1].p,q.p);q.s=s});
+function offsetPts(pts,p){const o=p.ofst;if(!o||pts.length<2)return;
+  /* the join starts where the aircraft is when the offset is inserted (the active F-PLN takes it), not where it was when it was typed:
+     otherwise the aircraft is already beside the 45° join leg and flies a Z onto it */
+  if(p===S.active&&typeof flying==='function'&&flying()&&!o.act){o.pos0=FL.pos.slice();o.ix0=FL.fromIx;o.act=true}
+  let s=0;pts.forEach((q,i)=>{if(i)s+=gc(pts[i-1].p,q.p);q.s=s});
   const Pt={pts};let s0=o.pos0?((project(Pt,o.pos0,1,pts.length-1)||{s:0}).s):0;
   const ie=pts.findIndex(q=>q.ix!=null&&(p.legs[q.ix].seg==='arr'||p.legs[q.ix].k==='dest'));let sE=ie>0?pts[ie].s:pts[pts.length-1].s;
   const R=Math.min(o.nm,(sE-s0)/2);if(R<=0.5)return;
@@ -112,7 +116,7 @@ P.LATREV={render(){const p=cur(),l=lrLeg(),isPp=isFromLeg(),isW=l.k==='wpt'&&!is
   if(isO)put(3,0,'<DEPARTURE');   /* FBW: DEPARTURE on the origin in any phase */
   if(isD||isA||isAptWpt(l))rput(3,'ARRIVAL>');else if(fixInfoOk(l))rput(3,'FIX INFO>');
   if(!isD&&!isA){rput(4,'LL XING/INCR/NO','w','S',23);rput(5,'[  ]°/[ ]°/[]','b')}
-  if(offsetOk(l)){const o=p.ofst;put(4,1,'OFFSET','w','S');put(5,0,o?o.side+o.nm:'[  ]',o&&S.tmpy?'y':'b')}
+  if(offsetOk(l))put(5,0,'<OFFSET');   /* its own page, like HOLD (FBW A320_Neo_CDU_LateralRevisionPage <OFFSET) */
   if((isO&&!flying())||isW||isD){rput(6,'NEXT WPT ','w','S');rput(7,'[    ]','b')}
   if(isW||isPp)put(7,0,'<HOLD');   /* in flight from the FROM line: HOLD at the present position */
   if(isD){put(6,1,'ALTN','w','S');put(7,0,I().altn?'<'+I().altn:'[    ]','b')}
@@ -129,7 +133,7 @@ P.LATREV={render(){const p=cur(),l=lrLeg(),isPp=isFromLeg(),isW=l.k==='wpt'&&!is
   if(k==='R1'&&isAptWpt(l)){const q=edit();q.legs=q.legs.slice(0,S.lr);q.legs.push({k:'dest',id:l.id,rwy:null});q.appr=null;q.via=null;q.star=null;
     if(q.ofst)delete q.ofst;normalize(q);S.lr=idxK(q,'dest');S.arrAlt=false;S.arr={list:'APPR',off:0};S.fpOff=0;return go('ARR')}   /* the airport becomes the destination */
   if(k==='R1'&&fixInfoOk(l)){S.fixPg=1;return go('FIXINFO')}
-  if(k==='L2'&&offsetOk(l)){if(!v)return;const q=edit();
+  if(k==='L2'&&offsetOk(l)){if(!v)return go('OFST');const q=edit();
     if(v==='CLR'){if(!q.ofst)return err('NOT ALLOWED');delete q.ofst;return ok()}
     const m=v.match(/^([LR])(\d{1,2})$/)||v.match(/^(\d{1,2})([LR])$/);if(!m)return err('FORMAT ERROR');
     const side=/[LR]/.test(m[1])?m[1]:m[2],nm=+(/[LR]/.test(m[1])?m[2]:m[1]);if(nm<1||nm>50)return err('ENTRY OUT OF RANGE');
@@ -154,6 +158,25 @@ P.LATREV={render(){const p=cur(),l=lrLeg(),isPp=isFromLeg(),isW=l.k==='wpt'&&!is
   return err('NOT ALLOWED')}};
 
 /* ---------- HOLD AT (FlyByWire CDUHoldAtPage) ---------- */
+/* ---------- OFFSET page (from LAT REV <OFFSET at the FROM line): the route shifted left or right (1 to 50 NM) from the present
+   position to the start of the approach, joined and left at 45°. Entered as L5 / 5L (or R); CLR removes it. In a temporary F-PLN until
+   INSERT. ---------- */
+P.OFST={render(){const p=cur(),o=p&&p.ofst,tm=!!S.tmpy;
+  csegs(1,[['OFFSET','w']]);
+  put(2,1,'OFST DIST/SIDE','w','S');put(3,0,o?(o.nm+'NM '+(o.side==='L'?'LEFT':'RIGHT')):'[  ]',o?(tm?'y':'g'):'b');
+  rput(2,'START AT','w','S');rput(3,'PPOS','g');
+  put(4,1,'JOIN/LEAVE','w','S');put(5,0,'45°','g');rput(4,'END AT','w','S');
+  {const a=p&&p.legs.find(x=>x.seg==='arr'&&x.k==='wpt');rput(5,a?a.id:'APPR','g')}
+  if(o&&!tm){put(6,1,'ACTIVE','w','S');put(7,0,'OFST '+o.side+o.nm,'g')}
+  if(tm){put(13,0,'←ERASE','a');rput(13,'INSERT*','a')}else put(13,0,'<RETURN')},
+ lsk(s,n){const k=s+n,v=S.sp;
+  if(k==='L6'){if(S.tmpy)S.tmpy=null;S.page='FPLN';return ok()}
+  if(k==='R6'){if(S.tmpy){S.active=S.tmpy;S.tmpy=null;S.page='FPLN';return ok()}return}
+  if(k==='L1'){if(!v)return;if(!flying())return err('NOT ALLOWED');const q=edit();
+    if(v==='CLR'){if(!q.ofst)return err('NOT ALLOWED');delete q.ofst;return ok()}
+    const m=v.match(/^([LR])(\d{1,2})$/)||v.match(/^(\d{1,2})([LR])$/);if(!m)return err('FORMAT ERROR');
+    const side=/[LR]/.test(m[1])?m[1]:m[2],nm=+(/[LR]/.test(m[1])?m[2]:m[1]);if(nm<1||nm>50)return err('ENTRY OUT OF RANGE');
+    q.ofst={side,nm,pos0:FL.pos.slice(),ix0:FL.fromIx};return ok()}}};
 P.HOLD={render(){const p=cur(),l=p&&p.legs[S.hold];if(!l||l.k!=='hold'){S.page='FPLN';return P.FPLN.render()}
   const tm=!!S.tmpy&&!S.secMode,c=tm?'y':'b',mod=l.type==='MODIFIED',sz=x=>mod&&x?'L':'S';
   const time=l.time!=null?l.time:l.dist*60/holdTas(l),dist=l.dist!=null?l.dist:holdLen(l);   /* time converted at the hold ground speed */

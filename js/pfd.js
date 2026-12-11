@@ -46,7 +46,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     if(!ls)return null;const o={ident:ls.id||'',freq:ls.freq,crs:r.lsCrs!=null?r.lsCrs:(auto?ap.crs:null),loc:null,gs:null,dme:null};
     if(auto){const d=destRwy(),thr=d.r.pos,crsT=d.r.crs+(d.a.var||0),pos0=on?FL.pos:acState().pos,dist=gc(pos0,thr),ang=((brg(pos0,thr)-crsT+540)%360)-180;o.dme=dist;
       /* aircraft left of the course: localizer diamond to the right; above the glideslope: diamond low */
-      if(dist<25&&Math.abs(ang)<35){o.loc=ang/0.8;if(/^ILS/.test(p.appr))o.gs=(Math.atan2(alt-(d.tdze+50),Math.max(0.1,dist)*6076)/D2R-3)/0.4}}
+      if(dist<25&&Math.abs(ang)<35){o.loc=ang/0.8;if(/^ILS/.test(p.appr)){const G=typeof profGeo==='function'?profGeo():null,base=G?G.B[0][1]:d.tdze+50,gpa=G?Math.atan(G.fs/6076.12)/D2R:3;o.gs=(Math.atan2(alt-base,Math.max(0.1,dist)*6076)/D2R-gpa)/0.4}}}   /* the approach's glide path angle and TCH; a LOC approach has no glide slope */
     return o})();
   g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);fbwLs(g,EFIS.ls&&lsInfo?Object.assign({ls:true},lsInfo):{ls:false});g.restore();
 

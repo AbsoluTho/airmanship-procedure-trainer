@@ -133,6 +133,14 @@ def main():
         finish(ap)
         for n, q in ap.fx.items():
             if n in out['wpt'] and gc(out['wpt'][n], q) > 0.2: print('    NAME CLASH', n, 'also in an earlier airport, %.1f NM apart' % gc(out['wpt'][n], q))
+        # every ILS chart also publishes LOC (GS out) minima: a LOC approach of the same procedure for the FMS (no glide slope), placed
+        # right after its ILS, unless the chart file codes it itself (Tabuk LOC 24 / LOC 31)
+        ordered = {}
+        for k, v in ap.apprs.items():
+            ordered[k] = v
+            if v.get('type') == 'ILS' and k.startswith('ILS') and ('LOC' + k[3:]) not in ap.apprs:
+                ordered['LOC' + k[3:]] = dict(v, type='LOC')
+        ap.apprs = ordered
         out['wpt'].update(ap.fx); out['sids'][ap.id] = ap.sids; out['stars'][ap.id] = ap.stars; out['apprs'][ap.id] = ap.apprs
         out['rcrs'][ap.id] = ap.rcrs; out['nav'].update(ap.navs)
         if ap.id not in DBJ['apt']: out['var'][ap.id] = ap.var      # variation fitted to the runway bearing: the runway's true course is exact

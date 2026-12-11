@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.44)
+## Status: Phase 3 prototype (v0.25.45)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,10 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.45**:
+  - ND: in HDG/TRK with an intercept (NAV armed), the level-off arrow is placed along the path to be flown: on the track up to the intercept turn, then on the route (it no longer floats where the hidden track line was).
+  - OFFSET: its own page from LAT REV <OFFSET (like HOLD): OFST DIST/SIDE (L5, 5R...), START AT PPOS, 45° join/leave, END AT the start of the approach, ACTIVE line; ERASE/INSERT. The join now starts where the aircraft is when the offset is inserted, not where it was when typed (that left the aircraft beside the 45° join leg and it flew a Z onto it).
+  - LOC approaches: every ILS has its LOC (GS out) procedure in the FMS, right after it (LOC24, LOC31, LOC16CZ...; Tabuk's from the charts, the others generated): the localizer works, no glide slope signal (no G/S diamond on the PFD or ND, G/S never captures; it stays armed if APPR is pushed). The G/S deviation on the PFD and ND now uses the approach's angle and TCH (2.5° on ILS 24).
 - **v0.25.44**: localizer capture flown as the 25° bank arc: LOC* engages where that turn must start (ground radius from TAS and ground speed, wind included) and the turn follows the arc that rolls out on the course; the localizer modes turn at 25° of bank at the TAS (2.5°/s at 200 kt). Tabuk ILS 24, 90° intercept at 190 kt: LOC* 1.36 NM from the course, overshoot 0.03 NM, established in 38 s (before: 1.45 NM, 55 s); 160 kt 0.94 NM, 250 kt 1.84 NM; 45° at 190 kt: 18 s (before 37 s).
   - FCU: with HDG or TRK the active lateral mode and NAV armed (blue), the heading window stays live: it keeps the selected heading, the knob changes it directly (no 10 s preset) and the aircraft follows, until NAV engages and the window dashes. Pulling the knob there keeps the heading shown.
 - **v0.25.43**: VOR needles no longer creep with each key press on the ground: the FBW 800 ms needle lag runs only in flight (the ND redraws continuously); on the ground, paused, or for a newly tuned station the needle shows the bearing at once.
