@@ -23,16 +23,16 @@ function cstrList(P){P=P||vnPath();const p=S.active;if(!p||!P)return[];const out
    - FAF to the threshold: the final approach angle (3.00° unless the approach gives gpa: 2.50° on Tabuk ILS 24), exactly, from the
      chart's TCH over the threshold (tch, 50 ft by default). The FAF is
      the last approach fix at least 1000 ft above the TDZE (RAGMI on Tabuk VOR 13, not the MAP MA13; SOBOX on ILS 24);
-   - DECEL point to the FAF: about 1.7° (180 ft per NM, some 700 ft/min at idle), where the aircraft slows from 250 kt (or a speed
-     constraint) and is configured;
+   - FAF to the IF (the first fix of the approach): 3°;
+   - IF to the IAF (the first fix of the approach transition): 2°;
    - 3° up to the DES SPD LIM altitude (destination VERT REV, 250/10000 by default);
-   - about 100 ft per NM (some 600 ft/min) over the distance needed to slow from the descent speed to the limit speed (8 kt per NM);
-   - 3° up to the cruise level (T/D). Altitude constraints then reshape it (profileAlt). */
+   - 1° over the distance needed to slow from the descent speed to the limit speed (8 kt per NM);
+   - the idle descent gradient for the weight up to the cruise level (T/D). Altitude constraints then reshape it (profileAlt). */
 const FT_NM=6076.12/1;
 function finalFix(){const p=S.active;if(!p||!p.appr)return null;const tdze=destRwy().tdze,di=idxK(p,'dest');
   for(let i=di-1;i>0;i--){const l=p.legs[i];if(l.k==='wpt'&&l.alt&&l.seg==='arr'&&l.via===p.appr&&l.alt.v>=tdze+1000)return{ix:i,alt:l.alt.v}}return null}
 let _prof={k:null};
-function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed(2):'')+'|'+JSON.stringify(spdLim('des'))+'|'+(S.fuel&&S.fuel.zfw)+'|'+I().ci+'|'+(typeof decelNm==='function'?Math.round(decelNm()*2):0);
+function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed(2):'')+'|'+JSON.stringify(spdLim('des'))+'|'+(S.fuel&&S.fuel.zfw)+'|'+I().ci+'|'+(typeof decelNm==='function'?Math.round(decelNm()*2):0)+'|'+Math.round(flying()?gwNowF():0);
   if(_prof.k===k)return _prof;const tdze=destRwy().tdze,ap=p&&p.appr&&(APPRS[destId()]||{})[p.appr],gpa=ap&&ap.gpa||3,fs=Math.tan(gpa*D2R)*FT_NM,
     ff=finalFix();let dF=null;
   if(ff&&P){const pt=P.pts.find(q=>q.ix===ff.ix);if(pt)dF=P.sThr-pt.s}
@@ -41,18 +41,27 @@ function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed
      CI24 on Tabuk ILS 24, 7.5 NM out), so the path meets that level where the intercept is, not with a step at the fix */
   if(ff&&P){const cs=cstrList(P).filter(c=>c.ix<ff.ix&&c.alt&&c.alt.t==='@'&&p.legs[c.ix]&&p.legs[c.ix].seg==='arr');const c=cs[cs.length-1];
     if(c){const di=(c.alt.v-tdze-(ap&&ap.tch||50))/fs;if(di>dF&&di<=c.dc+0.01)dF=di}}
-  const lim=spdLim('des'),lw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gd=charSpeeds(lw).O,vd=typeof mgd!=='undefined'&&mgd.des?mgd.des():290;
-  /* the approach deceleration runs from the DECEL point (decelNm) to the FAF, at idle about 700 ft/min (180 ft per NM, some 1.7°) */
-  const dD=typeof decelNm==='function'?decelNm():dF+8,L2=Math.max(3,dD-dF),L1=Math.max(0,(vd-lim.spd)/8);
+  const lim=spdLim('des'),vd=typeof mgd!=='undefined'&&mgd.des?mgd.des():290,L1=Math.max(0,(vd-lim.spd)/8),
+    f3=Math.tan(3*D2R)*FT_NM,f2=Math.tan(2*D2R)*FT_NM,f1=Math.tan(1*D2R)*FT_NM;
+  /* IF: the first fix of the approach itself (CF15G on Gassim ILS 15); IAF: the first fix of the approach transition (GOKDU) */
+  const dOf=ix=>{if(ix<0||!P)return null;const pt=P.pts.find(q=>q.ix===ix);return pt?P.sThr-pt.s:null};
+  let dIF=null,dIAF=null;if(p&&p.appr){const di=idxK(p,'dest');
+    const iIF=p.legs.findIndex((l,i)=>i<di&&l.seg==='arr'&&l.via===p.appr&&l.k==='wpt'),iIAF=p.legs.findIndex((l,i)=>i<di&&l.seg==='arr'&&l.k==='wpt');
+    dIF=dOf(iIF);dIAF=dOf(iIAF);if(dIF!=null&&dIF<=dF+0.05)dIF=null;if(dIAF!=null&&dIAF<=(dIF??dF)+0.05)dIAF=null}
   /* break points [distance, altitude] going out from the threshold; beyond the last one the path rises at 3° */
   const tch=ap&&ap.tch||50,B=[[0,tdze+tch]];let d=dF,a=tdze+tch+fs*dF;B.push([d,a]);
-  d+=L2;a+=180*L2;B.push([d,a]);
-  if(a<lim.alt){d+=(lim.alt-a)/318;a=lim.alt;B.push([d,a])}
-  if(L1>0){d+=L1;a+=100*L1;B.push([d,a])}
-  _prof={k,B,dF,fs};return _prof}
+  if(dIF!=null){a+=f3*(dIF-d);d=dIF;B.push([d,a])}                                  /* FAF to the IF: 3° */
+  if(dIAF!=null&&a<lim.alt){const e=Math.min(dIAF,d+(lim.alt-a)/f2);a+=f2*(e-d);d=e;B.push([d,a])}   /* IF to the IAF: 2° */
+  if(a<lim.alt){d+=(lim.alt-a)/f3;a=lim.alt;B.push([d,a])}                           /* 3° up to the speed limit altitude */
+  if(L1>0){d+=L1;a+=f1*L1;B.push([d,a])}                                             /* 1° while slowing to the limit speed */
+  /* above it, up to the T/D: the idle descent gradient at the descent speed, which depends on the weight (3.0° at 64 t, steeper lighter,
+     shallower heavier: 3.1° at 55 t, 2.9° at 75 t) */
+  const gw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gi=Math.tan(3*Math.pow(64/Math.max(40,gw),0.3)*D2R)*FT_NM;
+  _prof={k,B,dF,fs,gi};return _prof}
+function idleGrad(){return profGeo().gi||318}
 function baseProfile(dtg){const G=profGeo(),B=G.B;if(dtg<=0)return B[0][1];
   for(let i=1;i<B.length;i++)if(dtg<=B[i][0]){const[d0,a0]=B[i-1],[d1,a1]=B[i];return a0+(a1-a0)*(dtg-d0)/Math.max(1e-6,d1-d0)}
-  const[dl,al]=B[B.length-1];return al+318*(dtg-dl)}
+  const[dl,al]=B[B.length-1];return al+(G.gi||318)*(dtg-dl)}
 function profileAlt(dtg){let a=baseProfile(dtg);const cs=cstrList().filter(c=>c.ph==='des'&&c.alt),dF=profGeo().dF;
   if(dtg<=dF+0.01)return a;   /* FAF to the runway: the final approach angle exactly */
   for(const c of cs)if(c.alt.t==='-'||c.alt.t==='@')a=Math.min(a,c.alt.v+318*Math.max(0,dtg-c.dc));   /* reach it at the waypoint on a 3° path */

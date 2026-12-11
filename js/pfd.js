@@ -60,7 +60,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
     fbwSpeed(g,{ias,on,bars:air,vmax,vls:sp&&sp.VLS,ap:sp&&sp.AP,amax:sp&&sp.AMAX,vfeNext:air?VFE_NEXT[FL.conf]:null,
       gd:air&&FL.conf==='0'?sp.GD:null,sBug:air&&(FL.conf==='1'||FL.conf==='1+F')?sp.S:null,fBug:air&&(FL.conf==='2'||FL.conf==='3')?sp.F:null,
-      v1:tko&&S.perf.v1?S.perf.v1:null,vr:tko&&S.perf.vr?S.perf.vr:null,tgt:tgt||null,tgtCol:sel?'c':'m',noUpper:air,
+      v1:tko&&S.perf.v1?S.perf.v1:null,vr:tko&&S.perf.vr?S.perf.vr:null,tgt:tgt||null,tgtCol:sel?'c':'m',noUpper:air,mar:air&&!sel&&FL.spdMar?FL.spdMar:null,
       label:air&&tgt&&S.phase!=='APPR'?[isM?'MACH':'SPEED',isM?'.'+String(Math.round(mTgt*100)).padStart(2,'0'):String(tgt)]:null,
       trend:on&&FL.ias>=30&&FL.stage!=='STOP'?(FL.acc||0)*10:null,mach:on?FL.mach:0,decel:on&&FL.stage==='ROLLOUT'&&!!LV.decel});
     g.restore()}

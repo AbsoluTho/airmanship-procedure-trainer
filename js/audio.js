@@ -86,11 +86,25 @@ const cockpitAudio = (() => {
     output = context.createGain();
     output.gain.value = 0.65;
     output.connect(context.destination);
+    keepWarm();
     try { const p = context.resume(); if (p && p.catch) p.catch(() => {}); } catch (error) {}
     // A sound started inside the tap itself unlocks playback on iPad and iPhone.
     const blip = context.createBufferSource();
     blip.buffer = context.createBuffer(1, 1, 22050);
     blip.connect(context.destination); blip.start(0);
+  }
+
+  // The callouts start right at the first sample ("one thousand": 18 ms). When nothing has played for a while, the device
+  // (iPad, Bluetooth headsets, many laptops) powers its audio output down and needs about 0.1 to 0.3 s to come back, so the
+  // start of the next callout was lost (the "one" of "one thousand"). A looping, inaudible noise (about -80 dB) keeps the
+  // output running the whole time the sound is on, so every callout plays from its first syllable.
+  function keepWarm() {
+    try {
+      const n = context.sampleRate, b = context.createBuffer(1, n, n), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 1e-4;
+      const src = context.createBufferSource();
+      src.buffer = b; src.loop = true; src.connect(context.destination); src.start(0);
+    } catch (error) { console.warn('Cockpit audio keep-warm:', error); }
   }
 
   // the whole sound set up again inside a tap: the silent keep-alive element, the spare player, the context and its buffers
