@@ -118,7 +118,7 @@ button{font:inherit;color:inherit}
 #nd,#pfd{position:absolute;left:5.973%;top:11.449%;width:87.389%;height:74.419%;display:block;background:#000}
 @media (prefers-reduced-motion:reduce){.knob{transition:none}}
 /* flight controls: slim bar under the deck and MCDU */
-.flight{flex:1 1 100%;max-width:calc(var(--deckw,740px) + 10px + var(--mw,410px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;
+.flight{flex:1 1 100%;max-width:calc(var(--deckw,740px) + 10px + var(--mw,410px) + 62px);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;
   display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;box-sizing:border-box}
 .fl-state{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font:500 12px var(--f-mono);color:var(--ink2)}
 .fl-state b{font:600 14px var(--f-display);letter-spacing:.08em;color:var(--accent)}
@@ -332,3 +332,60 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 #wxLive{margin:0 0 16px}#wxLive .wx-apts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:10px 0}#wxLive .wx-a{border:1px solid var(--line);border-radius:10px;padding:10px 12px}#wxLive .wx-a h3{margin:0 0 4px;font:700 18px/1.1 var(--f-display);letter-spacing:.06em}#wxLive .wx-a h3 small{font:500 12px var(--f-mono,monospace);color:var(--ink3);letter-spacing:0;margin-left:6px}#wxLive dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:6px 0 0;font-size:14px}#wxLive dt{color:var(--ink3)}#wxLive dd{margin:0}#wxLive .wx-sim{font-size:13px;margin:6px 0}#wxLive .wx-st{margin:0 0 6px;color:var(--ink3);font-size:13px}
 #wxLive .wx-m{margin:4px 0;font:500 13px/1.35 var(--f-mono,monospace);word-break:break-word}#wxLive .wx-n{margin:8px 0;color:var(--ink3);font-size:12px}
 #wxLive .wx-k{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#wxLive .wx-k input{flex:1 1 200px;min-width:0;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--bg,#111);color:inherit}
+/* ---------- overhead panel: a bar above the FCU; the map rolls down over the flying section; the chosen panel takes the FCU's place ---------- */
+.deck{position:relative}
+.ovhd-bar{flex:0 0 18px;display:flex;justify-content:center;gap:6px}
+.ovhd-btn{font:600 10px/1 var(--mono,monospace);letter-spacing:.08em;color:#cfd8e3;background:#141a21;border:1px solid #4b5866;border-radius:6px;padding:0 14px;height:18px;cursor:pointer}
+.ovhd-btn:hover,.ovhd-btn.on{color:#fff;border-color:#39d1ff}
+.ovhd-btn[hidden]{display:none}
+.ovhd-pnl{position:absolute;left:0;right:0;z-index:28;display:flex;justify-content:center;align-items:center;background:#46556a;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);border-radius:8px;overflow:hidden}
+.ovhd-pnl[hidden]{display:none}
+.ovhd-selin{position:relative;flex:none;border-radius:4px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)}
+.ovhd-selin img{display:block;width:100%;height:100%;-webkit-user-drag:none;user-select:none}
+.ovhd-lt{position:absolute;inset:0;pointer-events:none}
+.ovhd-lt svg{display:block;width:100%;height:100%}
+#ovhdLt [data-ovk]{pointer-events:all;cursor:pointer}
+#ovhdLt [data-ovk]:hover{fill:rgba(255,255,255,.06)}
+.ovhd{position:absolute;left:0;right:0;top:24px;bottom:0;z-index:30;display:flex;background:#222a33;border-radius:8px;overflow:hidden;
+  clip-path:inset(0 0 100% 0);visibility:hidden;transition:clip-path .38s ease,visibility 0s linear .38s}
+.ovhd.on{clip-path:inset(0 0 0 0);visibility:visible;transition:clip-path .38s ease}
+.ovhd-mapw{flex:1 1 0;min-width:0;min-height:0;display:flex;justify-content:center;align-items:center}
+.ovhd-map{position:relative;flex:0 0 auto;background:#3f4d5b;border-radius:6px;overflow:hidden}
+.ovhd-p{position:absolute;padding:0;border:0;margin:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ovhd-p{background:#4a5866;box-shadow:inset 0 0 0 1px rgba(0,0,0,.45)}
+.ovhd-p::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5);pointer-events:none}
+.ovhd-p img{display:block;width:100%;height:100%;object-fit:fill;-webkit-user-drag:none;pointer-events:none}
+.ovhd-blank{position:absolute;background:linear-gradient(#56667a,#4c5b6d);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)}
+.ovhd-p:hover,.ovhd-p:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:-2px;z-index:1}
+.ovhd-p.sel{outline:2px solid #39d1ff;outline-offset:-2px;z-index:1}
+
+/* ---------- the standard function button (the OVHD look): small mono capitals, dark, thin grey frame; ▾ opens, ▴ closes ---------- */
+.ovhd-btn,.dutoggle,.ecp-btn,.lv-btn,.pop-btn.pop-btn{font:600 10px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;color:#cfd8e3;background:#141a21;
+  border:1px solid #4b5866;border-radius:6px;height:18px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.pop-btn.pop-btn{padding:0 7px}
+.ovhd-btn:hover,.dutoggle:hover,.ecp-btn:hover,.lv-btn:hover,.pop-btn.pop-btn:hover{color:#fff;border-color:#7b8a9a;background:#141a21}
+.ovhd-btn.on,.dutoggle[aria-pressed="true"],.ecp-btn[aria-pressed="true"],.lv-btn[aria-pressed="true"]{color:#fff;border-color:#39d1ff;background:#141a21}
+
+/* ---------- MASTER WARN / MASTER CAUT: glareshield pushbuttons in a column left of the flying section ---------- */
+.mwc{flex:0 0 52px;display:flex;flex-direction:column;gap:10px;padding-top:24px}
+.mw-pb{width:52px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;cursor:pointer;
+  font:700 9.5px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.04em;background:#141414;border:2px solid #4a4f55;border-radius:5px;
+  box-shadow:inset 0 0 0 2px #050505,0 1px 3px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}
+.mw-pb.warn{color:#3b1414}.mw-pb.caut{color:#3a2a0c}
+.mw-pb.warn.lit{color:#ff2b2b;text-shadow:0 0 6px rgba(255,43,43,.9);animation:mwflash 1s steps(1) infinite}
+.mw-pb.caut.lit{color:#ffb000;text-shadow:0 0 6px rgba(255,176,0,.85)}
+@keyframes mwflash{50%{color:#3b1414;text-shadow:none}}
+
+/* ---------- MCDU + levers in one window: MCDU on the left, levers on the right, one height ---------- */
+.pop-combo{display:none}
+.pop-host>.pop-combo.pop-in{display:flex;align-items:stretch;background:#06090c}
+.pop-combo>.mcdu{width:36.1%;flex:none}
+.pop-combo>.lv-panel{position:relative;inset:auto;width:63.9%;flex:none;aspect-ratio:600/530;border-radius:0}
+.pop-btn.pop-lab{gap:5px}
+.pop-btn.pop-lab svg{width:12px;height:12px}
+.lv-btns{gap:4px}
+.lv-btns .lv-btn{padding:0 8px;letter-spacing:.05em}
+.lv-btns .pop-btn.pop-btn{padding:0 5px;letter-spacing:.05em}
+
+/* display self test (FlyByWire DisplayUnit): green ECAM text on the black screen */
+.du-test{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;background:#000;color:#00ff00;font-family:Ecam,"IBM Plex Mono",monospace;letter-spacing:.02em;pointer-events:none;text-align:center}

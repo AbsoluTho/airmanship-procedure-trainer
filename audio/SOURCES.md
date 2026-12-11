@@ -12,5 +12,6 @@ The source folder is [`sound/Originals/SFX`](https://github.com/flybywiresim/a32
 | `cabin-call.wav` | `cabincrewbell.wav` |
 | `ap-disconnect.wav` | `apdisengage.wav` |
 | `master-warning.wav` | `masterwarning.wav` |
+| `master-caution.wav` | `mastercaution.wav` |
 
 The audio manager keeps the same sound triggers and playback priorities. The cabin-call recording is a bell, not cabin crew speech.

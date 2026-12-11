@@ -71,14 +71,14 @@ function gearSvg(){const G='#3cff3c',B='#3ad7ff',R='#ff3b30',t=lvT,hit=lvHit;let
     [['UP',592,44,64,86],['DOWN',592,150,64,148]].forEach(([v,x,y,w,h])=>{const on=LV.gear===v;
       if(on)s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="none" stroke="${G}" stroke-width="4"/>`;s+=hit(x,y-30,w,h+(v==='UP'?30:40),'gear',v)})}
   return s}
-function drawGear(){const o=$('#lgPanel');if(!o)return;const pop=typeof POP!=='undefined'&&!!POP.wins.gear,on=LVP.gear||pop;o.hidden=!on;const b=$('#lgBtn');if(b)b.setAttribute('aria-pressed',String(on));
+function drawGear(){const o=$('#lgPanel');if(!o)return;const pop=typeof POP!=='undefined'&&!!POP.wins.gear,on=LVP.gear||pop;o.hidden=!on;const b=$('#lgBtn');if(b){b.setAttribute('aria-pressed',String(on));b.textContent=on?'LDG GEAR ▴':'LDG GEAR ▾'}
   if(!on)return;const h=gearSvg();if(o._h!==h){o.innerHTML=`<svg viewBox="10 0 650 333" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-label="Landing gear panel">${h}</svg>`;o._h=h}}
 /* shown over the SD (LEVERS button), or always when the panel is in its own window */
-function drawLevers(){const o=$('#lvPanel');if(!o)return;const pop=typeof POP!=='undefined'&&!!POP.wins.levers,on=LVP.on||pop;o.hidden=!on;
-  const b=$('#lvBtn');if(b){b.setAttribute('aria-pressed',String(on));b.textContent=LVP.on&&!pop?'SD':'LEVERS'}
+function drawLevers(){const o=$('#lvPanel');if(!o)return;const pop=typeof POP!=='undefined'&&!!(POP.wins.levers||POP.wins.mcdulv),on=LVP.on||pop;o.hidden=!on;
+  const b=$('#lvBtn');if(b){b.setAttribute('aria-pressed',String(on));b.textContent=LVP.on&&!pop?'LEVERS ▴':'LEVERS ▾'}
   if(!on)return;const h=leversSvg();if(o._h!==h){o.innerHTML=`<svg viewBox="0 0 600 530" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-label="Levers">${h}</svg>`;o._h=h}}
 function buildLevers(){const sd=$('#sd');if(!sd||$('#lvPanel'))return;const box=sd.parentElement,ewd=$('#ewd')&&$('#ewd').parentElement;
-  box.insertAdjacentHTML('beforeend',`<div class="lv-panel" id="lvPanel" hidden></div><div class="lv-btns"><button type="button" class="lv-btn" id="lvBtn" aria-pressed="false" title="Thrust levers, speed brake, flaps and engine masters">LEVERS</button><button type="button" class="lv-btn" id="lgBtn" aria-pressed="false" title="Landing gear panel on/off">LDG GEAR</button></div>`);
+  box.insertAdjacentHTML('beforeend',`<div class="lv-panel" id="lvPanel" hidden></div><div class="lv-btns"><button type="button" class="lv-btn" id="lvBtn" aria-pressed="false" title="Thrust levers, speed brake, flaps and engine masters">LEVERS ▾</button><button type="button" class="lv-btn" id="lgBtn" aria-pressed="false" title="Landing gear panel on/off">LDG GEAR ▾</button></div>`);
   if(ewd)ewd.insertAdjacentHTML('beforeend',`<div class="lg-panel" id="lgPanel" hidden aria-label="Landing gear panel"></div>`);
   const tap=e=>{const g=e.target.closest('[data-lv]');if(!g)return;lever(g.dataset.lv,g.dataset.v);drawLevers();drawGear()};
   /* a panel that is in its own window: the button brings that window to the front */

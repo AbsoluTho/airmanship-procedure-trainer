@@ -202,8 +202,8 @@ const triS=(x,y,col,fill,orient,sc=1)=>`<polygon class="${col}Line${fill?' Fill'
 /* Bleed/Cond Valve: V open in a vertical duct, H across it, D in transit */
 const valveS=(x,y,r,pos,css)=>`<g><circle cx="${x}" cy="${y}" r="${r}" class="${css}"/>${pos==='V'?pth(`M ${x},${y-r} l 0,${2*r}`,css):pos==='H'?pth(`M ${x-r},${y} l ${2*r},0`,css):pth(`M ${x-0.707*r},${y-0.707*r} l ${1.414*r},${1.414*r}`,css)}</g>`;
 /* systems state: the trainer simulates the engines, cabin pressure, EXT PWR and APU MASTER SW; the rest is shown normal */
-function sdSys(D){const air=D.air,el=S.elec||{},apu=!air&&!!el.apu;
-  return{air,gnd:!air,apu,apuBleed:apu,ext:!air&&!!el.ext,bat:[air||!!el.bat1,air||!!el.bat2],n2:D.E.map(e=>e.n2)}}
+function sdSys(D){const air=D.air,el=S.elec||{},A_=typeof APU!=='undefined'?APU:null,apu=A_?A_.avail:!air&&!!el.apu;
+  return{air,gnd:!air,apu,apuBleed:A_?apuBleedOpen():apu,apuMaster:A_?A_.master||A_.n>0:apu,ext:!air&&!!el.ext,bat:[air||!!el.bat1,air||!!el.bat2],n2:D.E.map(e=>e.n2)}}
 
 /* ---------- BLEED (SD/Pages/Bleed, 600 units) ---------- */
 function pgBleed(D){const Y=sdSys(D),xOpen=Y.apuBleed,prv=[!Y.apuBleed,!Y.apuBleed],pack=[true,true];
@@ -271,14 +271,16 @@ function pgPress(D){const c=D.cab,dP=c.dp,cv=c.vs,ca=c.alt,y=165,R=50,dpx=110,vs
     pack(1,47)+pack(2,478)+`</g>`}
 
 /* ---------- ELEC (SD/Pages/Elec, 600 units) ---------- */
-function pgElec(D){const Y=sdSys(D),AS=13.737375,gOk=D.E.map(e=>!e.fail);
+function pgElec(D){const Y=sdSys(D),AS=13.737375,E_=typeof elecCalc==='function'?elecCalc():null,gOk=E_?[E_.g1,E_.g2]:D.E.map(e=>!e.fail);
+  /* bus supply (green) or not (amber), from the electrical network of the overhead */
+  const ok=k=>!E_||!!E_[k];
   const W=(d,amber)=>`<path class="${amber?'Amber':'Green'}" d="${d}"/>`;
   const arrow=(x,y,dir,cls)=>{const c=cls?` class="${cls}"`:'';return dir==='up'?`<path${c} d="M${x} ${y}h${AS} l-6.8685 -8.99325z"/>`:dir==='down'?`<path${c} d="M${x} ${y}h-${AS} l6.8685 8.99325z"/>`:dir==='right'?`<path${c} d="M${x} ${y}v${AS} l8.99325 -6.8685z"/>`:`<path${c} d="M${x} ${y}v-${AS} l-8.99325 6.8685z"/>`};
   const box=(w,h)=>`<rect class="Box" width="${w}" height="${h}"/>`;
   const prop=(x,y,v,u,ok=true)=>grp(x,y,`<text class="Right ${ok?'Green':'Amber'}">${Math.round(v)}</text><text x="3.75" class="Cyan">${u}</text>`);
   const bus=(x,y,w,name,num,ok)=>grp(x,y,`<rect width="${w}" height="26.25" class="Bus"/><text x="${w/2}" y="21" class="QuiteLarge ${num?'Right':'Middle'} ${ok?'Green':'Amber'}">${name}</text>`+(num?`<text x="${w/2+3.75}" y="22" class="ExtraLarge ${ok?'Green':'Amber'}">${num}</text>`:''));
   const battery=(x,y,n,auto)=>grp(x,y,box(86.25,71.25)+`<text x="52.5" y="21.625" class="Right">BAT</text><text x="56.25" y="21.625" class="Large">${n}</text>`+
-    (auto?prop(52.5,43.125,28,'V')+prop(52.5,65.625,0,'A'):'<text x="43.125" y="41.25" class="Middle" dominant-baseline="middle">OFF</text>'));
+    (auto?prop(52.5,43.125,E_?E_.batV[n-1]:28,'V')+prop(52.5,65.625,E_?Math.abs(E_.batA[n-1]):0,'A'):'<text x="43.125" y="41.25" class="Middle" dominant-baseline="middle">OFF</text>'));
   const batWire=(x,y,closed)=>closed?grp(x,y,W('M0.3 0 h36.15 h-36.15')):'';
   const gen=(x,y,n,load)=>{const ok_=gOk[n-1],a=ok_?'':' Amber';return grp(x,y,box(86.25,93.75)+`<text x="54.375" y="22.5" class="Right${a}">GEN</text><text x="58.125" y="22.5" class="Large${a}">${n}</text>`+
     prop(54.375,45,ok_?load:0,'%',ok_)+prop(54.375,67.5,ok_?115:0,'V',ok_)+prop(54.375,90,ok_?400:0,'HZ',ok_))};
@@ -295,11 +297,12 @@ function pgElec(D){const Y=sdSys(D),AS=13.737375,gOk=D.E.map(e=>!e.fail);
     W('M56.25 117 v44.1 v-44.1')+W('M56.25 238.35 v29 v-29')+W('M536.25 117 v44.1 v-44.1')+W('M536.25 238.35 v29 v-29')+W('M138.57 279.32 h94.63 h-94.63')+
     W('M90.15 103.125 h168.69 v-44 v58.40 v-14.4')+W('M 341.16 103.125 h 166.66 h -166.66 v -42.52 v42.52')+
     arrow(258.84-AS/2,157.58,'up')+arrow(326.25,214.77,'left')+
-    (gOk[0]&&gOk[1]?W('M56.44 302.81 v42.5 v-42.5')+W('M536.25 302.81 v42.5 v-42.5'):gOk[0]?W('M56.44 302.81 v42.5 v-23.75 h479.81 v-20.75'):W('M536.25 302.81 v42.5 v-23.75 h-479.81 v-20.75'))+   /* one generator lost: bus tie */
+    (gOk[0]&&gOk[1]?W('M56.44 302.81 v42.5 v-42.5')+W('M536.25 302.81 v42.5 v-42.5'):gOk[0]?W('M56.44 302.81 v42.5 v-23.75 h479.81 v-20.75'):gOk[1]?W('M536.25 302.81 v42.5 v-23.75 h-479.81 v-20.75'):
+      E_&&(E_.ext||E_.apu)?W('M56.44 302.81 v18.75 h479.81 v-18.75')+W(E_.ext?'M361.9 390 v-68.44':'M215.6 367.5 v-45.94'):'')+   /* one generator lost: bus tie; no generator: EXT PWR or APU GEN through the bus tie */
     arrow(56.25-AS/2,303.77,'up','Green')+arrow(536.25-AS/2,303.77,'up','Green')+
-    battery(108.75,10,1,Y.bat[0])+battery(405,10,2,Y.bat[1])+bus(232.5,35,135,anyBat?'DC BAT':'XX',0,anyBat)+
-    bus(6,90,86.25,'DC',1,true)+bus(507.75,90,86.25,'DC',2,true)+bus(232.5,116.25,135,'DC ESS',0,true)+
-    bus(6,266.25,135,'AC',1,true)+bus(459,266.25,135,'AC',2,true)+bus(232.5,266.25,135,'AC ESS',0,true)+
+    battery(108.75,10,1,Y.bat[0])+battery(405,10,2,Y.bat[1])+bus(232.5,35,135,anyBat||ok('dcBat')?'DC BAT':'XX',0,ok('dcBat'))+
+    bus(6,90,86.25,'DC',1,ok('dc1'))+bus(507.75,90,86.25,'DC',2,ok('dc2'))+bus(232.5,116.25,135,'DC ESS',0,ok('dcEss'))+
+    bus(6,266.25,135,'AC',1,ok('ac1'))+bus(459,266.25,135,'AC',2,ok('ac2'))+bus(232.5,266.25,135,'AC ESS',0,ok('acEss'))+
     gen(13.125,345,1,gOk[1]?35:68)+gen(493.125,345,2,gOk[0]?33:66)+apuGen(168.75,367.5,Y.apu)+(Y.ext?extPwr(315,390):'')+
     trBox(13.125,161.25,1,75)+trBox(493.125,161.25,2,70)+trBox(213.75,161.25,3,0,true)+
     grp(330,161.25,'<text class="Medium" dominant-baseline="middle" x="0.9375" y="45">EMER GEN</text>')+
@@ -332,10 +335,12 @@ function pgHyd(D){const run=D.E.map(e=>e.n2>15&&!e.fail);
     tx(243,157,'PSI','Cyan Standard')+tx(481,157,'PSI','Cyan Standard'))+`</g>`}
 
 /* ---------- APU (SD/Pages/Apu, 600 units) ---------- */
-function pgApu(D){const Y=sdSys(D),on=Y.apu,n=on?100:0,egt=on?345:Math.round(satC()),egtD=Math.round(egt/5)*5,warn=1090;
+function pgApu(D){const Y=sdSys(D),A_=typeof APU!=='undefined'?APU:null,on=Y.apu,n=A_?Math.round(A_.n):on?100:0,egt=A_?Math.round(A_.egt):on?345:Math.round(satC()),egtD=Math.round(egt/5)*5,warn=1090,genOn=A_?A_.master:on;
   const nG={x:-1,y:50,min:0,max:120,r:50,sa:240,ea:60},eG={x:-1,y:50,min:3,max:11,r:50,sa:240,ea:90};
-  const gen=grp(105,100,(on?'<rect class="Box" width="100" height="111"/>':'')+'<text x="50" y="20" class="Center FontNormal">APU GEN</text>'+
-    (on?grp(60,55,'<text x="0" y="0" class="Right FontLarger Green">0</text><text x="0" y="25" class="Right FontLarger Green">115</text><text x="0" y="50" class="Right FontLarger Green">400</text>')+
+  /* APU GEN: its box with MASTER SW ON, the values once the APU is available */
+  const ld=typeof EL!=='undefined'&&(EL.ac1==='APU'||EL.ac2==='APU')?(EL.ac1==='APU'&&EL.ac2==='APU'?38:21):0,gv=on?[ld,115,400]:[0,0,0],gc=on?'Green':'Amber';   /* load: both AC buses about 38 % */
+  const gen=grp(105,100,(genOn?'<rect class="Box" width="100" height="111"/>':'')+'<text x="50" y="20" class="Center FontNormal">APU GEN</text>'+
+    (genOn?grp(60,55,`<text x="0" y="0" class="Right FontLarger ${gc}">${gv[0]}</text><text x="0" y="25" class="Right FontLarger ${gc}">${gv[1]}</text><text x="0" y="50" class="Right FontLarger ${gc}">${gv[2]}</text>`)+
       grp(70,55,'<text x="0" y="0" class="Cyan FontNormal">%</text><text x="0" y="25" class="Cyan FontNormal">V</text><text x="0" y="50" class="Cyan FontNormal">HZ</text>'):''));
   const bOpen=Y.apuBleed,psi=bOpen?Math.round(35/2)*2:0;
   const bleed=grp(420,153,'<rect class="Box" width="100" height="57"/><text x="50" y="22" class="Center FontNormal">BLEED</text>'+
@@ -354,7 +359,7 @@ function pgApu(D){const Y=sdSys(D),on=Y.apu,n=on?100:0,egt=on?345:Math.round(sat
     grp(80,13,'<text x="0" y="0" class="White Center FontNormal">EGT</text><text x="0" y="30" class="Cyan Center FontNormal" letter-spacing="-2">°C</text>')+tx(10,80,String(egtD),'FontLarger Left Green'));
   return`<g class="p-apu">`+tx(283,33,'APU','PageTitle','dominant-baseline="central"')+(on?grp(305,85,'<text x="0" y="0" class="Green FontTitle Center">AVAIL</text>'):'')+gen+bleed+
     grp(83,252,'<line class="Line Grey" x1="0" y1="0" x2="0" y2="26"/><line class="Line Grey" x1="-1" y1="0" x2="456" y2="0"/><line class="Line Grey" x1="455" y1="0" x2="455" y2="26"/>')+
-    nGauge+eGauge+grp(370,335,on?'<text class="Green FontNormal" x="0" y="60">FLAP OPEN</text>':'')+`</g>`}
+    nGauge+eGauge+grp(370,335,(A_?A_.flap>=1:on)?'<text class="Green FontNormal" x="0" y="60">FLAP OPEN</text>':'')+`</g>`}
 
 /* ---------- COND (SD/Pages/Cond, 768 units) ---------- */
 function pgCond(){const unit=(t,x,cab,trim,valve)=>grp(x,105,tx(47,23,t,'Large Center')+tx(26,56,String(cab),'Large Green')+tx(29,106,String(trim),'Standard Green')+

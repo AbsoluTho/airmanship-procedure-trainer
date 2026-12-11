@@ -239,7 +239,7 @@ async def run(url,b):
     await pg.click('#lgBtn');await pg.click('#lvBtn');assert await pg.evaluate("document.querySelector('#lgPanel').hidden&&document.querySelector('#lvPanel').hidden")
     await pg.evaluate("window.__ecam.show(false)")
     # pop-out windows: the MCDU, the levers and the landing gear panel each open in a window of their own; the displays stay in the page
-    assert await pg.evaluate("[...document.querySelectorAll('.pop-main')].map(b=>b.dataset.pop).sort().join()")=='gear,levers,mcdu','pop-out buttons'
+    assert await pg.evaluate("[...document.querySelectorAll('.pop-main')].map(b=>b.dataset.pop).sort().join()")=='gear,levers,mcdu,mcdulv','pop-out buttons'
     e0=await pg.evaluate("EC.on")
     async with pg.expect_popup() as pi: await pg.click('.pop-main[data-pop="mcdu"]')
     pop=await pi.value;await pop.wait_for_timeout(500)
@@ -371,12 +371,12 @@ async def run(url,b):
     SDCHK="""(()=>{const T={eng:'ENGINE',crz:'CRUISE',wheel:'WHEEL',fuel:'FUEL',door:'DOOR/OXY',fctl:'F/CTL',bleed:'BLEED',press:'CAB PRESS',elec:'ELEC',hyd:'HYD',apu:'APU',cond:'COND',sts:'STATUS'},bad=[];
       for(const g of Object.keys(T)){if(!window.SDP_PORTED.includes(g)){bad.push(g+' not ported');continue}window.__EC.page=g;drawEcam();const o=document.querySelector('#sdsvg');
         if(!o.textContent.includes(T[g])||o.querySelectorAll('text,path,line').length<3)bad.push(g)}window.__EC.page=null;drawEcam();return bad})()"""
-    await pg.evaluate("Object.assign(window.__S().elec,{bat1:true,bat2:true,ext:true,apu:true})")
+    await pg.evaluate("Object.assign(window.__S().elec,{bat1:true,bat2:true,ext:true});Object.assign(__apu,{master:true,n:100,flap:1,avail:true,t95:0,tAvail:0,egt:400})")
     bad=await pg.evaluate(SDCHK);assert bad==[],f'SD pages on the ground: {bad}'
     assert await pg.evaluate("(window.__EC.page='apu',drawEcam(),document.querySelector('#sdsvg').textContent.includes('AVAIL'))"),'APU AVAIL with the APU MASTER SW on the ground'
     assert await pg.evaluate("(window.__EC.page='elec',drawEcam(),document.querySelector('#sdsvg').textContent.includes('EXT PWR'))"),'EXT PWR shown on the ELEC page'
     assert await pg.evaluate("(window.__EC.page='sts',drawEcam(),document.querySelector('#sdsvg').textContent.includes('NORMAL'))"),'STATUS NORMAL'
-    await pg.evaluate("Object.assign(window.__S().elec,{ext:false,apu:false});window.__EC.page=null")
+    await pg.evaluate("Object.assign(window.__S().elec,{ext:false});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});window.__EC.page=null")
     await pg.click('[data-ecp="clr"]');await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG test'
     assert await pg.evaluate("!document.querySelector('#ecp').hidden"),'ECAM control panel shown over the ND with the ECAM'
     await pg.click('#duToggle');assert not await pg.evaluate("window.__EC.on"),'MCDU button returns to the MCDU'
@@ -714,6 +714,38 @@ async def run(url,b):
     await P('MENU');await P('L2');await P('R2');await P('L2');assert await pg.evaluate("window.__S().page")=='AOCWX','ATSU > AOC MENU > WX REQUEST'
     await P('ATC');assert await pg.evaluate("window.__S().page")=='ATCMENU','ATC COMM key: ATC MENU'
     await P('DATA');await P('L6');assert await pg.evaluate("window.__S().page")=='ETP','DATA INDEX 1: EQUITIME POINT'
+    # ELEC: COLD & DARK (BAT OFF, EXT PWR AVAIL), BAT on (DC only, screens dark), EXT PWR ON (AC: screens on); GEN FAULT with the engines off
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.click('#ovhdCold');await pg.wait_for_timeout(300)
+    assert await pg.evaluate("!__elec.EL().dcBat&&!__elec.EL().pwr.pfd&&__elec.EL().gpu&&!__elec.EL().ext"),'cold and dark: no power, EXT PWR available'
+    assert 'AVAIL' in await pg.evaluate("$('#ovhdLt').innerHTML"),'EXT PWR AVAIL lit in cold and dark'
+    await pg.click('#ovhdLt [data-ovk="bat1"]');await pg.click('#ovhdLt [data-ovk="bat2"]');await pg.wait_for_timeout(300)
+    assert await pg.evaluate("__elec.EL().dcBat&&__elec.EL().dcEss&&!__elec.EL().acEss&&!__elec.EL().pwr.pfd"),'batteries only: DC BAT and DC ESS, no AC, displays dark'
+    await pg.click('#ovhdLt [data-ovk="ext"]');await pg.wait_for_timeout(300)
+    assert await pg.evaluate("__elec.EL().ac1==='EXT'&&__elec.EL().ac2==='EXT'&&__elec.EL().pwr.pfd&&__elec.EL().pwr.sd&&__elec.DU.pfd.st==='test'&&!!document.querySelector('.du-test')"),'EXT PWR ON: AC buses powered, displays in self test'
+    await pg.evaluate("for(const k in __elec.DU)__elec.DU[k].t=0");await pg.wait_for_timeout(400)
+    assert await pg.evaluate("__elec.DU.pfd.st==='on'&&$('#pfd').style.filter===''&&!document.querySelector('.du-test')"),'self test over: displays on'
+    assert 'FAULT' in await pg.evaluate("$('#ovhdLt').innerHTML"),'GEN FAULT with the engines stopped'
+    # APU: MASTER SW, START; AVAIL at N 95 % + 2 s; APU GEN on the AC buses (EXT PWR off), APU BLEED
+    await pg.click('#ovhdLt [data-ovk="ext"]');await pg.click('#ovhdOpen');await pg.click('[data-ov="apu"]')
+    await pg.click('#ovhdLt [data-ovk="master"]');await pg.click('#ovhdLt [data-ovk="start"]')
+    assert await pg.evaluate("__apu.master&&__apu.start&&window.__EC&&(__EC.page||autoPage())==='apu'"),'APU MASTER SW and START ON, APU page'
+    await pg.evaluate("__apu.flap=1;__apu.n=99.9;__apu.t95=performance.now()/1000-3");await pg.wait_for_timeout(600)
+    assert await pg.evaluate("__apu.avail&&!__apu.start&&__elec.EL().ac1==='APU'&&__elec.EL().ac2==='APU'"),'APU AVAIL: APU GEN supplies both AC buses'
+    assert 'AVAIL' in await pg.evaluate("$('#ovhdLt').innerHTML"),'START AVAIL lit'
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="aircond"]');await pg.click('#ovhdLt [data-ovk="apuBleed"]')
+    assert await pg.evaluate("apuBleedOpen()"),'APU BLEED open'
+    await pg.click('#ovhdLt [data-ovk="apuBleed"]');await pg.click('#ovhdOpen');await pg.click('[data-ov="apu"]');await pg.click('#ovhdLt [data-ovk="master"]')
+    assert await pg.evaluate("!__apu.avail&&__elec.EL().ac1===null"),'MASTER SW OFF: AVAIL and the APU GEN lost'
+    await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdFcu')
+    # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
+    await pg.evaluate("__mw.warn(true);__mw.caut(true)");assert await pg.evaluate("$('#mwWarn').classList.contains('lit')&&$('#mwCaut').classList.contains('lit')"),'master lights on'
+    await pg.click('#mwWarn');await pg.click('#mwCaut');assert await pg.evaluate("!__mw.state().warn&&!__mw.state().caut&&!$('#mwWarn').classList.contains('lit')"),'pressing the master lights puts them out'
+    # overhead panel: rolls down over the flying section; a panel chosen on the map shows large in the FCU's place
+    await pg.click('#ovhdOpen');assert await pg.evaluate("OVS.open&&document.querySelectorAll('#ovhdMap [data-ov]').length===28"),'overhead: 28 panels on the map'
+    await pg.click('[data-ov="elec"]');assert await pg.evaluate("OVS.sel==='elec'&&!$('#ovhdSel').hidden&&$('#ovhdSelImg').naturalWidth>0||OVS.sel==='elec'"),'overhead: ELEC panel shown'
+    await pg.wait_for_function("$('#ovhdSelImg').complete&&$('#ovhdSelImg').naturalWidth===OVP.elec[2]")
+    assert await pg.evaluate("!OVS.open"),'choosing a panel rolls the map up'
+    await pg.click('#ovhdFcu');assert await pg.evaluate("!OVS.sel&&$('#ovhdSel').hidden"),'FCU: the panel is put away'
     await pg.evaluate("localStorage.removeItem('airmanship.stored.v1')")
     # METAR tab (the Cockpit 3D tab is gone): decoded reports for FROM, TO, ALTN
     await pg.evaluate("WX.metar.OEJN=metarParse('OEJN 081800Z 33014G24KT 6000 -TSRA BKN030CB SCT040 31/22 Q1009 TEMPO 3000 TSRA')")

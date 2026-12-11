@@ -9,9 +9,9 @@ const cockpitAudio = (() => {
     10: 'audio/10.wav', 5: 'audio/5.wav',
     above: 'audio/100-above.wav', minimums: 'audio/minimums.wav',
     retard: 'audio/retard.wav', cabin: 'audio/cabin-call.wav',
-    apDisconnect: 'audio/ap-disconnect.wav', warning: 'audio/master-warning.wav'
+    apDisconnect: 'audio/ap-disconnect.wav', warning: 'audio/master-warning.wav', caution: 'audio/master-caution.wav'
   };
-  const priorities = {cabin: 0, above: 2, minimums: 3, retard: 4, apDisconnect: 5, warning: 6};
+  const priorities = {cabin: 0, above: 2, minimums: 3, retard: 4, caution: 5, apDisconnect: 5, warning: 6};
   const audioVersion = 'fbw-20261116b';
   const priority = name => priorities[name] ?? 1;
   const buffers = {};

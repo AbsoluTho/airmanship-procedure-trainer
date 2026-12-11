@@ -1,0 +1,117 @@
+'use strict';
+/* ================= OVERHEAD PANEL =================
+   The overhead rolls down over the flying section (FCU, EFIS, PFD and ND): the whole forward overhead as a map of its panels,
+   and the panel chosen on it shown large in the FCU's place, above the map. Looking up, not down: the ECAM and the MCDU stay.
+   Panel pictures: FlyByWire A32NX documentation (flight deck, overhead panel), the A320neo of FlyByWire.
+   Lights and switches are added system by system on top of these pictures. */
+const OVP={   /* key: [picture, name, width, height] (pixels of the picture) */
+  adirs:['img/ov-adirs.webp','ADIRS',652,466],fctl1:['img/ov-fctl1.webp','FLT CTL 1',652,166],evac:['img/ov-evac.webp','EVAC',652,163],
+  emerelec:['img/ov-emerelec.webp','EMER ELEC PWR',652,177],gpws:['img/ov-gpws.webp','GPWS',652,160],rcdr:['img/ov-rcdr.webp','RCDR',652,136],
+  oxy:['img/ov-oxy.webp','OXYGEN',652,184],calls:['img/ov-calls.webp','CALLS',652,153],wiper:['img/ov-wiper.webp','WIPER',664,185],
+  fire:['img/ov-fire.webp','FIRE',1086,184],hyd:['img/ov-hyd.webp','HYD',1086,170],fuel:['img/ov-fuel.webp','FUEL',1086,158],
+  elec:['img/ov-elec.webp','ELEC',1086,262],aircond:['img/ov-aircond.webp','AIR COND',1086,281],antiice:['img/ov-antiice.webp','ANTI ICE',652,131],
+  press:['img/ov-press.webp','CABIN PRESS',652,177],extlt:['img/ov-extlt.webp','EXT LT',652,285],apu:['img/ov-apu.webp','APU',217,384],
+  signs:['img/ov-signs.webp','SIGNS',652,138],intlt:['img/ov-intlt.webp','INT LT',652,144],
+  fctl2:['img/ov-fctl2.webp','FLT CTL 2',652,163],cargosmoke:['img/ov-cargosmoke.webp','CARGO SMOKE',652,185],vent:['img/ov-vent.webp','VENTILATION',652,174],
+  engman:['img/ov-engman.webp','ENG MAN START',652,182],pa:['img/ov-pa.webp','PA / COCKPIT DOOR VIDEO',652,163],cargovent:['img/ov-cargovent.webp','CARGO VENT',652,242],
+  acp3:['img/ov-acp3.webp','3rd ACP',652,317]};
+/* the forward overhead as it is laid out (FlyByWire A32NX flight deck view): three columns, each one width, its panels edge to edge
+   at their own proportions so that frames, screws and border lines meet; blank plates (no picture) take up the rest, the side columns
+   ending level and the centre lower. The pictures are trimmed at the sides to their own frames (the rail screws of the neighbours cut off); red guard tabs of the panel above, along a top edge, are painted out rather than cut, so no label is lost.
+   The F/O wiper panel: the CAPT one's plate mirrored, its knob and RAIN RPLNT swapped sides (text kept) */
+OVP.wiper2=['img/ov-wiper2.webp','WIPER (F/O)',664,185];
+const OV_COLS=[{x:280,w:430,y:115,bottom:1480,items:['pa','adirs',['blank',1],'fctl1','evac','emerelec','gpws','rcdr','oxy','calls','wiper']},
+  {x:1745,w:425,y:95,bottom:1480,items:['acp3',['blank',0.44],['blank',0.56],'fctl2','cargovent','cargosmoke','vent','engman','wiper2']},
+  {x:710,w:1035,y:115,bottom:1580,items:[['blank',1],'fire','hyd','fuel','elec','aircond',['row','antiice','press'],['lower']]}];
+const OVS={open:false,sel:null};
+function ovLayout(){const L={},asp=k=>OVP[k][2]/OVP[k][3];let nb=0;
+  for(const c of OV_COLS){const{x,w}=c;
+    /* centre bottom block: EXT LT, APU, then INT LT over SIGNS, all one height */
+    const lowerH=w/(asp('extlt')+asp('apu')+1/(1/asp('intlt')+1/asp('signs')));
+    const hOf=it=>typeof it==='string'?w/asp(it):it[0]==='row'?w/(asp(it[1])+asp(it[2])):it[0]==='lower'?lowerH:0;
+    const fixed=c.items.reduce((a,it)=>a+hOf(it),0),wb=c.items.filter(it=>it[0]==='blank').reduce((a,it)=>a+it[1],0),free=c.bottom-c.y-fixed;
+    let y=c.y;
+    for(const it of c.items){
+      if(typeof it==='string'){L[it]=[x,y,w,hOf(it)];y+=hOf(it);continue}
+      if(it[0]==='blank'){const h=free*it[1]/wb;L['blank'+(nb++)]=[x,y,w,h];y+=h;continue}
+      if(it[0]==='row'){const h=hOf(it),w1=asp(it[1])*h;L[it[1]]=[x,y,w1,h];L[it[2]]=[x+w1,y,w-w1,h];y+=h;continue}
+      if(it[0]==='lower'){const H=lowerH,we=asp('extlt')*H,wa=asp('apu')*H,wr=w-we-wa,hi=wr/asp('intlt');
+        L.extlt=[x,y,we,H];L.apu=[x+we,y,wa,H];L.intlt=[x+we+wa,y,wr,hi];L.signs=[x+we+wa,y+hi,wr,H-hi];y+=H}}}
+  let x0=1e9,y0=1e9,x1=0,y1=0;for(const k in L){const r=L[k];x0=Math.min(x0,r[0]);y0=Math.min(y0,r[1]);x1=Math.max(x1,r[0]+r[2]);y1=Math.max(y1,r[1]+r[3])}
+  for(const k in L){const r=L[k];L[k]=[r[0]-x0,r[1]-y0,r[2],r[3]]}
+  return{L,W:x1-x0,H:y1-y0}}
+function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H}=ovLayout(),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
+  /* the bar above the FCU: OVHD opens (or closes) the map; FCU puts the chosen panel away */
+  const bar=document.createElement('div');bar.className='ovhd-bar';
+  bar.innerHTML='<button type="button" class="ovhd-btn" id="ovhdOpen" title="Overhead panel">OVHD ▾</button><button type="button" class="ovhd-btn" id="ovhdFcu" title="Put the panel away: back to the FCU" hidden>FCU ▴</button>';
+  deck.insertBefore(bar,deck.firstChild);
+  const pn=document.createElement('div');pn.className='ovhd-pnl';pn.id='ovhdSel';pn.hidden=true;
+  pn.innerHTML='<div class="ovhd-selin"><img id="ovhdSelImg" alt=""><div class="ovhd-lt" id="ovhdLt"></div></div>';deck.appendChild(pn);
+  const o=document.createElement('div');o.className='ovhd';o.id='ovhd';o.setAttribute('aria-label','Overhead panel');o.setAttribute('aria-hidden','true');
+  o.innerHTML='<div class="ovhd-mapw"><div class="ovhd-map" id="ovhdMap">'+
+    Object.keys(L).map(k=>{const r=L[k];if(!OVP[k])return'<div class="ovhd-blank" style="left:'+pc(r[0],W)+';top:'+pc(r[1],H)+';width:'+pc(r[2],W)+';height:'+pc(r[3],H)+'"></div>';return'<button type="button" class="ovhd-p" data-ov="'+k+'" title="'+OVP[k][1]+'" style="left:'+pc(r[0],W)+';top:'+pc(r[1],H)+';width:'+pc(r[2],W)+';height:'+pc(r[3],H)+'"><img src="'+OVP[k][0]+'" alt="'+OVP[k][1]+'"></button>'}).join('')+
+    '</div></div>';
+  deck.appendChild(o);
+  $('#ovhdOpen').addEventListener('click',()=>ovOpen(!OVS.open));$('#ovhdFcu').addEventListener('click',()=>{ovOpen(false);ovSel(null)});
+  $('#ovhdMap').addEventListener('click',e=>{const b=e.target.closest('[data-ov]');if(b){ovSel(b.dataset.ov);ovOpen(false)}});
+  pn.addEventListener('click',e=>{if(e.target.id==='ovhdSelImg'&&typeof ovPanelClick==='function')ovPanelClick(OVS.sel,e)});
+  addEventListener('resize',ovFit);new ResizeObserver(ovFit).observe(deck)}
+/* the map rolls down over the flying section; tapping a panel rolls it back up, leaving that panel in the FCU's place */
+function ovOpen(on){OVS.open=on;const o=$('#ovhd');if(!o)return;ovFitMap();o.classList.toggle('on',on);o.setAttribute('aria-hidden',on?'false':'true');
+  $('#ovhdOpen').textContent=on?'OVHD ▴':'OVHD ▾';$('#ovhdOpen').classList.toggle('on',on)}
+function ovSel(k){OVS.sel=k;const s=$('#ovhdSel');if(!s)return;s.hidden=!k;$('#ovhdFcu').hidden=!k;
+  document.querySelectorAll('#ovhdMap [data-ov]').forEach(b=>b.classList.toggle('sel',b.dataset.ov===k));
+  if(k){const p=OVP[k],im=$('#ovhdSelImg');im.src=p[0];im.alt=p[1]+' panel';$('#ovhdSel .ovhd-selin').style.aspectRatio=p[2]+'/'+p[3];ovFit()}}
+/* the panel covers the FCU row at least; a tall one (ADIRS, APU) grows down over the PFD and ND, up to 60 % of the deck */
+/* the map as large as the flying section allows, its proportions kept */
+function ovFitMap(){const m=$('#ovhdMap'),w=m&&m.parentElement;if(!m||!w)return;const{W,H}=ovLayout(),cw=w.clientWidth,ch=w.clientHeight;if(!cw||!ch)return;
+  const k=Math.min(cw/W,ch/H);m.style.width=Math.floor(W*k)+'px';m.style.height=Math.floor(H*k)+'px'}
+function ovFit(){ovFitMap();const s=$('#ovhdSel'),g=$('#deck .glare'),d=$('#deck');if(!s||!g||!d||!OVS.sel)return;const p=OVP[OVS.sel],w=d.clientWidth,gh=g.offsetHeight;
+  const h=Math.max(gh,Math.min(w*p[3]/p[2],d.clientHeight*0.6));s.style.top=g.offsetTop+'px';s.style.height=h+'px';
+  /* the picture keeps its proportions inside the frame (never stretched): as large as the frame allows, centred, grey around it */
+  const iw=Math.min(w-8,(h-8)*p[2]/p[3]),ih=iw*p[3]/p[2],si=$('#ovhdSel .ovhd-selin');si.style.width=iw+'px';si.style.height=ih+'px'}
+ovBuild();
+
+/* ================= overhead lights and pushbuttons =================
+   Each working panel lists its controls in picture pixels: a pushbutton square (x, y, size) with its upper legend (FAULT, AVAIL...)
+   and lower legend (OFF, ON, ALTN...) when lit, and what a press does. Drawn as an SVG over the picture (on the large panel and on the
+   map), so the lights scale with it; on the large panel the squares can be pressed. Lights need power (DC), except EXT PWR AVAIL. */
+const LC={w:'#f4f6f8',a:'#ffa21a',g:'#3dff6a',b:'#3fd6ff'};
+const pbS=(k,x,y,up,lo,s)=>({k,x,y,s:s||57,up,lo});
+const OVL={
+  elec:{ctl:[
+    pbS('comm',77,19,()=>null,()=>!OH.comm&&['OFF','w']),
+    pbS('galy',77,89,()=>null,()=>!OH.galy&&['OFF','w']),
+    pbS('gen1',191,182,()=>OH.gen1&&!EL.g1&&['FAULT','a'],()=>!OH.gen1&&['OFF','w']),
+    pbS('apuGen',376,182,()=>OH.apuGen&&!!(S.elec&&S.elec.apuRun)&&!EL.apu&&['FAULT','a'],()=>!OH.apuGen&&['OFF','w']),
+    pbS('bat1',457,26,()=>null,()=>!OH.bat1&&['OFF','w']),
+    pbS('bat2',516,26,()=>null,()=>!OH.bat2&&['OFF','w']),
+    pbS('busTie',516,145,()=>null,()=>!OH.busTie&&['OFF','w']),
+    pbS('ext',653,182,()=>EL.gpu&&!EL.ext&&['AVAIL','g',true],()=>EL.ext&&['ON','b',true]),
+    pbS('essAltn',743,51,()=>null,()=>OH.essAltn&&['ALTN','w']),
+    pbS('gen2',842,182,()=>OH.gen2&&!EL.g2&&['FAULT','a'],()=>!OH.gen2&&['OFF','w'])],
+   disp:[[324,42,86,23,()=>EL.batV&&EL.batV[0]],[618,42,82,23,()=>EL.batV&&EL.batV[1]]],
+   press:k=>{if(k==='ext'){if(!EL.gpu)return;OH.ext=!OH.ext}else OH[k]=!OH[k]}},
+  /* APU: MASTER SW (ON blue, FAULT), START (ON blue, AVAIL green) */
+  apu:{ctl:[pbS('master',71,93,()=>null,()=>APU.master&&['ON','b'],105),
+    pbS('start',71,238,()=>APU.avail&&['AVAIL','g'],()=>APU.start&&!APU.avail&&['ON','b'],105)],
+   press:k=>{if(k==='master')apuMaster();else apuStart()}},
+  /* AIR COND: APU BLEED (ON blue) */
+  aircond:{ctl:[pbS('apuBleed',515,199,()=>null,()=>OH.apuBleed&&['ON','b'])],press:k=>{OH[k]=!OH[k]}}};
+/* legend of a pushbutton: [text, colour, self-powered] */
+function ovLeg(x,y,w,h,L){if(!L)return'';const[t,c,self]=L;if(!self&&!(EL.pwr&&EL.pwr.ann))return'';
+  return`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#101214"/><text x="${x+w/2}" y="${y+h*0.78}" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="${h*0.82}" fill="${LC[c]}" style="filter:drop-shadow(0 0 2px ${LC[c]})">${t}</text>`}
+function ovSvg(k,live){const P=OVL[k],I=OVP[k];if(!P||!EL.pwr)return'';let s='';
+  for(const c of P.ctl){const f=c.s/57,ux=c.x+6*f,w=45*f;s+=ovLeg(ux,c.y+9*f,w,16*f,c.up())+ovLeg(ux,c.y+33*f,w,16*f,c.lo());
+    if(live)s+=`<rect data-ovk="${c.k}" x="${c.x}" y="${c.y}" width="${c.s}" height="${c.s}" fill="transparent"/>`}
+  for(const[x,y,w,h,v]of P.disp||[]){const n=v();if(n!=null)s+=`<text x="${x+w-14}" y="${y+h-3}" text-anchor="end" font-family="AirbusFCU,monospace" font-size="${h*0.95}" fill="#ff8a1e">${n.toFixed(1)}</text><text x="${x+w-3}" y="${y+h*0.55}" text-anchor="end" font-family="Helvetica Neue,Arial" font-size="${h*0.42}" fill="#ff8a1e">V</text>`}
+  return`<svg viewBox="0 0 ${I[2]} ${I[3]}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${s}</svg>`}
+/* redraw the lights where they changed: on the large panel and on the map */
+function ovLights(){for(const k in OVL){const b=$('#ovhdMap [data-ov="'+k+'"]');if(b){let d=b.querySelector('.ovhd-lt');if(!d){d=document.createElement('div');d.className='ovhd-lt';b.appendChild(d)}const h=ovSvg(k,false);if(d._h!==h){d.innerHTML=h;d._h=h}}}
+  const lt=$('#ovhdLt');if(lt){const h=OVS.sel&&OVL[OVS.sel]?ovSvg(OVS.sel,true):'';if(lt._h!==h){lt.innerHTML=h;lt._h=h}}}
+function ovPress(k){const P=OVL[OVS.sel];if(!P)return;P.press(k);if(typeof elecTick==='function')elecTick();if(typeof refreshAll==='function')refreshAll()}
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#ovhdLt [data-ovk]');if(r)ovPress(r.dataset.ovk)});
+/* COLD & DARK / READY: in the overhead bar */
+{const bar=$('.ovhd-bar');if(bar){const b=document.createElement('button');b.type='button';b.className='ovhd-btn';b.id='ovhdCold';
+  const lab=()=>{b.textContent=OH.ext||OH.bat1||OH.bat2?'COLD & DARK':'READY';b.title=b.textContent==='READY'?'Batteries and external power on':'Batteries and external power off (EXT PWR AVAIL)'};lab();
+  b.addEventListener('click',()=>{elecSet(b.textContent==='READY'?'ready':'cold');lab()});bar.appendChild(b);setInterval(lab,500)}}

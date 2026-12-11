@@ -799,7 +799,7 @@ function flightBtn(k){
     const n=+k.slice(4);
     FL.eoEng=FL.eoEng===n?null:n;
     S.eo=!!FL.eoEng;
-    if(S.eo)cockpitAudio.play('warning');
+    if(typeof masterCaut==='function')masterCaut(S.eo);else if(S.eo)cockpitAudio.play('warning');   /* ENG FAIL: level 2, MASTER CAUT and single chime */
   }
   else if(k==='td')flightSkip(()=>FL.s>=FL.td-5||FL.tdReached);
   else if(k==='appr')flightSkip(()=>FL.path.sThr-FL.s<=30);

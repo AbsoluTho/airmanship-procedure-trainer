@@ -19,6 +19,14 @@ const POP={wins:{},KEY:'airmanship.pop.v1',
         const h=sc.clientHeight/14,w=sc.clientWidth/24,fl=Math.min(h*0.98,w/0.6*0.98);mc.style.setProperty('--fl',fl+'px');mc.style.setProperty('--fs',fl*0.74+'px')},w:480,h:750,
       out:()=>{POP.ecam0=EC.on;if(!EC.on)ecamShow(true)},dock:()=>{if(POP.ecam0===false)ecamShow(false);POP.ecam0=null}},
     levers:{title:'Levers',el:()=>$('#lvPanel'),ar:600/530,overlay:true,btn:()=>$('.lv-btns'),after:'#lvBtn',fit:()=>{drawLevers()},w:680,h:601},
+    /* MCDU and levers together in one window (MCDU on the left, levers on the right), for a second screen beside the displays */
+    mcdulv:{title:'MCDU + levers',label:'MCDU+LEVERS',el:()=>{let c=$('#popCombo');if(!c){c=document.createElement('div');c.id='popCombo';c.className='pop-combo';c.hidden=true;($('#v-mcdu')||document.body).appendChild(c)}return c},
+      ar:563/880+600/530,overlay:true,btn:()=>$('.lv-btns'),after:'.pop-btn[data-pop="gear"]',w:1000,h:565,
+      before:()=>{['mcdu','levers'].forEach(k=>{if(POP.wins[k])popDock(k)})},
+      fit:()=>{POP.panels.mcdu.fit();drawLevers()},
+      out:()=>{const c=$('#popCombo');POP.combo=[];['#mcdu','#lvPanel'].forEach(q=>{const e=$(q),m=document.createComment('combo '+q);e.parentNode.insertBefore(m,e);c.appendChild(e);POP.combo.push([e,m])});
+        POP.panels.mcdu.out()},
+      dock:()=>{(POP.combo||[]).forEach(([e,m])=>{if(m.parentNode)m.parentNode.replaceChild(e,m)});POP.combo=null;const c=$('#popCombo');if(c)c.hidden=true;POP.panels.mcdu.dock()}},
     gear:{title:'Landing gear',el:()=>$('#lgPanel'),ar:650/333,overlay:true,btn:()=>$('.lv-btns'),after:'#lgBtn',fit:()=>{drawGear()},w:650,h:333}}};
 /* icons: a square with an arrow leaving it (open in a window), a square with an arrow entering it (back in the page) */
 const POP_ICO={out:'<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M12.5 9.5V14H2V3.5h4.5M9.5 2H14v4.5M14 2L7.5 8.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -27,7 +35,7 @@ function popGeo(){try{return JSON.parse(localStorage.getItem(POP.KEY))||{}}catch
 function popSave(id,w){try{if(!w||w.closed||!w.innerWidth)return;const g=popGeo(),r=POP.wins[id];g[id]={x:w.screenX,y:w.screenY,w:w.innerWidth,h:w.innerHeight,bare:r?!!r.bare:!!(g[id]&&g[id].bare)};localStorage.setItem(POP.KEY,JSON.stringify(g))}catch(e){}}
 function popCan(){return!(navigator.maxTouchPoints>0&&!matchMedia('(any-pointer:fine)').matches)}   /* not on a phone or tablet */
 function popRedraw(){if(typeof refreshAll==='function')refreshAll();if(typeof drawLevers==='function'){drawLevers();drawGear()}}
-function popOut(id,view){const P=POP.panels[id];if(!P||POP.wins[id])return false;const el=P.el();if(!el)return false;
+function popOut(id,view){const P=POP.panels[id];if(!P||POP.wins[id])return false;if(P.before)P.before();if(POP.wins.mcdulv&&(id==='mcdu'||id==='levers'))popDock('mcdulv');const el=P.el();if(!el)return false;
   const g=popGeo()[id]||{},feat=`popup=yes,width=${g.w||P.w},height=${g.h||P.h}`+(g.x!=null?`,left=${g.x},top=${g.y}`:'');
   let w=null;try{w=(view||window).open('','airmanship-'+id,feat)}catch(e){w=null}   /* opened from the window that was clicked */
   if(!w){if(typeof askConfirm==='function')askConfirm('Pop-up windows are blocked','Allow pop-ups for this site in the browser, then try again.','OK',()=>{});return false}
@@ -76,10 +84,10 @@ function popDock(id,closing){const rec=POP.wins[id];if(!rec)return;delete POP.wi
   if(P.dock)P.dock();P.fit();popRedraw();setTimeout(()=>{P.fit();popRedraw()},50)}
 /* pop-out button of each panel (PC only): on the panel, top left; for the levers and the gear panel, beside their LEVERS / LDG GEAR buttons */
 if(popCan())Object.keys(POP.panels).forEach(id=>{const P=POP.panels[id],el=P.el();if(!el)return;
-  const b=document.createElement('button');b.type='button';b.className='pop-btn pop-main'+(P.btn?' pop-inline':'');b.dataset.pop=id;b.innerHTML=POP_ICO.out;
+  const b=document.createElement('button');b.type='button';b.className='pop-btn pop-main'+(P.btn?' pop-inline':'')+(P.label?' pop-lab':'');b.dataset.pop=id;b.innerHTML=(P.label?P.label+' ':'')+POP_ICO.out;
   b.title='Open the '+P.title+' in its own window';b.setAttribute('aria-label',b.title);
   b.addEventListener('click',e=>{e.stopPropagation();if(POP.wins[id]){try{POP.wins[id].w.focus()}catch(x){}}else popOut(id,e.view)});
-  if(P.btn){const h=P.btn(),a=h&&h.querySelector(P.after);if(a)a.insertAdjacentElement('afterend',b);else if(h)h.appendChild(b)}else el.appendChild(b)});
+  if(P.btn){const h=P.btn(),a=h&&h.querySelector(P.after);   /* in panel order: MCDU+LEVERS goes after the gear's button */if(a)a.insertAdjacentElement('afterend',b);else if(h)h.appendChild(b)}else el.appendChild(b)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pop-dock]');if(b)popDock(b.dataset.popDock)});
 addEventListener('pagehide',()=>Object.keys(POP.wins).forEach(id=>{try{POP.wins[id].w.close()}catch(e){}}));
 window.__pop={POP,out:popOut,dock:popDock};
