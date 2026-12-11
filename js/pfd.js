@@ -26,7 +26,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
       FDB.r+=Math.max(-2.64*dt,Math.min(2.64*dt,dr-FDB.r));FDB.p+=Math.max(-5.34*dt,Math.min(5.34*dt,dp-FDB.p))}else{FDB.r=0;FDB.p=0}
     const trkM=on?((FL.trkT-(ac.vr||0))%360+360)%360:hdgM,dh=S.p2&&S.p2.radio>0?S.p2.radio:null;
     g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
-    fbwAttitude(g,{pitch,roll,on,hdg:hdgM,ra:on&&!FL.ground&&agl<2500?Math.max(0,agl):null,dh,ias,slip:0,
+    fbwAttitude(g,{attFail:typeof irOk==='function'&&!irOk(0),pitch,roll,on,hdg:hdgM,ra:on&&!FL.ground&&agl<2500?Math.max(0,agl):null,dh,ias,slip:0,
       fd:{show:fdOn,roll:FDB.r,pitch:FDB.p},fpv:FCU.trkFpa?{fpa:on?Math.atan2(FL.vs,Math.max(60,FL.gs)*101.27)/D2R:0,da:on?((FL.trkT-FL.hdgT+540)%360)-180:0}:null,
       hdgBug:!EFIS.fd&&!FCU.hdgMgd?(FCU.trkFpa?FCU.hdg+(trkM-hdgM):FCU.hdg):null,groundCursor:on&&FL.ground,
       tailstrike:on&&agl<=400&&ias>=50&&!['TAKEOFF','GA','CLB','PREFLIGHT'].includes(S.phase),bg:PC.bg});
@@ -58,7 +58,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     const isM=air&&FL.ver!=='SRS'&&!!FL.spdIsMach,mTgt=isM?(sel?FCU.spd:FL.ver==='EXP DES'?0.80:S.phase==='DES'?mgd.desM():mgd.crzM()):null;
     const tko=!on||['PREFLIGHT','TAKEOFF'].includes(S.phase)&&!(air&&agl>1500);
     g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
-    fbwSpeed(g,{ias,on,bars:air,vmax,vls:sp&&sp.VLS,ap:sp&&sp.AP,amax:sp&&sp.AMAX,vfeNext:air?VFE_NEXT[FL.conf]:null,
+    fbwSpeed(g,{fail:typeof adrOk==='function'&&!adrOk(0),ias,on,bars:air,vmax,vls:sp&&sp.VLS,ap:sp&&sp.AP,amax:sp&&sp.AMAX,vfeNext:air?VFE_NEXT[FL.conf]:null,
       gd:air&&FL.conf==='0'?sp.GD:null,sBug:air&&(FL.conf==='1'||FL.conf==='1+F')?sp.S:null,fBug:air&&(FL.conf==='2'||FL.conf==='3')?sp.F:null,
       v1:tko&&S.perf.v1?S.perf.v1:null,vr:tko&&S.perf.vr?S.perf.vr:null,tgt:tgt||null,tgtCol:sel?'c':'m',noUpper:air,mar:air&&!sel&&FL.spdMar?FL.spdMar:null,
       label:air&&tgt&&S.phase!=='APPR'?[isM?'MACH':'SPEED',isM?'.'+String(Math.round(mTgt*100)).padStart(2,'0'):String(tgt)]:null,
@@ -76,14 +76,14 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
     let vdev=null;if(air&&(['DES','APPR'].includes(S.phase)||S.phase==='CRZ'&&(FL.s>=FL.td-25||DESCENDING.includes(FL.ver)))&&!['G/S*','G/S','LAND','FLARE','ROLL OUT'].includes(FL.ver)&&FL.path){const dtg=FL.path.sThr-FL.s;
       if(dtg>0.5&&!(S.phase==='APPR'&&I().crz&&profileAlt(dtg)>=I().crz*100-50))vdev=alt-(profileAlt(dtg)+(alt-FL.alt))}   /* not in the approach phase before the T/D (diversion) */
     g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
-    fbwAltitude(g,{alt,std:EFIS.std,baro:EFIS.inhg?(baroHpa()*0.02953).toFixed(2):String(Math.round(baroHpa())),flash:climbAbove||descBelow,tgt:tgtA,tgtCol:tgtC,
+    fbwAltitude(g,{fail:typeof adrOk==='function'&&!adrOk(0),alt,std:EFIS.std,baro:EFIS.inhg?(baroHpa()*0.02953).toFixed(2):String(Math.round(baroHpa())),flash:climbAbove||descBelow,tgt:tgtA,tgtCol:tgtC,
       landElev:ld?groundElev()+(alt-FL.alt):null,mda,ra:air?Math.max(0,agl):null,vdev,metric:!!FCU.metric,metricTgt:FCU.alt});
-    fbwVs(g,{vs,ra:air?agl:null,bg:PC.bg});
+    fbwVs(g,{fail:typeof irOk==='function'&&!irOk(0),vs,ra:air?agl:null,bg:PC.bg});
     g.restore()}
 
   /* ---- heading tape: FlyByWire port (pfdfbw.js fbwHeading) ---- */
   g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
-  fbwHeading(g,{hdg:hdgM,trkDelta:on?((FL.trkT-FL.hdgT+540)%360)-180:null,sel:selHdgVal(),ils:EFIS.ls&&lsInfo?lsInfo.crs:null});
+  fbwHeading(g,{fail:typeof irOk==='function'&&!irOk(0),hdg:hdgM,trkDelta:on?((FL.trkT-FL.hdgT+540)%360)-180:null,sel:selHdgVal(),ils:EFIS.ls&&lsInfo?lsInfo.crs:null});
   g.restore();
   g.restore()}
 

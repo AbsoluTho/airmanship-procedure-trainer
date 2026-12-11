@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.64)
+## Status: Phase 3 prototype (v0.25.65)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,13 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.65**: ADIRS.
+  - Overhead ADIRS panel working: the three mode selectors OFF / NAV / ATT (the knob picture turns; tap its left half to turn it anticlockwise, its right half clockwise), IR and ADR pushbuttons of ADIRU 1, 3 and 2 (OFF white; IR FAULT amber when its ADIRU is selected on but has no power), the ON BAT light.
+  - OFF to NAV: the IR aligns, about 5 min near the equator up to 10 min at 73° (latitude of the departure airport); the ADR is available at once. ON BAT (amber) for the first 5 s of an alignment and whenever the ADIRS have only the batteries (no AC). ATT: attitude after about 30 s. Back to OFF loses the unit; NAV again starts a new alignment.
+  - ECAM memo IRS IN ALIGN X MN (> 7 MN above seven minutes) in green while an IR aligns; also APU AVAIL and APU BLEED memos.
+  - The MCDU IRS INIT, IRS MONITOR and IRS STATUS pages follow the alignment of the three IRs.
+  - COLD & DARK: selectors OFF; READY: NAV, aligned. COLD & DARK also leaves the FD off (its light dark until the pilot presses it) and the AP, A/THR, LOC, APPR and EXPED off; the FCU and EFIS lights need power.
+  - PFD and ND failure flags (FlyByWire PFD: red, flashing at 1 Hz for 9 s then steady), from ADIRU 1: no IR (aligning, OFF): no attitude sphere and red ATT, red HDG on the heading tape, red V/S; no ADR (OFF): red SPD and ALT on their tapes. ND without IR: red HDG, MAP NOT AVAIL, no compass.
 - **v0.25.64**: APU (MASTER SW, START, APU GEN, APU BLEED): the aircraft can be powered without ground power.
   - APU panel pushbuttons on the overhead: MASTER SW (ON blue; DC power needed), START (ON blue, AVAIL green). MASTER SW opens the air intake flap (about 4 s); START turns the APU once the flap is open: N reaches 100 % in about 45 s, the EGT peaks near 750 °C on the way and settles near 400 °C; at N 95 %, 2 s later, START ON goes out and AVAIL comes on.
   - APU GEN then supplies the AC buses through the BUS TIE (EXT PWR first when it is ON): from cold and dark, BAT 1 + 2, MASTER SW, START, and the displays come up with their self test once AVAIL.

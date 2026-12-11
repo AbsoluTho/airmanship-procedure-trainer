@@ -31,7 +31,13 @@ function fbwRollOffset(r){return Math.abs(r)>60?Math.max(0,41-35.87/Math.sin(Mat
 /* ---------- attitude: AttitudeIndicatorHorizon.tsx, AttitudeIndicatorFixed.tsx, FlightPathVector.tsx, PFD.tsx Mask1 ----------
    d: {pitch, roll, on, ground, hdg (deg), trk (deg), ra (ft, null when not shown), dh (ft or null), ias, fd:{show, roll, pitch} (bar offsets in
    FlyByWire units), fpv:{fpa, da} or null, hdgBug (deg or null), tailstrike, groundCursor, bg (background colour) } */
+const FBW_MASK1='m32.138 101.25c7.4164 13.363 21.492 21.652 36.768 21.652 15.277 0 29.352-8.2886 36.768-21.652v-40.859c-7.4164-13.363-21.492-21.652-36.768-21.652-15.277 0-29.352 8.2886-36.768 21.652zm-32.046 57.498h158.66v-158.75h-158.66z';
+/* failure flags (FlyByWire FlashOneHertz): red, flashing at 1 Hz for their first 9 s, then steady */
+const FBW_FLAG={};
+function fbwFlagOn(k,on){if(!on){delete FBW_FLAG[k];return false}const t=performance.now()/1000;if(FBW_FLAG[k]==null)FBW_FLAG[k]=t;return t-FBW_FLAG[k]>=9||Math.floor((t-FBW_FLAG[k])*2)%2===0}
 function fbwAttitude(g,d){
+  /* IR attitude not available (AttitudeIndicatorFixed): no sphere or symbols, red ATT */
+  if(d.attFail){fbwF(g,FBW_MASK1,'out');if(fbwFlagOn('att',true))fbwT(g,'ATT',75.893127,83.136955,'Largest','r','end');return}fbwFlagOn('att',false);
   const pitch=d.pitch,roll=d.roll,cx=68.814,cy=80.730;
   const yOff=Math.max(Math.min(fbwHorizonOffset(pitch),31.563),-31.563);
   /* --- RollGroup: rotate(-roll 68.814 80.730); drawn only near the attitude window (the mask is drawn unclipped over its edges, so no seam) --- */
@@ -93,7 +99,7 @@ function fbwAttitude(g,d){
   fbwF(g,sq,'out');[sq,wr,wl].forEach(p=>{g.strokeStyle=FBW.c.out;g.lineWidth=FBW.ow.Normal*FBW_MM;g.stroke(fbwP(p))});
   [wr,wl].forEach(p=>fbwF(g,p,'out'));[sq,wr,wl].forEach(p=>fbwS(g,p,'y'));
   /* --- Mask1: everything outside the attitude window --- */
-  fbwF(g,'m32.138 101.25c7.4164 13.363 21.492 21.652 36.768 21.652 15.277 0 29.352-8.2886 36.768-21.652v-40.859c-7.4164-13.363-21.492-21.652-36.768-21.652-15.277 0-29.352 8.2886-36.768 21.652zm-32.046 57.498h158.66v-158.75h-158.66z',d.bg||FBW.c.out,'evenodd');
+  fbwF(g,FBW_MASK1,d.bg||FBW.c.out,'evenodd');
   /* --- AttitudeIndicatorFixedUpper: roll scale and the fixed roll index --- */
   ['m98.645 51.067 2.8492-2.8509','m39.168 51.067-2.8492-2.8509','m90.858 44.839a42.133 42.158 0 0 0-43.904 0','m89.095 43.819 1.8313-3.1738 1.7448 1.0079-1.8313 3.1738',
    'm84.259 41.563 0.90817-2.4967-1.8932-0.68946-0.90818 2.4966','m75.229 39.142 0.46109-2.6165 1.9841 0.35005-0.46109 2.6165','m60.6 39.492-0.46109-2.6165 1.9841-0.35005 0.46109 2.6165',
@@ -109,6 +115,8 @@ const FBW_OverspeedBarberpole='m22.053-2.2648v-2.6206m-3.022-2.419v2.419h3.022v-
    d: {ias, on, bars (bands shown: airborne), vmax, vls, ap, amax, vfeNext, gd, sBug, fBug, v1, vr, tgt, tgtCol ('m'|'c'), noUpper, label, trend, mach, decel, mar ([lower, upper] managed DES speed range)} */
 const FBW_SPD={trend:0,show:false,t:null,mach:false};
 function fbwSpeed(g,d){
+  /* no airspeed (ADR): grey tape, red right outline, red SPD */
+  if(d.fail){fbwF(g,'m1.9058 123.56v-85.473h17.125v85.473z','grey');fbwS(g,'m19.031 38.086v85.473','r');if(fbwFlagOn('spd',true))fbwT(g,'SPD',17.756115,83.386398,'Largest','r','end');return}fbwFlagOn('spd',false);
   const v=Math.max(30,d.ias||0),R=42,off=x=>v-x;   /* y offset of a speed from the reference (positive: below) */
   fbwF(g,'m1.9058 123.56v-85.473h17.125v85.473z','grey');
   fbwS(g,'m19.031 38.086v'+(42.9+Math.max(Math.max(Math.min(d.ias||0,72.1),30)-30,0)),'w');
@@ -162,6 +170,8 @@ function fbwSpeed(g,d){
    7.5 units per 100 ft, display range +/-570 ft, tape x 117.75-130.85, y 38.086-123.56, reference y 80.82.
    d: {alt, std, baro (text), flash (altimeter reference flashing), tgt, tgtCol ('c'|'m'|'w'), landElev, mda, ra, vdev, metric, metricTgt} */
 function fbwAltitude(g,d){
+  /* no altitude (ADR): red outline, black readout, red ALT */
+  if(d.fail){fbwS(g,'m117.75 123.56h13.096v-85.473h-13.096','r');fbwF(g,'m131.35 85.308h-13.63v-8.9706h13.63z','out');if(fbwFlagOn('alt',true))fbwT(g,'ALT',131.16769,83.433167,'Largest','r','end');return}fbwFlagOn('alt',false);
   const a=d.alt,K=7.5/100,R=570;
   fbwF(g,'m130.85 123.56h-13.096v-85.473h13.096z','grey');
   g.save();g.beginPath();g.rect(115.23,38.086,20.35,85.474);g.clip();
@@ -220,6 +230,8 @@ function fbwVsY(v){const a=Math.abs(v),s=Math.sign(v);if(a<1000)return v/1000*-2
 /* d: {vs, ra} */
 function fbwVs(g,d){
   fbwF(g,'m151.84 131.72 4.1301-15.623v-70.556l-4.1301-15.623h-5.5404v101.8z','grey');
+  /* no vertical speed: red V/S, no scale */
+  if(d.fail){if(fbwFlagOn('vs',true))[['V',153.13206,77.501472],['/',153.13406,83.211388],['S',152.99374,88.870819]].forEach(([t,x,y])=>fbwT(g,t,x,y,'Largest','r','end'));return}fbwFlagOn('vs',false);
   ['m149.92 54.339v-1.4615h1.9151v1.4615z','m149.92 44.26v-1.4615h1.9151v1.4615z','m149.92 34.054v-1.2095h1.9151v1.2095z','m151.84 107.31h-1.9151v1.4615h1.9151z',
    'm151.84 117.39h-1.9151v1.4615h1.9151z','m151.84 127.59h-1.9151v1.2095h1.9151z'].forEach(p=>fbwF(g,p,'w'));
   ['m149.92 67.216h1.7135h0','m151.84 48.569h-1.9151h0','m151.84 38.489h-1.9151h0','m149.92 94.43h1.7135h0','m151.84 113.08h-1.9151h0','m151.84 123.16h-1.9151h0'].forEach(p=>fbwS(g,p,'w','Small'));
@@ -235,6 +247,8 @@ function fbwVs(g,d){
    7.555 units per 5 deg, display range +/-24 (+3 for the ticks), tape x 32.138-105.67, y 145.34-155.72.
    d: {hdg, trkDelta (track - heading, deg, or null), sel (selected heading/track or null), ils (ILS course or null)} */
 function fbwHeading(g,d){const h=d.hdg,K=7.555/5,wrap=a=>((a%360)+540)%360-180;
+  /* no heading: grey tape, red outline, red HDG */
+  if(d.fail){fbwF(g,'m32.138 145.34h73.536v10.382h-73.536z','grey');fbwS(g,'m32.138 156.23v-10.886h73.536v10.886','r');if(fbwFlagOn('hdg',true))fbwT(g,'HDG',75.926208,151.95506,'Largest','r','end');return}fbwFlagOn('hdg',false);
   fbwF(g,'m32.138 145.34h73.536v10.382h-73.536z','grey');
   g.save();g.beginPath();g.rect(32.138,145.34,73.536,10.382);g.clip();
   for(let k=Math.ceil((h-27)/5)*5;k<=h+27;k+=5){const x=(k-h)*K,big=((k%10)+10)%10===0;g.save();g.translate(x,0);fbwS(g,'m68.913 145.34v'+(big?4:4*0.42),'w');

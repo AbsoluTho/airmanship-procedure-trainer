@@ -52,7 +52,7 @@ P.IRSINIT={render(){const o=orig(),ref=o?DB.apt[o].pos:null,gps=acState().pos;
   if(ref){put(3,0,llLat(ref),'b');rput(3,llLon(ref),'b');cat(3,o,'g')}
   put(4,0,'LAT','w','S');rput(4,'LONG','w','S');cat(4,'GPS POSITION','w','S');
   put(5,0,llLat(gps),'g');rput(5,llLon(gps),'g');
-  const el=(Date.now()-S.irsT0)/1000,done=el>=ALIGN_S,on=S.irsRef?'REF':'GPS',pos=S.irsRef&&ref?ref:gps;
+  const el=(Date.now()-S.irsT0)/1000,done=typeof irsDone==='function'?irsDone():el>=ALIGN_S,on=S.irsRef?'REF':'GPS',pos=S.irsRef&&ref?ref:gps;
   [1,2,3].forEach(i=>{cat(4+2*i,`IRS${i} ${done?'ALIGNED':'ALIGNING'} ON ${on}`,'w','S');cat(5+2*i,fmtLL(pos),'g')});
   put(13,0,'<RETURN');if(!S.irsRef)rput(13,'ALIGN ON REF→','b')},
  lsk(s,n){if(s+n==='L6')return go('INIT');if(s+n==='R6'){if(S.irsRef)return;S.irsRef=true;S.irsT0=Date.now();return}return err('NOT ALLOWED')}};
@@ -336,7 +336,7 @@ P.POSMON={render(){const p=acState().pos,l=fmtLL(p);cput(1,'POSITION MONITOR');
   put(10,1,'IRS1','w','S');cat(10,'IRS2','w','S');rput(10,'IRS3','w','S');put(11,0,'NAV 0.0','g','S');cat(11,'NAV 0.0','g','S');rput(11,'NAV 0.0','g','S');
   rput(12,'SEL ','w','S');put(13,0,'<FREEZE');rput(13,'NAVAIDS>')},
  lsk(s,n){return err('NOT IN PROTOTYPE')}};
-P.IRSMON={render(){cput(1,'IRS MONITOR');const done=(Date.now()-S.irsT0)/1000>=ALIGN_S;
+P.IRSMON={render(){cput(1,'IRS MONITOR');const done=(typeof irsDone==='function'?irsDone():(Date.now()-S.irsT0)/1000>=ALIGN_S);
   [1,2,3].forEach(i=>{put(2*i,1,done?'NAV':'ALIGN','w','S');put(2*i+1,0,'<IRS'+i)})},lsk(s,n){return err('NOT IN PROTOTYPE')}};
 P.GPSMON={render(){const p=acState().pos;cput(1,'GPS MONITOR');
   [[2,'GPS1'],[8,'GPS2']].forEach(([r,g])=>{put(r,1,g+' POSITION','w','S');put(r+1,0,fmtLL(p),'g');put(r+2,1,'TTRK','w','S');cat(r+2,'UTC','w','S');rput(r+2,'GPS ALT','w','S');
