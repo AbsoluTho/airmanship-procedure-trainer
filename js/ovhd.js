@@ -5,21 +5,21 @@
    Panel pictures: FlyByWire A32NX documentation (flight deck, overhead panel), the A320neo of FlyByWire.
    Lights and switches are added system by system on top of these pictures. */
 const OVP={   /* key: [picture, name, width, height] (pixels of the picture) */
-  adirs:['img/ov-adirs.webp','ADIRS',652,462],fctl1:['img/ov-fctl1.webp','FLT CTL 1',652,162],evac:['img/ov-evac.webp','EVAC',652,159],
-  emerelec:['img/ov-emerelec.webp','EMER ELEC PWR',652,173],gpws:['img/ov-gpws.webp','GPWS',652,156],rcdr:['img/ov-rcdr.webp','RCDR',652,132],
-  oxy:['img/ov-oxy.webp','OXYGEN',652,180],calls:['img/ov-calls.webp','CALLS',652,140],wiper:['img/ov-wiper.webp','WIPER',664,181],
-  fire:['img/ov-fire.webp','FIRE',1086,180],hyd:['img/ov-hyd.webp','HYD',1086,166],fuel:['img/ov-fuel.webp','FUEL',1086,146],
-  elec:['img/ov-elec.webp','ELEC',1086,258],aircond:['img/ov-aircond.webp','AIR COND',1086,277],antiice:['img/ov-antiice.webp','ANTI ICE',652,127],
-  press:['img/ov-press.webp','CABIN PRESS',652,173],extlt:['img/ov-extlt.webp','EXT LT',652,281],apu:['img/ov-apu.webp','APU',217,380],
-  signs:['img/ov-signs.webp','SIGNS',652,134],intlt:['img/ov-intlt.webp','INT LT',652,140],
-  fctl2:['img/ov-fctl2.webp','FLT CTL 2',652,159],cargosmoke:['img/ov-cargosmoke.webp','CARGO SMOKE',652,181],vent:['img/ov-vent.webp','VENTILATION',652,161],
-  engman:['img/ov-engman.webp','ENG MAN START',652,178],pa:['img/ov-pa.webp','PA / COCKPIT DOOR VIDEO',652,159],cargovent:['img/ov-cargovent.webp','CARGO VENT',652,238],
-  acp3:['img/ov-acp3.webp','3rd ACP',652,313]};
+  adirs:['img/ov-adirs.webp','ADIRS',652,466],fctl1:['img/ov-fctl1.webp','FLT CTL 1',652,166],evac:['img/ov-evac.webp','EVAC',652,163],
+  emerelec:['img/ov-emerelec.webp','EMER ELEC PWR',652,177],gpws:['img/ov-gpws.webp','GPWS',652,160],rcdr:['img/ov-rcdr.webp','RCDR',652,136],
+  oxy:['img/ov-oxy.webp','OXYGEN',652,184],calls:['img/ov-calls.webp','CALLS',652,153],wiper:['img/ov-wiper.webp','WIPER',664,185],
+  fire:['img/ov-fire.webp','FIRE',1086,184],hyd:['img/ov-hyd.webp','HYD',1086,170],fuel:['img/ov-fuel.webp','FUEL',1086,158],
+  elec:['img/ov-elec.webp','ELEC',1086,262],aircond:['img/ov-aircond.webp','AIR COND',1086,281],antiice:['img/ov-antiice.webp','ANTI ICE',652,131],
+  press:['img/ov-press.webp','CABIN PRESS',652,177],extlt:['img/ov-extlt.webp','EXT LT',652,285],apu:['img/ov-apu.webp','APU',217,384],
+  signs:['img/ov-signs.webp','SIGNS',652,138],intlt:['img/ov-intlt.webp','INT LT',652,144],
+  fctl2:['img/ov-fctl2.webp','FLT CTL 2',652,163],cargosmoke:['img/ov-cargosmoke.webp','CARGO SMOKE',652,185],vent:['img/ov-vent.webp','VENTILATION',652,174],
+  engman:['img/ov-engman.webp','ENG MAN START',652,182],pa:['img/ov-pa.webp','PA / COCKPIT DOOR VIDEO',652,163],cargovent:['img/ov-cargovent.webp','CARGO VENT',652,242],
+  acp3:['img/ov-acp3.webp','3rd ACP',652,317]};
 /* the forward overhead as it is laid out (FlyByWire A32NX flight deck view): three columns, each one width, its panels edge to edge
    at their own proportions so that frames, screws and border lines meet; blank plates (no picture) take up the rest, the side columns
-   ending level and the centre lower. The pictures are trimmed to their own frames (the rail screws and bits of the neighbours cut off).
+   ending level and the centre lower. The pictures are trimmed at the sides to their own frames (the rail screws of the neighbours cut off); red guard tabs of the panel above, along a top edge, are painted out rather than cut, so no label is lost.
    The F/O wiper panel: the CAPT one's plate mirrored, its knob and RAIN RPLNT swapped sides (text kept) */
-OVP.wiper2=['img/ov-wiper2.webp','WIPER (F/O)',664,181];
+OVP.wiper2=['img/ov-wiper2.webp','WIPER (F/O)',664,185];
 const OV_COLS=[{x:280,w:430,y:115,bottom:1480,items:['pa','adirs',['blank',1],'fctl1','evac','emerelec','gpws','rcdr','oxy','calls','wiper']},
   {x:1745,w:425,y:95,bottom:1480,items:['acp3',['blank',0.44],['blank',0.56],'fctl2','cargovent','cargosmoke','vent','engman','wiper2']},
   {x:710,w:1035,y:115,bottom:1580,items:[['blank',1],'fire','hyd','fuel','elec','aircond',['row','antiice','press'],['lower']]}];
