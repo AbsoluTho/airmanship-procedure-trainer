@@ -91,7 +91,7 @@ const eoGd=()=>{const gw=flying()?gwNowF():gwNow();return gw?charSpeeds(gw).O:nu
 /* PROG: EO MAX in place of REC MAX, no OPT; VDEV in descent and approach */
 {const r0=P.PROG.render;P.PROG.render=function(){r0.call(this);
   if(S.eo){const m=eoMax();for(let c=COLS-17;c<COLS;c++)BUF[2][c]={ch:' ',c:'w',s:'L'};segs(3,COLS-17,[['-----','w'],['    ','w'],[m?'FL'+String(m).padStart(3,'0'):'-----',m?'m':'w'],[' ','w']])}
-  if(flying()&&!FL.ground&&FL.path&&['DES','APPR'].includes(S.phase)){const v=Math.round((FL.alt-profileAlt(FL.path.sThr-FL.s))/10)*10,t=(v>0?'+':' ')+String(v).padStart(4,' ');
+  if(flying()&&!FL.ground&&FL.path&&['DES','APPR'].includes(S.phase)&&!(S.phase==='APPR'&&I().crz&&profileAlt(FL.path.sThr-FL.s)>=I().crz*100-50)){   /* approach phase still before the T/D (a go-around toward the alternate, where the path beyond the T/D ran up to 100,000 ft and the VDEV read -98,000): no VDEV */const v=Math.round((FL.alt-profileAlt(FL.path.sThr-FL.s))/10)*10,t=(v>0?'+':' ')+String(v).padStart(4,' ');
     segs(5,COLS-14,[['VDEV=','w','S'],[t.padStart(5),'g'],['FT','w','S'],[' ','w']])}}}
 
 /* ---------- RTA (required time of arrival at a waypoint; FlyByWire CDU_RTA_Page, made functional) ---------- */
