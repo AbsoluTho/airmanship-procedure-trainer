@@ -102,14 +102,26 @@ function navTrk(P,L){const a=P.pts,sA=Math.min(P.len,FL.s);if(P.len-sA<0.3)retur
   const R=capR(),c=(m)=>brg(a[m-1].p,a[m].p);
   /* on a curve drawn as short steps (a DIR TO turn, a hold, an arc): the course of the chord 4 s ahead along the path (it turns
      smoothly with the curve, no step at each point) plus the same cross-track correction: one steady bank, no roll at each step */
-  const dv=m=>m>1&&m<a.length?Math.abs(((c(m)-c(m-1)+540)%360)-180):0,dP=dv(i-1),dN=dv(i),curve=a[i].s-a[i-1].s<1.5&&((dP>0.5&&dP<15)||(dN>0.5&&dN<15));
+  const dv=m=>m>1&&m<a.length?Math.abs(((c(m)-c(m-1)+540)%360)-180):0,dP=dv(i-1),dN=dv(i);let curve=a[i].s-a[i-1].s<1.5&&((dP>0.5&&dP<15)||(dN>0.5&&dN<15));
   /* the next real turn: a turn of more than 150° (a course reversal) is flown over the waypoint */
-  if(!curve&&i+1<a.length){const d=Math.abs(((c(i+1)-c(i)+540)%360)-180),lead=d>150?0:R*1.2*Math.tan(d/2*D2R)+(d>10?(FL.gs||200)*2.5/3600:0);if(a[i].s-sA<=Math.max(lead,0.02))i++}   /* + 2.5 s of roll-in */
-  const A=a[i-1].p,B=a[i].p,q=enu(A,FL.pos),e=enu(A,B),Ln=Math.hypot(e[0],e[1])||1,u=[e[0]/Ln,e[1]/Ln],x=u[0]*q[1]-u[1]*q[0],cB=curve?brg(posAt(P,sA).pos,posAt(P,Math.min(P.len,sA+Math.max(0.15,(FL.gs||200)*4/3600))).pos):brg(A,B),
+  /* also at the end of a curve (an arc ending at the turn onto the final): the turn there is anticipated like any other */
+  /* turning onto a curve (a DME arc entered at its first fix): the leg to roll out on is the chord from the fix to the point of the
+     curve one lead further on, where the turn ends, not the line of its first short step (which the arc bends away from: the
+     turn then overshot the arc) */
+  let Ao=null,Bo=null;
+  /* on a curve, the turn at its end is looked for a few steps ahead (the lead is longer than one step of the arc) */
+  if(curve){let j=i;while(j+1<a.length-1&&dv(j+1)<15&&a[j].s-sA<4)j++;if(j>i&&dv(j+1)>=15){const d=Math.abs(((c(j+1)-c(j)+540)%360)-180),
+      lead=d>150?0:R*1.2*Math.tan(d/2*D2R)+(d>10?(FL.gs||200)*2.5/3600:0);if(a[j].s-sA<=lead)i=j}}
+  if((!curve||dv(i+1)>=15)&&i+1<a.length){const leadOf=d=>d>150?0:R*1.2*Math.tan(d/2*D2R)+(d>10?(FL.gs||200)*2.5/3600:0),cv=a[i].s;
+    let d=Math.abs(((c(i+1)-c(i)+540)%360)-180),lead=leadOf(d);
+    if(i+2<a.length&&a[i+1].s-a[i].s<1.5&&dv(i+2)>0.5&&dv(i+2)<15&&d<=150){for(let k=0;k<2;k++){const Bp=posAt(P,Math.min(P.len,cv+Math.max(0.3,lead))).pos;
+        d=Math.abs(((brg(a[i].p,Bp)-c(i)+540)%360)-180);lead=leadOf(d);Ao=a[i].p;Bo=Bp}}
+    if(cv-sA<=Math.max(lead,0.02)){i++;curve=false}else{Ao=Bo=null}}   /* + 2.5 s of roll-in */
+  const A=Ao||a[i-1].p,B=Bo||a[i].p,q=enu(A,FL.pos),e=enu(A,B),Ln=Math.hypot(e[0],e[1])||1,u=[e[0]/Ln,e[1]/Ln],x=u[0]*q[1]-u[1]*q[0],cB=curve?brg(posAt(P,sA).pos,posAt(P,Math.min(P.len,sA+Math.max(0.15,(FL.gs||200)*4/3600))).pos):brg(A,B),
     ax=Math.abs(x),now=Math.abs(((FL.trkT-cB+540)%360)-180);
   /* the angle of the 25° bank circle tangent to the leg at this distance (the turn itself), 150° per NM close in (no hunting), and
      no more than 45° or the angle already flown, whichever is more (a turn in progress is not flattened) */
-  const th=Math.min(Math.acos(Math.max(-1,1-ax/(R*1.2)))/D2R,ax*150,Math.min(120,Math.max(45,now)));
+  const th=Math.min(Math.acos(Math.max(-1,1-ax/(R*1.2)))/D2R,ax*150,curve?120:Math.min(120,Math.max(45,now)));   /* on a curve (joining an arc) the turn is not flattened at 45° */
   return(cB+Math.sign(x)*th+360)%360}
 function capR(){const tas=Math.max(100,FL.tas||200)*0.5144,gs=Math.max(80,FL.gs||FL.tas||200)*0.5144;return tas*gs/(9.81*Math.tan(25*D2R))/1852}
 function navCapture(P){const al=activeLeg(P);if(!al)return false;const{q,xte,tae}=al,v=Math.max(150,FL.tas)/1.94384,R=v*v/(9.81*Math.tan(25*D2R))/1852;
@@ -320,7 +332,7 @@ function idleVs(r,gs){const base=idleBase()*(1+spbEff()),k=Math.max(1,gs/250);r=
    (about 600 ft/min): from 290 kt it starts some 700 ft above the limit. 200 ft margin, at least 500 ft. */
 /* idle descent physics (managed DES): through the air, each 100 ft per NM shallower than the idle gradient slows the aircraft about 0.31 kt/s
    (g x sin of the difference); the gradient that gives a deceleration of r kt per NM at the ground speed gs */
-function idleGradW(){const gw=gwNowF()>30?gwNowF():64;return idleGrad()*Math.pow(64/Math.max(40,gw),0.15)}
+function idleGradW(){const gw=gwNowF()>30?gwNowF():64;return idleGrad()*Math.pow(64/Math.max(40,gw),0.1)}
 function decelGrad(r,gs){return Math.max(0,idleGradW()-r*Math.max(100,gs)/(3600*0.00314))}
 function spdLimDecel(){if(!FL.spdLimOn)return false;const d=spdLim('des');return Math.abs((FL.spdT??0)-d.spd)<1}
 function spdLimLead(dv){if(dv<=0)return 500;const gs=Math.max(100,FL.gs);let r,vs;
@@ -665,13 +677,13 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
        100 ft per NM steeper; speed brakes add the drag of their position); at the lower margin the A/THR holds it with thrust */
     FL.marThr=false;
     /* the FMS builds the path for idle at the target speed (geometric segments included, as the real one plans them with its weight and
-       winds), so on the path the speed stays near the bug. What moves it is what the plan did not know: about a third of the wind
-       (the forecast error: the gradient through the air, vs against TAS, weighed 35 % against the ground one), so a strong headwind
+       winds), so on the path the speed stays near the bug. What moves it is what the plan did not know: about a quarter of the wind
+       (the forecast error: the gradient through the air, vs against TAS, weighed 25 % against the ground one), so a strong headwind
        makes the path shallower through the air and the speed decays, a tailwind the opposite; and a light aircraft decelerates on it
-       (idle gradient x (64 t / weight)^0.15). Only strong winds or a very light aircraft
+       (idle gradient x (64 t / weight)^0.1). Only strong winds or a very light aircraft
        reach a margin; at the lower one the A/THR holds it (FMA SPEED) */
     if(!FL.soe&&FL.ver==='DES'&&FL.spdMar){const P=FL.path,dtg=P?P.sThr-FL.s:0,G=P?Math.max(150,profileAlt(dtg+0.5)-profileAlt(Math.max(0,dtg-0.5))):idleGrad(),
-        gw=gwNowF()>30?gwNowF():64,gid=G*Math.pow(64/Math.max(40,gw),0.15),gG=-FL.vs*60/Math.max(100,FL.gs),gA=-FL.vs*60/Math.max(100,FL.tas||FL.gs),ga=gG+0.35*(gA-gG),
+        gw=gwNowF()>30?gwNowF():64,gid=G*Math.pow(64/Math.max(40,gw),0.1),gG=-FL.vs*60/Math.max(100,FL.gs),gA=-FL.vs*60/Math.max(100,FL.tas||FL.gs),ga=gG+0.25*(gA-gG),
         /* above the crossover the target is a Mach number, and the same Mach is more IAS lower down: the path is planned for the constant
            Mach descent, so on it the IAS rises with the Mach target (it used to stay put and drift to the lower margin until the IAS
            target took over) */
@@ -681,7 +693,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     /* managed DES outside the speed range (slowing to the speed limit or a constraint, or holding it): the A/THR holds the target with
        thrust when slow; when fast, idle, and the speed comes off by the same physics as on the path (so the deceleration segment of the
        path, about 1°, gives the 8 kt per NM it is planned for) */
-    else if(!FL.soe&&FL.ver==='DES'){const gA=-FL.vs*60/Math.max(100,FL.tas||FL.gs),gG=-FL.vs*60/Math.max(100,FL.gs),ga=gG+0.35*(gA-gG),
+    else if(!FL.soe&&FL.ver==='DES'){const gA=-FL.vs*60/Math.max(100,FL.tas||FL.gs),gG=-FL.vs*60/Math.max(100,FL.gs),ga=gG+0.25*(gA-gG),
         idle=Math.max(-1.6,Math.min(1.6,0.00314*(ga-idleGradW())-spbEff()*idleBase()*FL.gs/3600));
       rDes=Math.max(idle,Math.max(-1.6,Math.min(1.6*g3,(spdT-(FL.ias+(FL.iasR||0)*2))*0.35)))}
     if(FL.ver==='FLARE')rDes=Math.max(-1.5,Math.min(0,spdT-FL.ias));

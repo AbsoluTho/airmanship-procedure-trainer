@@ -58,7 +58,7 @@ function profGeo(){const p=S.active,P=vnPath(),k=planSig()+'|'+(P?P.sThr.toFixed
   /* while slowing to the limit speed: the gradient that gives 8 kt per NM at idle (the same model the guidance flies), about 1°
      (0.7° to 1.2° with the weight and the true airspeed there) */
   const gw=flying()?gwNowF():((S.fuel&&S.fuel.zfw)||60)+2.5,gi=Math.tan(3*Math.pow(64/Math.max(40,gw),0.3)*D2R)*FT_NM,gwW=gw>30?gw:64,
-    g8=Math.min(Math.tan(1.2*D2R)*FT_NM,Math.max(Math.tan(0.7*D2R)*FT_NM,gi*Math.pow(64/Math.max(40,gwW),0.15)-8*vd*(1+lim.alt/50000)/(3600*0.00314)));
+    g8=Math.min(Math.tan(1.2*D2R)*FT_NM,Math.max(Math.tan(0.7*D2R)*FT_NM,gi*Math.pow(64/Math.max(40,gwW),0.1)-8*vd*(1+lim.alt/50000)/(3600*0.00314)));
   const dLim=d;if(L1>0){d+=L1;a+=g8*L1;B.push([d,a])}const dDec=L1>0?d:null;
   /* above it, up to the T/D: the idle descent gradient at the descent speed, which depends on the weight (3.0° at 64 t, steeper lighter,
      shallower heavier: 3.1° at 55 t, 2.9° at 75 t) */
