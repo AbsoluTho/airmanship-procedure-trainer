@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.59)
+## Status: Phase 3 prototype (v0.25.60)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,9 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.60**: ALTN arrival and takeoff CG.
+  - ARRIVAL TO the alternate (LAT REV at the ALTN airport, ARRIVAL): the approaches, their VIAs and the STARs of the alternate can now be chosen, not only a runway. They are kept with the alternate (cyan), listed in the ALTN F-PLN between the alternate route and the airport, and drawn dashed cyan on the ND with their waypoints. ENABLE ALTN brings them into the active plan.
+  - Takeoff CG: every OFP flight now has a loadsheet TOCG beside its ZFWCG (OFP view, INIT B: TOW/TOCG), 0.4 to 2.0 % MAC away from the ZFWCG at random, to set the THS for takeoff from. INIT B keeps the fixed ZFWCG; FUEL PRED GW/CG shows the actual CG: the TOCG before takeoff, then moving as the fuel burns (back toward the ZFWCG with empty tanks).
 - **v0.25.59**: The FlyByWire MCDU pages this app did not have, taken from fbw-a32nx legacy_pages (GPL-3.0, like this app). Their templates are copied line for line and drawn by a small FBW template renderer (`js/mcdu7.js`: [color], {small}/{big}, {green}…{end}, the ← → arrows); the key logic is redone on this app's state.
   - **Nav:**
     - IRS STATUS 1-3 from IRS MONITOR, with FREEZE and NEXT IRS.
