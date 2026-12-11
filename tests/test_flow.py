@@ -736,6 +736,18 @@ async def run(url,b):
     assert await pg.evaluate("apuBleedOpen()"),'APU BLEED open'
     await pg.click('#ovhdLt [data-ovk="apuBleed"]');await pg.click('#ovhdOpen');await pg.click('[data-ov="apu"]');await pg.click('#ovhdLt [data-ovk="master"]')
     assert await pg.evaluate("!__apu.avail&&__elec.EL().ac1===null"),'MASTER SW OFF: AVAIL and the APU GEN lost'
+    # ADIRS: cold and dark selectors OFF; to NAV the IRs align (ON BAT on batteries alone), memo IRS IN ALIGN; READY: aligned
+    await pg.evaluate("__elec.set('cold')");await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.click('#ovhdLt [data-ovk="bat1"]');await pg.click('#ovhdLt [data-ovk="bat2"]')
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="adirs"]')
+    for k in ['sel0:1','sel2:1','sel1:1']:await pg.click('#ovhdLt [data-ovk="%s"]'%k)
+    await pg.wait_for_timeout(400)
+    assert await pg.evaluate("__adirs.ADU.every(u=>u.sel==='NAV'&&u.st==='align')&&__adirs.onBat()&&__adirs.min()>4&&!irsDone()"),'ADIRS to NAV: aligning, ON BAT'
+    assert 'ON BAT' in await pg.evaluate("$('#ovhdLt').innerHTML"),'ON BAT light'
+    await pg.evaluate("__elec.OH().ext=true");await pg.wait_for_timeout(400)
+    await pg.evaluate("__ecam.show(true)");assert await pg.evaluate("drawEcam(),true"),'EWD with the IRS memo'
+    await pg.evaluate("__adirs.ADU.forEach(u=>u.tEnd=0)");await pg.wait_for_timeout(400)
+    assert await pg.evaluate("irsDone()&&__adirs.min()===null"),'IRs aligned'
+    await pg.click('#ovhdLt [data-ovk="sel0:-1"]');await pg.wait_for_timeout(300);assert await pg.evaluate("__adirs.ADU[0].st==='off'&&!irsDone()"),'ADIRS 1 OFF'
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdFcu')
     # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
     await pg.evaluate("__mw.warn(true);__mw.caut(true)");assert await pg.evaluate("$('#mwWarn').classList.contains('lit')&&$('#mwCaut').classList.contains('lit')"),'master lights on'

@@ -96,6 +96,13 @@ const OVL={
   apu:{ctl:[pbS('master',71,93,()=>null,()=>APU.master&&['ON','b'],105),
     pbS('start',71,238,()=>APU.avail&&['AVAIL','g'],()=>APU.start&&!APU.avail&&['ON','b'],105)],
    press:k=>{if(k==='master')apuMaster();else apuStart()}},
+  /* ADIRS: IR and ADR pushbuttons (OFF white, FAULT amber) of ADIRU 1, 3, 2 (left to right), the mode selectors OFF / NAV / ATT, ON BAT */
+  adirs:{ctl:[[0,87],[2,285],[1,483]].flatMap(([u,x])=>[pbS('ir'+u,x,125,()=>ADU[u].st==='off'&&ADU[u].sel!=='OFF'&&['FAULT','a'],()=>ADU[u].irOff&&['OFF','w'],85),
+      pbS('adr'+u,x,371,()=>null,()=>ADU[u].adrOff&&['OFF','w'],85)]),
+   knobs:[[0,129],[2,327],[1,525]].map(([u,x])=>['sel'+u,x,302,54,()=>({OFF:0,NAV:55,ATT:110})[ADU[u].sel],ADK]),
+   lamps:[[270,37,112,51,()=>adirsOnBat()&&['ON BAT','a']]],
+   press:k=>{const m=k.match(/^(ir|adr)(\d)$/);if(m){const u=ADU[+m[2]];u[m[1]+'Off']=!u[m[1]+'Off'];return}
+     const q=k.match(/^sel(\d):(-?1)$/);if(q)adirsSel(+q[1],+q[2])}},
   /* AIR COND: APU BLEED (ON blue) */
   aircond:{ctl:[pbS('apuBleed',515,199,()=>null,()=>OH.apuBleed&&['ON','b'])],press:k=>{OH[k]=!OH[k]}}};
 /* legend of a pushbutton: [text, colour, self-powered] */
@@ -104,6 +111,11 @@ function ovLeg(x,y,w,h,L){if(!L)return'';const[t,c,self]=L;if(!self&&!(EL.pwr&&E
 function ovSvg(k,live){const P=OVL[k],I=OVP[k];if(!P||!EL.pwr)return'';let s='';
   for(const c of P.ctl){const f=c.s/57,ux=c.x+6*f,w=45*f;s+=ovLeg(ux,c.y+9*f,w,16*f,c.up())+ovLeg(ux,c.y+33*f,w,16*f,c.lo());
     if(live)s+=`<rect data-ovk="${c.k}" x="${c.x}" y="${c.y}" width="${c.s}" height="${c.s}" fill="transparent"/>`}
+  /* rotary selectors: the knob picture turned to its position; on the large panel, left half turns it anticlockwise, right half clockwise */
+  for(const[kk,cx,cy,r,ang,src]of P.knobs||[]){s+=`<image href="${src}" x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" transform="rotate(${ang()} ${cx} ${cy})"/>`;
+    if(live)s+=`<rect data-ovk="${kk}:-1" x="${cx-r}" y="${cy-r}" width="${r}" height="${2*r}" fill="transparent"/><rect data-ovk="${kk}:1" x="${cx}" y="${cy-r}" width="${r}" height="${2*r}" fill="transparent"/>`}
+  /* annunciator windows (ON BAT) */
+  for(const[x,y,w,h,v]of P.lamps||[]){const L=v();if(L&&EL.pwr&&EL.pwr.ann)s+=`<text x="${x+w/2}" y="${y+h*0.68}" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="${h*0.45}" fill="${LC[L[1]]}" style="filter:drop-shadow(0 0 2px ${LC[L[1]]})">${L[0]}</text>`}
   for(const[x,y,w,h,v]of P.disp||[]){const n=v();if(n!=null)s+=`<text x="${x+w-14}" y="${y+h-3}" text-anchor="end" font-family="AirbusFCU,monospace" font-size="${h*0.95}" fill="#ff8a1e">${n.toFixed(1)}</text><text x="${x+w-3}" y="${y+h*0.55}" text-anchor="end" font-family="Helvetica Neue,Arial" font-size="${h*0.42}" fill="#ff8a1e">V</text>`}
   return`<svg viewBox="0 0 ${I[2]} ${I[3]}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${s}</svg>`}
 /* redraw the lights where they changed: on the large panel and on the map */

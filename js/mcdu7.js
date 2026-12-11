@@ -36,7 +36,7 @@ FM_PAGES_SKIP.push('ATSUDL','COMMMENU','AOCMENU','AOCINIT','AOCINIT2','AOCWX','A
 
 /* =================================== NAV ======================================== */
 /* IRS STATUS (CDUIRSStatus): position, true track and GS, true and magnetic heading, wind, GPIRS; FREEZE holds the page */
-P.IRSSTAT={render(){const i=S.irsIx||1,fz=S.irsFz,a=fz?fz.a:acState(),al=(Date.now()-S.irsT0)/1000>=ALIGN_S,w=FL.wind||{dir:0,spd:0},v=!!al;
+P.IRSSTAT={render(){const i=S.irsIx||1,fz=S.irsFz,a=fz?fz.a:acState(),al=(typeof irsDone==='function'?irsDone():(Date.now()-S.irsT0)/1000>=ALIGN_S),w=FL.wind||{dir:0,spd:0},v=!!al;
   const tt=((a.hdg+a.vr)%360+360)%360,trk=FL.trkT!=null?FL.trkT:tt,gs=flying()?Math.round(FL.gs||0):0;
   mcT([[`IRS${i} ${fz?'FROZEN {small}AT{end} '+fz.t:''}`],['POSITION'],[v?fmtLL(a.pos)+'[color]green':'--°--.--/---°--.--[color]white'],
     ['TTRK','GS'],[v?trk.toFixed(1)+'[color]green':'---.-[color]white',v?gs+'[color]green':'---[color]white'],

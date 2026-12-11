@@ -176,6 +176,9 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   if(on&&(!FL.ground&&S.phase==='APPR'&&agl<800||FL.stage==='ROLLOUT'))rm.push(['LDG INHIBIT','m']);
   if(on&&FL.stage==='ROLLOUT'&&LV.gsArm)rm.push(['GND SPLRS','g']);else if(LV.gsArm)rm.push(['GND SPLRS ARMED','g']);   /* armed: green memo; extended on the landing roll */
   if(on&&typeof spbEff==='function'&&spbEff()>0)rm.push(['SPEED BRK','g']);
+  /* IRS IN ALIGN X MN while an IR aligns (> 7 MN above 7 minutes); APU AVAIL, APU BLEED */
+  if(typeof irsAlignMin==='function'){const m=irsAlignMin();if(m!=null)rm.push([m>7?'IRS IN ALIGN > 7 MN':'IRS IN ALIGN '+Math.max(1,Math.ceil(m))+' MN','g'])}
+  if(typeof APU!=='undefined'&&APU.avail)rm.push([typeof apuBleedOpen==='function'&&apuBleedOpen()?'APU BLEED':'APU AVAIL','g']);
   if(!on)rm.push(['PARK BRK','g']);
   if(on&&FCU.athr===false&&FL.stage==='AIR')rm.push(['A/THR OFF','a']);
   rm.forEach(([t,c],k)=>T(t,426,y0+k*dy,c,17))}
