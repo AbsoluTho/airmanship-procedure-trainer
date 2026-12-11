@@ -611,7 +611,11 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     /* diversion: a new CRZ FL entered on the PROG page in the go-around or approach phase, and the aircraft climbing toward it: climb phase */
     if(S.newCrzClb){if(!['GA','APPR'].includes(S.phase)||FL.alt>=crz-50)S.newCrzClb=false;
       else if(FL.vs>300&&['CLB','OP CLB','V/S','FPA','ALT CST*','ALT*','EXP CLB'].includes(FL.ver)&&(FL.ver!=='SRS')){S.phase='CLB';S.newCrzClb=false;S.apprArm=false;FL.desS=null;FL.spdLimOn=false;FL.spdKeep=null;FL.spdKeepIx=null;FL.spdCstOn={};FL.decVd=null;FL.gaFlap=false}}
-    if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-crz)<50)S.phase='CRZ';
+    /* a climb above the CRZ FL (ATC gives FL210 cruising at FL170): the CRZ FL follows the FCU altitude up, never down (FBW: a higher
+       FCU altitude with a climb mode engaged in CLB or CRZ updates the cruise level) */
+    if(['CLB','CRZ'].includes(S.phase)&&I().crz&&FCU.alt>I().crz*100+50&&FL.vs>100&&['CLB','OP CLB','V/S','FPA','EXP CLB','ALT*','ALT CST*'].includes(FL.ver)){
+      I().crz=Math.round(FCU.alt/100);if(S.phase==='CRZ')S.phase='CLB';if(FL.path&&typeof tdDist==='function'){FL.td=FL.path.sThr-tdDist();FL.tdReached=false}}
+    if(S.phase==='CLB'&&FL.ver==='ALT'&&Math.abs(FL.alt-I().crz*100)<50)S.phase='CRZ';
     if((S.phase==='CRZ'||S.phase==='CLB')&&FL.s>FL.path.len*0.4&&(vsT<0||FL.vs<-300)&&(DESCENDING.includes(FL.ver)||FL.ver==='V/S'||FL.ver==='FPA')&&FL.alt<crz-200){S.phase='DES';FL.desS=FL.s}   /* where the descent began: speed constraints passed before it (in cruise) no longer apply */
     if(S.phase==='DES'&&dtg<decelNm()&&['NAV','LOC*','LOC'].includes(FL.lat))S.phase='APPR';   /* DECEL: approach phase in NAV or LOC, else ACTIVATE APPR PHASE */
     /* ---- configuration (PM) ---- */

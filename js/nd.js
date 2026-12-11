@@ -14,7 +14,7 @@ function indicatedAltitude(alt){return EFIS.std?alt:alt+(baroHpa()-actualQnh())*
 /* VOR/ADF stations: manual RAD NAV tuning, otherwise the nearest station is autotuned */
 function navStation(n){const r=S.rad||{},sw=EFIS['nav'+n];if(sw==='OFF')return null;const ac=acState().pos,isA=sw==='ADF';
   const man=isA?r['adf'+n]:r['vor'+n];if(man&&man.id&&DB.nav[man.id])return{id:man.id,...DB.nav[man.id],adf:isA};
-  const list=Object.entries(DB.nav||{}).filter(([,x])=>isA?/NDB/.test(x.type):/VOR|TACAN/.test(x.type)).map(([id,x])=>({id,...x,d:gc(ac,x.pos),adf:isA})).sort((a,b)=>a.d-b.d);
+  const list=Object.entries(DB.nav||{}).filter(([id,x])=>(isA?/NDB/.test(x.type):/VOR|TACAN/.test(x.type))&&!(S.deselNav||[]).includes(id)).map(([id,x])=>({id,...x,d:gc(ac,x.pos),adf:isA})).sort((a,b)=>a.d-b.d);
   const st=list[n===1?0:1];return st&&st.d<200?st:null}
 const MODES=['LS','VOR','NAV','ARC','PLAN'];
 const EFIS_OPTS=['cstr','wpt','vord','ndb','arpt'];
