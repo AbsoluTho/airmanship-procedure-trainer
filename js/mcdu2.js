@@ -251,8 +251,8 @@ P.SECIDX={render(){cput(1,'SEC INDEX');put(3,0,'*COPY ACTIVE','b');rput(3,'INIT>
   if(k==='L1'){if(!S.active)return err('NOT ALLOWED');S.sec=clone(S.active);S.secOff=0;S.secMode=true;S.fpOffMain=S.fpOff;S.fpOff=0;return go('FPLN')}   /* the copy opens straight on the SEC F-PLN */
   if(k==='L2'){if(!S.sec)return err('NOT ALLOWED');S.secMode=true;S.fpOffMain=S.fpOff;S.fpOff=S.secOff||0;return go('FPLN')}
   if(k==='L3'&&S.sec){S.sec=null;return}
-  if(k==='L4'&&S.sec){if(flying()&&!FL.ground)S.sec.flownIx=secFlown(S.active,S.sec);S.active=S.sec;S.sec=null;S.tmpy=null;S.fpOff=0;if(flying()&&!FL.ground)FL.planNew=true;return}   /* in flight too: immediate return or diversion (path rebuilt from the present position) */   /* in flight too: immediate return or diversion (path rebuilt from the present position) */
-  if(k==='L6'&&S.sec){const a=S.active;if(flying()&&!FL.ground)S.sec.flownIx=secFlown(a,S.sec);S.active=S.sec;S.sec=a;S.tmpy=null;S.fpOff=0;if(flying()&&!FL.ground)FL.planNew=true;return}
+  if(k==='L4'&&S.sec){if(flying()&&!FL.ground)S.sec.flownIx=secFlown(S.active,S.sec);S.active=S.sec;S.sec=null;S.tmpy=null;S.fpOff=0;if(flying()&&!FL.ground)FL.planNew='sec';return}   /* in flight too: immediate return or diversion (path rebuilt from the present position) */   /* in flight too: immediate return or diversion (path rebuilt from the present position) */
+  if(k==='L6'&&S.sec){const a=S.active;if(flying()&&!FL.ground)S.sec.flownIx=secFlown(a,S.sec);S.active=S.sec;S.sec=a;S.tmpy=null;S.fpOff=0;if(flying()&&!FL.ground)FL.planNew='sec';return}
   return err('NOT IN PROTOTYPE')}};
 /* ---------- FUEL PRED ---------- */
 P.FUELPRED={render(){const f=S.fuel,pr=predict(),d=destId(),al=I().altn,D='---.-',T='----';
@@ -363,7 +363,7 @@ P.RWYPG={render(){const id=S.lookup.rwy;cput(1,'RUNWAY');put(2,1,'IDENT','w','S'
    F-PLN until INSERT. NAV engages when it is inserted. */
 function dirList(){const p=S.active;if(!p)return[];const from=flying()?FL.fromIx:0;
   return p.legs.map((l,ix)=>({l,ix})).filter(x=>x.ix>from&&(x.l.k==='wpt'||x.l.k==='dest')&&x.l.seg!=='map')}
-function directTo(id){if(!flying()||FL.ground)return err('NOT ALLOWED');
+function directTo(id){if(!flying()||FL.ground)return err('NOT ALLOWED');S.dirFinal=false;
   const isDest=S.active.legs.some(l=>l.k==='dest'&&l.id===id);   /* DIR TO the destination airport (after NEW DEST) */
   if(!isDest&&!fixReg(id))return err('NOT IN DATA BASE');
   S.tmpy=clone(S.active);const q=S.tmpy,from=FL.fromIx;let ti=q.legs.findIndex((l,ix)=>ix>from&&(l.k==='wpt'||l.k==='dest')&&l.id===id);
@@ -410,14 +410,14 @@ put(4,1,'WITH','w','S');if(S.dirAb)put(5,0,' ABEAM PTS','y');else put(5,0,'*ABEA
   if(k==='L1'){const v=S.sp;if(!v)return;if(!/^[A-Z0-9]{2,5}$/.test(v))return err('FORMAT ERROR');return directTo(v)}
   if(s==='L'&&n>=3&&n<3+dirRows()){const x=dirList()[(S.dirOff||0)+n-3];if(!x)return;return directTo(x.l.id)}   /* the waypoint beside the key */
   if(k==='L2'&&S.tmpy&&S.dirTo){if(S.sp==='CLR'){dirAbeam(false);return ok()}if(S.sp)return err('FORMAT ERROR');return dirAbeam(!S.dirAb)}
-  if(k==='R1'&&S.tmpy&&S.dirTo){const v=S.sp;if(!v){const lv=dirRadLive();if(lv==null)return err('NOT ALLOWED');dirRadSet(lv,true);return}   /* the present radial, kept up to date until INSERT */
+  if(k==='R1'&&S.tmpy&&S.dirTo){S.dirFinal=false;const v=S.sp;if(!v){const lv=dirRadLive();if(lv==null)return err('NOT ALLOWED');dirRadSet(lv,true);return}   /* the present radial, kept up to date until INSERT */
     if(v==='CLR'){dirRadSet(null);return ok()}if(!/^\d{1,3}$/.test(v)||+v>360)return err('FORMAT ERROR');dirRadSet(+v%360||360);return ok()}
-  if(k==='R2'&&S.tmpy&&S.dirTo){const sg=dirRadSuggest(S.dirTo);if(sg==null||S.sp)return err('NOT ALLOWED');dirRadSet(sg);return}   /* FINAL CRS: inbound on the extended final */
-  if(k==='L6'&&S.tmpy){S.tmpy=null;S.dirTo=null;S.dirRad=null;S.dirRadLive=false;S.dirAb=false;return ok()}
+  if(k==='R2'&&S.tmpy&&S.dirTo){const sg=dirRadSuggest(S.dirTo);if(sg==null||S.sp)return err('NOT ALLOWED');dirRadSet(sg);S.dirFinal=true;return}   /* FINAL CRS: inbound on the extended final */
+  if(k==='L6'&&S.tmpy){S.tmpy=null;S.dirTo=null;S.dirRad=null;S.dirRadLive=false;S.dirAb=false;S.dirFinal=false;return ok()}
   if(k==='R6'&&S.tmpy&&S.dirTo){const tp=S.tmpy.legs[dirTpIx(S.tmpy)];if(tp&&tp.radIn==null&&flying())Object.assign(tp,{pos:FL.pos.slice(),trk:FL.trkT,gs:FL.gs});   /* the turn starts where INSERT is pressed */
     if(S.dirAb)dirAbeam(true);if(S.dirRadLive){const lv=dirRadLive();if(lv!=null)dirRadSet(lv,true)}
-    const rin=S.dirRad!=null;S.active=S.tmpy;S.tmpy=null;S.dirTo=null;S.dirRad=null;S.dirRadLive=false;S.dirAb=false;
-    if(rin&&flying()){const vr=DB.apt[orig()].var||0;FCU.hdgMgd=false;FCU.hdg=Math.round(((FCU.trkFpa?FL.trkT:FL.hdgT)-vr+360)%360)||360;FL.lat=FCU.trkFpa?'TRK':'HDG';FL.latArm='NAV'}   /* RADIAL IN: present heading, NAV armed */
+    const rin=S.dirRad!=null,fin=rin&&S.dirFinal&&S.dirRad===dirRadSuggest(S.dirTo);S.active=S.tmpy;S.tmpy=null;S.dirTo=null;S.dirRad=null;S.dirRadLive=false;S.dirAb=false;S.dirFinal=false;
+    if(rin&&flying()){const vr=DB.apt[orig()].var||0;FCU.hdgMgd=false;FCU.hdg=Math.round(((FCU.trkFpa?FL.trkT:FL.hdgT)-vr+360)%360)||360;FL.lat=FCU.trkFpa?'TRK':'HDG';FL.latArm=fin?null:'NAV'}   /* RADIAL IN: present heading, NAV armed; FINAL CRS: present heading, NAV not armed (LOC/APPR does the capture) */
     else{FCU.hdgMgd=true;if(flying()){FL.lat='NAV';FL.latArm=null}}ok();return go('FPLN')}
   return err('NOT ALLOWED')},
  slew(d){const n=dirList().length;S.dirOff=Math.max(0,Math.min(Math.max(0,n-1),(S.dirOff||0)+d))}};
