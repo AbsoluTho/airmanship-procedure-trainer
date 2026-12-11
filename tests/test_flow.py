@@ -721,7 +721,9 @@ async def run(url,b):
     await pg.click('#ovhdLt [data-ovk="bat1"]');await pg.click('#ovhdLt [data-ovk="bat2"]');await pg.wait_for_timeout(300)
     assert await pg.evaluate("__elec.EL().dcBat&&__elec.EL().dcEss&&!__elec.EL().acEss&&!__elec.EL().pwr.pfd"),'batteries only: DC BAT and DC ESS, no AC, displays dark'
     await pg.click('#ovhdLt [data-ovk="ext"]');await pg.wait_for_timeout(300)
-    assert await pg.evaluate("__elec.EL().ac1==='EXT'&&__elec.EL().ac2==='EXT'&&__elec.EL().pwr.pfd&&__elec.EL().pwr.sd&&$('#pfd').style.filter===''"),'EXT PWR ON: AC buses and displays powered'
+    assert await pg.evaluate("__elec.EL().ac1==='EXT'&&__elec.EL().ac2==='EXT'&&__elec.EL().pwr.pfd&&__elec.EL().pwr.sd&&__elec.DU.pfd.st==='test'&&!!document.querySelector('.du-test')"),'EXT PWR ON: AC buses powered, displays in self test'
+    await pg.evaluate("for(const k in __elec.DU)__elec.DU[k].t=0");await pg.wait_for_timeout(400)
+    assert await pg.evaluate("__elec.DU.pfd.st==='on'&&$('#pfd').style.filter===''&&!document.querySelector('.du-test')"),'self test over: displays on'
     assert 'FAULT' in await pg.evaluate("$('#ovhdLt').innerHTML"),'GEN FAULT with the engines stopped'
     await pg.click('#ovhdFcu')
     # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
