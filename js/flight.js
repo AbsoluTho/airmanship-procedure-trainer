@@ -501,9 +501,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
          the path is then rejoined no faster than the idle rate that holds the speed, so the constraint is kept */
       if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias),lim=spdLimDecel(),r=lim?8:6.5;
           /* about 6.5 kt per NM (8 kt per NM, about 600 ft/min, for the DES SPD LIM), eased over the last knots, held until 1 kt above */
-          /* the path (and its altitude constraints) comes first: above the path by more than 100 ft the deceleration does not shallow the
-             descent, the speed then comes back more slowly at idle on the steeper path */
-          if(over>1&&FL.alt-profileAlt(dtg)<100)vsT=Math.max(vsT,-idleVs(over>3?r:Math.max(4,over+3.5),FL.gs));
+          /* the speed comes first: the deceleration shallows the descent even above the path (the aircraft ends high, VDEV down, and
+             rejoins the path at idle once the speed is reached) */
+          if(over>1)vsT=Math.max(vsT,-idleVs(over>3?r:Math.max(4,over+3.5),FL.gs));
         else if(FL.cst&&FL.cst.spd!=null&&FL.ias>=FL.cst.spd-2)vsT=Math.max(vsT,-idleVs(0,FL.gs))}
       else if(FL.opSmall&&FL.ver==='OP DES')vsT=-1000;else FL.soe=true;   /* THR IDLE, speed on elevator */
       if(fl!=null&&FL.alt-fl<capBand){FL.ver='ALT CST*';FL.capAlt=fl;FL.verArm=['DES']}else if(fl==null&&FL.alt-A<capBand)FL.ver='ALT*'}
