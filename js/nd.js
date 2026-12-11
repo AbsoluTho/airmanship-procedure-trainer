@@ -281,7 +281,7 @@ function ndRoseRadio(g,V,k){const ac=V.ac,hdg=ac.hdg,vor=V.m==='VOR',r=S.rad||{}
     if(ls){freq=ls.freq;ident=ls.id||'';crs=r.lsCrs!=null?r.lsCrs:(auto?ap.crs:null);
       if(auto){const d=destRwy(),thr=d.r.pos,crsT=d.r.crs+(d.a.var||0),pos0=flying()?FL.pos:ac.pos,dist=gc(pos0,thr),ang=wrap(brg(pos0,thr)-crsT);
         if(dist<25&&Math.abs(ang)<35){ilsOk=true;cdi=ang/0.8*5;   /* in VOR degrees for the common scale: 0.8 deg of LOC = 1 dot */
-          if(/^ILS/.test(p.appr)){const alt0=flying()?FL.alt:(d.tdze),gsAng=Math.atan2(alt0-(d.tdze+50),Math.max(0.1,dist)*6076)/D2R;gs=(gsAng-3)/0.4}}}}}
+          if(/^ILS/.test(p.appr)){const G=typeof profGeo==='function'?profGeo():null,base=G?G.B[0][1]:d.tdze+50,gpa=G?Math.atan(G.fs/6076.12)/D2R:3,alt0=flying()?FL.alt:(d.tdze),gsAng=Math.atan2(alt0-base,Math.max(0.1,dist)*6076)/D2R;gs=(gsAng-gpa)/0.4}}}}}
   const col=vor?NC.b:NC.m,sh='#000';
   g.save();g.translate(V.cx,V.cy);g.scale(k,k);g.translate(-384,-384);g.lineCap='round';g.lineJoin='round';
   const P=(d,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.stroke(new Path2D(d))};
@@ -320,7 +320,10 @@ function pseudoWpts(){try{const out=[],crz=I().crz*100;if(!S.active||!S.active.a
        none in HDG / TRK or any other lateral mode */
     const along=d=>at(s0+d),nav=FL.lat==='NAV';
     if(!nav){if(['HDG','TRK','RWY TRK','GA TRK'].includes(FL.lat)&&((climbing&&A>alt0)||(desc&&A<alt0))){   /* HDG / TRK: on the green track line */
-      const d=Math.max(0,(A-alt0)/(FL.vs||1)*60*FL.gs/3600);out.push({k:climbing?'up':'dn',c:A===crz?'w':'b',pos:dst(FL.pos,FL.trkT,d)})}}
+      /* with an intercept (NAV armed, the track line replaced by the intercept path): on the track up to the intercept point, then on the
+         route beyond it, so the arrow always sits on a drawn line */
+      const d=Math.max(0,(A-alt0)/(FL.vs||1)*60*FL.gs/3600),ig=typeof interceptGeo==='function'?interceptGeo():null,dI=ig?gc(FL.pos,ig.I):null;
+      out.push({k:climbing?'up':'dn',c:A===crz?'w':'b',pos:ig&&d>dI-ig.L?at(ig.s+(d-(dI-ig.L))*0.98):dst(FL.pos,FL.trkT,d)})}}
     else if(ct!=null){const up=ct>alt0+30||FL.verArm.includes('CLB')&&ct>=alt0-30;
       if(Math.abs(ct-alt0)>30&&Math.abs(FL.vs)>200){const d=Math.max(0,(ct-alt0)/FL.vs*60*FL.gs/3600);out.push({k:up?'up':'dn',c:'m',pos:along(d)})}
       /* start of climb (cyan) or descent (white) again at the constraint waypoint */

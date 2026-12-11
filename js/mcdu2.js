@@ -145,8 +145,8 @@ function tdInfo(){try{if(flying()){if(FL.s>=FL.td)return{d:0,t:utcStr(FL.utc0+FL
 function perfNav(s,n,prev,next){if(s==='L'&&n===6&&prev){go(prev);return true}if(s==='R'&&n===6&&next){go(next);return true}return false}
 function gwNow(){const f=S.fuel;return f.zfw!=null&&f.block!=null?f.zfw+f.block-(f.taxi??0.2):null}
 function apprArmRow(){if(!['CLB','CRZ','DES'].includes(S.phase))return false;
-  if(S.apprArm){put(12,1,'CONFIRM','a','S');put(13,0,'*APPR PHASE','a')}else{put(12,1,'ACTIVATE','w','S');put(13,0,'{APPR PHASE','b')}return true}
-function apprArmLsk(s,n){if(s+n!=='L6'||!['CLB','CRZ','DES'].includes(S.phase))return false;if(S.apprArm){S.phase='APPR';S.apprArm=false;go('PERFAPPR')}else S.apprArm=true;return true}
+  put(12,1,'ACTIVATE','w','S');put(13,0,'*APPR PHASE','b');return true}   /* one press activates the approach phase */
+function apprArmLsk(s,n){if(s+n!=='L6'||!['CLB','CRZ','DES'].includes(S.phase))return false;S.phase='APPR';S.apprArm=false;go('PERFAPPR');return true}
 P.PERFCLB={render(){const i=I(),q=S.p2,pr=predict();ttl('CLB',phaseIs('CLB'));
   put(2,0,'ACT MODE','w','S');put(3,0,q.clbSel?'SELECTED':'MANAGED','g');
   put(4,0,'CI','w','S');put(5,0,i.ci!=null?String(i.ci):'---',i.ci!=null?'b':'w');
@@ -245,10 +245,10 @@ function secFlown(A,B){const f=A.legs[FL.fromIx];if(!f)return -1;let best=-1;
   for(let j=0;j<B.legs.length;j++){const l=B.legs[j];if(l.k===f.k&&l.id===f.id&&(best<0||Math.abs(j-FL.fromIx)<Math.abs(best-FL.fromIx)))best=j}
   if(best<0){for(let j=0;j<B.legs.length;j++){const l=B.legs[j];if(l.seg==='dep'||l.k==='orig')best=j}}return best}
 /* ---------- SEC INDEX and SEC F-PLN ---------- */
-P.SECIDX={render(){cput(1,'SEC INDEX');put(3,0,'{COPY ACTIVE','b');rput(3,'INIT>');put(5,0,'<SEC F-PLN');rput(5,'PERF>');
+P.SECIDX={render(){cput(1,'SEC INDEX');put(3,0,'*COPY ACTIVE','b');rput(3,'INIT>');put(5,0,'<SEC F-PLN');rput(5,'PERF>');
   if(S.sec){put(7,0,'*DELETE SEC','b');put(9,0,'*ACTIVATE SEC','b');put(13,0,'*SWAP ACTIVE','b')}},
  lsk(s,n){const k=s+n;
-  if(k==='L1'){if(!S.active)return err('NOT ALLOWED');S.sec=clone(S.active);S.secOff=0;return}
+  if(k==='L1'){if(!S.active)return err('NOT ALLOWED');S.sec=clone(S.active);S.secOff=0;S.secMode=true;S.fpOffMain=S.fpOff;S.fpOff=0;return go('FPLN')}   /* the copy opens straight on the SEC F-PLN */
   if(k==='L2'){if(!S.sec)return err('NOT ALLOWED');S.secMode=true;S.fpOffMain=S.fpOff;S.fpOff=S.secOff||0;return go('FPLN')}
   if(k==='L3'&&S.sec){S.sec=null;return}
   if(k==='L4'&&S.sec){if(flying()&&!FL.ground)S.sec.flownIx=secFlown(S.active,S.sec);S.active=S.sec;S.sec=null;S.tmpy=null;S.fpOff=0;if(flying()&&!FL.ground)FL.planNew=true;return}   /* in flight too: immediate return or diversion (path rebuilt from the present position) */   /* in flight too: immediate return or diversion (path rebuilt from the present position) */

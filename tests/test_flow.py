@@ -83,9 +83,9 @@ async def run(url,b):
     dm=await pg.evaluate("""(()=>{const p=newPlan('OERK','OEDF');setRunway(p,'33R');p.appr='ILS34L';p.via='LOSAX';p.star='MIBR2J';buildArr(p);normalize(p);
       return[Object.keys(STARS.OEDF).length,Object.keys(APPRS.OEDF).length,Object.values(SIDS.OEDF).reduce((n,x)=>n+Object.keys(x).length,0),APPRS.OEDF.ILS16L.nav+APPRS.OEDF.ILS16L.freq,
         p.legs.filter(l=>l.seg==='arr'||l.k==='dest').map(l=>l.id).join(' '),+gc(DB.wpt.LOSAX,DB.nav.KFA.pos).toFixed(1)]})()""")
-    assert dm==[14,11,64,'IMBF111.7','MIBRA LOSAX D170N CF34L SIDGO OEDF',14.0],f'Dammam procedures: {dm}'
+    assert dm==[14,15,64,'IMBF111.7','MIBRA LOSAX D170N CF34L SIDGO OEDF',14.0],f'Dammam procedures: {dm}'
     rk=await pg.evaluate("[Object.keys(APPRS.OERK).sort().join(),APPRS.OERK.ILS33LY.nav+APPRS.OERK.ILS33LY.freq,APPRS.OERK.RNP15R.missed[0].id]")
-    assert rk==['ILS15LY,ILS15LZ,ILS15RY,ILS15RZ,ILS33LY,ILS33LZ,ILS33RY,ILS33RZ,RNP15L,RNP15R,RNP33L,RNP33R,VOR15R,VOR33L','IFAT110.1','RK603'],f'Riyadh approaches: {rk}'
+    assert rk==['ILS15LY,ILS15LZ,ILS15RY,ILS15RZ,ILS33LY,ILS33LZ,ILS33RY,ILS33RZ,LOC15LY,LOC15LZ,LOC15RY,LOC15RZ,LOC33LY,LOC33LZ,LOC33RY,LOC33RZ,RNP15L,RNP15R,RNP33L,RNP33R,VOR15R,VOR33L','IFAT110.1','RK603'],f'Riyadh approaches: {rk}'
     rk2=await pg.evaluate("""(()=>{const p=newPlan('OEDF','OERK');setRunway(p,'34R');p.appr='ILS15RZ';p.via='PEBAK';p.star='KOBO1C';buildArr(p);normalize(p);
       return[Object.keys(STARS.OERK).length,Object.values(SIDS.OERK).reduce((n,x)=>n+Object.keys(x).length,0),DB.nav.KSA.freq,
         p.legs.filter(l=>l.seg==='arr'||l.k==='dest').map(l=>l.id+(l.lbl==='ARC'?'~':'')).join(' '),+gc(DB.wpt.ORDEG,DB.nav.KSA.pos).toFixed(1)]})()""")
@@ -93,7 +93,7 @@ async def run(url,b):
     n3=await pg.evaluate("""(()=>{const k=a=>Object.keys(APPRS[a]).sort().join();const p=newPlan('OERK','OEAH');setRunway(p,'15R');p.appr='ILS34Y';p.via='KIREN';buildArr(p);normalize(p);
       return[k('OEAB'),k('OEGS'),k('OEAH'),Object.keys(SIDS.OEAB['31']).join(),DB.apt.OEAB.var,APPRS.OEGS.ILS15.nav+APPRS.OEGS.ILS15.freq,
         p.legs.filter(l=>l.seg==='arr'||l.k==='dest').map(l=>l.id).join(' ')]})()""")
-    assert n3==['ILS13,VOR13,VOR31','ILS15,VOR15,VOR33','ILS34Y,ILS34Z,VOR16,VOR34','RWYHDG',3.15,'IGAS110.1','KIREN AH400 ODBAX FF34H OEAH'],f'Abha, Gassim, Al Ahsa: {n3}'
+    assert n3==['ILS13,LOC13,VOR13,VOR31','ILS15,LOC15,VOR15,VOR33','ILS34Y,ILS34Z,LOC34Y,LOC34Z,VOR16,VOR34','RWYHDG',3.15,'IGAS110.1','KIREN AH400 ODBAX FF34H OEAH'],f'Abha, Gassim, Al Ahsa: {n3}'
     of=await pg.evaluate("""(()=>{const A0=S.active;const p=newPlan('OEJN','OEAB');p.appr='VOR31';p.via='D131U';buildArr(p);normalize(p);S.active=p;const a=locGeo(DB.wpt.ITGOS),b=locGeo(DB.wpt.D131A);
       p.appr='ILS13';const c=locGeo(DB.wpt.VUSIT);S.active=A0;return[Math.round(a.crs-DB.apt.OEAB.var),+Math.abs(a.xtk).toFixed(1),Math.round(b.crs-DB.apt.OEAB.var),+Math.abs(c.xtk).toFixed(1)]})()""")
     assert of==[311,0,306,0],f'offset VOR final on its own course to 1 NM, then the centreline: {of}'
@@ -312,7 +312,8 @@ async def run(url,b):
     assert 'QNH' in await scr(),'PERF APPR'
     await t('1013');await k('L1');await t('2750');await k('R2');assert await pg.evaluate('window.__S().p2.qnh')==1013
     await k('R6');assert 'GO AROUND' in await scr()
-    await k('SECF');await k('L1');assert await pg.evaluate('!!window.__S().sec'),'SEC copy'
+    await k('SECF');assert '*COPY ACTIVE' in await scr(),'COPY ACTIVE star';await k('L1');assert await pg.evaluate('!!window.__S().sec'),'SEC copy'
+    assert await pg.evaluate('window.__S().secMode&&window.__S().page==="FPLN"'),'COPY ACTIVE opens the SEC F-PLN';await k('SECF')
     await k('R1');assert 'SEC INIT' in await scr(),'SEC INIT A';await t('35');await k('L5')
     assert await pg.evaluate('[I().ci,window.__S().sec.data.init.ci]')==[20,35],'SEC INIT keeps its own cost index'
     await k('RIGHT');assert 'SEC INIT FUEL PRED' in await scr(),'SEC INIT B'
@@ -539,7 +540,7 @@ async def run(url,b):
     assert pp==[True,'HOLD','PPOS HOLD R PUSPO',179,'R',1,['PARALLEL','TEARDROP','DIRECT','TEARDROP']],f'L1 in flight: LAT REV FROM PPOS, HOLD at the present position (track, right, 1 min); hold entries (FBW sectors): {pp}'
     hg=await pg.evaluate("(()=>{const v=FL.active;FL.active=false;const r=[holdR(null),holdLen(null),holdLen({time:1.5}),holdLen({dist:6})];FL.active=v;return r.map(x=>Math.round(x*10)/10)})()")
     assert 1.2<=hg[0]<=1.6 and 3.3<=hg[1]<=3.8 and abs(hg[2]-1.5*hg[1])<0.2 and hg[3]==6,f'hold: 25 deg bank radius, 1 min legs at the hold speed, distance entered: {hg}'
-    sc=await pg.evaluate("""(()=>{const A0=clone(S.active),Q0=clone(S.p2),sec0=S.sec,ph=S.phase,fa=FL.active,fg=FL.ground;S.sec=null;S.phase='DES';FL.active=true;FL.ground=false;S.page='SECIDX';press('L1');press('R2');
+    sc=await pg.evaluate("""(()=>{const A0=clone(S.active),Q0=clone(S.p2),sec0=S.sec,ph=S.phase,fa=FL.active,fg=FL.ground;S.sec=null;S.phase='DES';FL.active=true;FL.ground=false;S.page='SECIDX';press('L1');S.page='SECIDX';press('R2');
       const pgn=S.page;S.page='SECPERFAPPR';S.sp='1005';P.SECPERFAPPR.lsk('L',1);const act=S.p2.qnh,sec=S.sec.data.p2.qnh;
       S.page='SECIDX';press('L4');const after=S.p2.qnh;S.active=A0;S.p2=Q0;S.sec=sec0;S.phase=ph;FL.active=fa;FL.ground=fg;return[pgn,act,sec,after]})()""")
     assert sc[0]=='SECPERFDES' and sc[1]!=1005 and sc[2]==1005 and sc[3]==1005,f'SEC PERF in flight: its own APPR data, made active with ACTIVATE SEC: {sc}'
@@ -694,7 +695,7 @@ async def run(url,b):
       return[ids,fma,Object.keys(STARS.OEMA).length,Object.keys(SIDS.OEMA).sort().join(),Object.keys(APPRS.OETB).join()]})()""")
     assert r[0]=='BOVET MA409 MA425 MA401 MA426 MA427 MA428 MUVDA MA510 OEMA',f'STAR BOVE1F + via MA428 + RNP36: {r[0]}'
     assert r[1]==['FINAL APP',0,0],f'RNP approach FMA uses the shared vertical/lateral annunciation: {r[1]}'
-    assert r[2]==32 and r[3]=='17,18,35,36' and r[4]=='ILS24,VOR24,VOR06,VOR13,VOR31-1,ILS31,VOR31-2',f'chart data: {r[2:]}'
+    assert r[2]==32 and r[3]=='17,18,35,36' and r[4]=='ILS24,LOC24,VOR24,VOR06,VOR13,VOR31-1,ILS31,LOC31,VOR31-2',f'chart data: {r[2:]}'
     await P('PERF');await P('MENU');assert 'MCDU MENU' in await pg.evaluate("[...document.querySelectorAll('#scr .ln')].map(l=>l.textContent).join(' ')")
     await P('L1');assert await pg.evaluate("window.__S().page")=='PERFTO','MCDU MENU: FMGC returns to the last FMGC page'
     await pg.evaluate("localStorage.removeItem('airmanship.stored.v1')")

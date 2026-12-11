@@ -518,7 +518,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     /* G/S*: from below 40 ft under the beam; from above only when the tip of the glide slope diamond touches the centre of the scale (diamond half
        height 12 px, dots 36 px apart, 0.4 degree per dot: one third of a dot, 0.13 degree above the path); until then the descent mode in use goes on */
     const gsDev=lg?FL.alt-gsAlt(lg.along):0,gsTop=lg?Math.max(40,lg.along*6076*Math.tan(0.4/3*D2R)):40;
-    if(gsArmed&&FL.verArm.includes('G/S')&&FL.loc&&lg.along>0.5&&lg.along<12&&gsDev>=-40&&gsDev<=gsTop){FL.ver='G/S*';FL.verArm=[];FL.gsCap=true;FL.gssT=FL.t}
+    /* a LOC approach (LOC 24, LOC 31): no glide slope signal, so G/S never captures (it stays armed if APPR is pushed); the descent is flown in V/S or FPA */
+    const gsSig=!/^LOC/.test((S.active&&S.active.appr)||'');
+    if(gsSig&&gsArmed&&FL.verArm.includes('G/S')&&FL.loc&&lg.along>0.5&&lg.along<12&&gsDev>=-40&&gsDev<=gsTop){FL.ver='G/S*';FL.verArm=[];FL.gsCap=true;FL.gssT=FL.t}
     if(['G/S*','G/S','LAND','FLARE'].includes(FL.ver)){const ga=gsAlt(lg?lg.along:dtg);vsT=Math.max(-1500,(ga-FL.alt)*4-(typeof profGeo==='function'?profGeo().fs:318)*FL.gs/60);
       if(FL.ver==='G/S*'&&Math.abs(ga-FL.alt)<30&&FL.t-FL.gssT>8)FL.ver='G/S';
       if(FL.ver==='G/S'&&agl()<400&&FL.lat==='LOC'){FL.ver='LAND';FL.lat='LAND'}

@@ -44,6 +44,8 @@ VIA_24 = {'D043O': [W('D043O', '+5000'), ARC('MUPVA', 'TBK', '@5000')],
 a.apprs['ILS24'] = dict(type='ILS', rwy='24', crs=242, nav='ITBK', freq=109.5, gpa=2.5, tch=51, vias=VIA_24,
                         final=[W('CI24', '+4400'), W('SOBOX', '@4130')], dest={'lbl': 'C242°', 'alt': A('@2602')},
                         missed=MISS_24)
+# LOC 24 (11-1, LOC (GS out) minima, MDA 3000): the ILS 24 procedure without the glide slope
+a.apprs['LOC24'] = dict(a.apprs['ILS24'], type='LOC')
 a.apprs['VOR24'] = dict(type='VOR', rwy='24', crs=242, vor='TBK', tch=51, vias=VIA_24,
                         final=[W('SOBOX', '@4400'), W('MA24', '@3000')], dest={'lbl': 'C242°', 'alt': A('@2602')},
                         missed=MISS_24)
@@ -84,6 +86,9 @@ a.apprs['ILS31'] = dict(type='ILS', rwy='31', crs=309, nav='IPKS', freq=111.9, t
                               'TBK': [W('TBK', '+8000'), W('C131', '@5000')] + rev('PI31', 'C131', 129, -1)},
                         final=[W('ITNOG', '@4200', lbl='C309°')], dest={'lbl': 'C309°', 'alt': A('@2598')},
                         missed=[HDG(309, 3500), W('MUPVA', '+6000'), HOLD(241, 'R', 6000)])
+
+# LOC 31 (11-2, LOC (GS out) minima, MDA 2900): the ILS 31 procedure without the glide slope
+a.apprs['LOC31'] = dict(a.apprs['ILS31'], type='LOC')
 
 # ---- VOR DME or TACAN 2 Rwy 31 (13-5): TBK 9 DME arc, MEMTO D3.6 FAF, MAP D1.3 ----
 for r, d, n in [(43, 9, 'D043I'), (179, 9, 'D179I'), (123, 9, 'D123I'), (123, 3.6, 'MEMTO'), (123, 1.3, 'MA312'), (61, 9, 'D061I')]:
