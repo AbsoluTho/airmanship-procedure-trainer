@@ -160,7 +160,8 @@ window.__FCU=FCU;window.__fcuTurn=fcuTurn;window.__fcuPush=fcuPush;window.__fcuB
 
 /* ---------- layout: the deck (EFIS + FCU, PFD + ND) is sized to match the MCDU height ---------- */
 function layoutDeck(){const sec=$('#v-mcdu');if(!sec||!sec.classList.contains('on'))return;const cs=getComputedStyle(sec);
-  const Wc=sec.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),top=sec.getBoundingClientRect().top+scrollY,availH=Math.max(440,innerHeight-top-58);
+  const Wc=sec.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)-62,   /* 62: the MASTER WARN / CAUT column and its gap */
+    top=sec.getBoundingClientRect().top+scrollY,availH=Math.max(440,innerHeight-top-58);
   let W2,mw;if(Wc<900){W2=Wc;mw=Math.min(Wc,563)}
   else{const fs=document.body.classList.contains('fs'),fl=$('#flight');
     /* FULL SCREEN: the instruments take the whole window above the flight bar, no size cap */

@@ -714,6 +714,9 @@ async def run(url,b):
     await P('MENU');await P('L2');await P('R2');await P('L2');assert await pg.evaluate("window.__S().page")=='AOCWX','ATSU > AOC MENU > WX REQUEST'
     await P('ATC');assert await pg.evaluate("window.__S().page")=='ATCMENU','ATC COMM key: ATC MENU'
     await P('DATA');await P('L6');assert await pg.evaluate("window.__S().page")=='ETP','DATA INDEX 1: EQUITIME POINT'
+    # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
+    await pg.evaluate("__mw.warn(true);__mw.caut(true)");assert await pg.evaluate("$('#mwWarn').classList.contains('lit')&&$('#mwCaut').classList.contains('lit')"),'master lights on'
+    await pg.click('#mwWarn');await pg.click('#mwCaut');assert await pg.evaluate("!__mw.state().warn&&!__mw.state().caut&&!$('#mwWarn').classList.contains('lit')"),'pressing the master lights puts them out'
     # overhead panel: rolls down over the flying section; a panel chosen on the map shows large in the FCU's place
     await pg.click('#ovhdOpen');assert await pg.evaluate("OVS.open&&document.querySelectorAll('#ovhdMap [data-ov]').length===28"),'overhead: 28 panels on the map'
     await pg.click('[data-ov="elec"]');assert await pg.evaluate("OVS.sel==='elec'&&!$('#ovhdSel').hidden&&$('#ovhdSelImg').naturalWidth>0||OVS.sel==='elec'"),'overhead: ELEC panel shown'

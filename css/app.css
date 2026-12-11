@@ -118,7 +118,7 @@ button{font:inherit;color:inherit}
 #nd,#pfd{position:absolute;left:5.973%;top:11.449%;width:87.389%;height:74.419%;display:block;background:#000}
 @media (prefers-reduced-motion:reduce){.knob{transition:none}}
 /* flight controls: slim bar under the deck and MCDU */
-.flight{flex:1 1 100%;max-width:calc(var(--deckw,740px) + 10px + var(--mw,410px));background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;
+.flight{flex:1 1 100%;max-width:calc(var(--deckw,740px) + 10px + var(--mw,410px) + 62px);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;
   display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;box-sizing:border-box}
 .fl-state{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;font:500 12px var(--f-mono);color:var(--ink2)}
 .fl-state b{font:600 14px var(--f-display);letter-spacing:.08em;color:var(--accent)}
@@ -361,3 +361,13 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 .pop-btn.pop-btn{padding:0 7px}
 .ovhd-btn:hover,.dutoggle:hover,.ecp-btn:hover,.lv-btn:hover,.pop-btn.pop-btn:hover{color:#fff;border-color:#7b8a9a;background:#141a21}
 .ovhd-btn.on,.dutoggle[aria-pressed="true"],.ecp-btn[aria-pressed="true"],.lv-btn[aria-pressed="true"]{color:#fff;border-color:#39d1ff;background:#141a21}
+
+/* ---------- MASTER WARN / MASTER CAUT: glareshield pushbuttons in a column left of the flying section ---------- */
+.mwc{flex:0 0 52px;display:flex;flex-direction:column;gap:10px;padding-top:24px}
+.mw-pb{width:52px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;cursor:pointer;
+  font:700 9.5px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.04em;background:#141414;border:2px solid #4a4f55;border-radius:5px;
+  box-shadow:inset 0 0 0 2px #050505,0 1px 3px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}
+.mw-pb.warn{color:#3b1414}.mw-pb.caut{color:#3a2a0c}
+.mw-pb.warn.lit{color:#ff2b2b;text-shadow:0 0 6px rgba(255,43,43,.9);animation:mwflash 1s steps(1) infinite}
+.mw-pb.caut.lit{color:#ffb000;text-shadow:0 0 6px rgba(255,176,0,.85)}
+@keyframes mwflash{50%{color:#3b1414;text-shadow:none}}
