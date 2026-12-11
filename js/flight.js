@@ -374,7 +374,7 @@ function setFma(){const st=FL.stage,a=S.perf,fx=a.flex!=null&&S.phase!=='GA'?'FL
   else if(FCU.athr&&!['ROLLOUT','STOP','IDLE'].includes(st)){
     if(FL.ver==='FLARE'&&FL.alt-groundElev()<25)f.c1=[['RETARD','w']];
     else if(CLIMBING.includes(FL.ver)||FL.ver==='SRS')f.c1=[['THR CLB','g']];
-    else if(FL.ver==='DES'&&FL.marThr)f.c1=[['SPEED','g']];   /* managed DES at the lower margin of the speed range: the A/THR holds it */
+    else if(FL.ver==='DES'&&(FL.marThr||FL.desBelow))f.c1=[[FL.spdIsMach?'MACH':'SPEED','g']];   /* DES below the path, or at the lower margin of the speed range: the A/THR on the speed */   /* managed DES at the lower margin of the speed range: the A/THR holds it */
     else if(DESCENDING.includes(FL.ver))f.c1=[['THR IDLE','g']];
     else f.c1=[[FL.spdIsMach?'MACH':'SPEED','g']]}
   if(guide&&st!=='IDLE'){
@@ -495,7 +495,9 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       if(lc!=null&&lc-FL.alt<capBand){FL.ver='ALT CST*';FL.capAlt=lc;FL.verArm=['CLB']}else if(lc==null&&A-FL.alt<capBand)FL.ver='ALT*'}
     if(DESCENDING.includes(FL.ver)){const fl=FL.ver==='DES'&&CK.des!=null&&CK.des<=FL.alt+200?CK.des:null,pa=Math.max(profileAlt(dtg),A,fl??-1e9);
       const slope=profileAlt(dtg)-profileAlt(Math.max(0,dtg-1));   /* ft per NM: 318 on a 3° segment, 0 where the path is level at a constraint */
-      if(FL.ver==='DES')vsT=slope>50&&pa-FL.alt>300?-1000   /* below the path (early descent): 1000 ft/min until the path is met */
+      /* below the path (early descent): 1000 ft/min with the A/THR on the speed target (SPEED) until the path is met (within 50 ft) */
+      if(FL.ver==='DES'){if(slope>50&&pa-FL.alt>300)FL.desBelow=true;else if(pa-FL.alt<50||slope<=50)FL.desBelow=false}else FL.desBelow=false;
+      if(FL.ver==='DES')vsT=FL.desBelow?-1000
         :Math.max(-3500,Math.min(slope>50?-300:0,(pa-FL.alt)*3-Math.max(0,slope)*FL.gs/60));
       /* deceleration on the descent path (FMGS deceleration segment): more than 3 kt above the target (a speed constraint, the speed limit,
          a lower selected speed), the rate of descent is reduced to the idle rate giving about 6.5 kt per NM; with a speed constraint flown,
@@ -630,7 +632,7 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
      may float at idle between the target - 20 kt (not below green dot or VLS) and the target + 20 kt (not above VMAX, VMO - 3 kt or
      MMO - 0.006); a speed constraint or the speed limit ends it */
   FL.spdMar=null;
-  if(FL.ver==='DES'&&FCU.spdMgd!==false&&S.phase==='DES'&&!(FL.cst&&FL.cst.spd!=null)&&!FL.spdLimOn&&FL.stage==='AIR'){
+  if(FL.ver==='DES'&&!FL.desBelow&&FCU.spdMgd!==false&&S.phase==='DES'&&!(FL.cst&&FL.cst.spd!=null)&&!FL.spdLimOn&&FL.stage==='AIR'){
     if(FL.hsActive==null){const gd=charSpeeds(gwNowF()).O,hi=Math.min(spdT+20,347,iasOf(0.814*sos(FL.alt),FL.alt),FL.vmax??999),
       lo=Math.max(spdT-20,gd,FL.vlsT??0);if(hi>lo)FL.spdMar=[lo,hi]}}
   /* ---- dynamics ---- */
