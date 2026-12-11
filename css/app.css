@@ -354,3 +354,10 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 .ovhd-blank{position:absolute;background:#4a5866;border:1px solid #3a4652;box-sizing:border-box}
 .ovhd-p:hover,.ovhd-p:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:-2px;z-index:1}
 .ovhd-p.sel{outline:2px solid #39d1ff;outline-offset:-2px;z-index:1}
+
+/* ---------- the standard function button (the OVHD look): small mono capitals, dark, thin grey frame; ▾ opens, ▴ closes ---------- */
+.ovhd-btn,.dutoggle,.ecp-btn,.lv-btn,.pop-btn.pop-btn{font:600 10px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.08em;color:#cfd8e3;background:#141a21;
+  border:1px solid #4b5866;border-radius:6px;height:18px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.pop-btn.pop-btn{padding:0 7px}
+.ovhd-btn:hover,.dutoggle:hover,.ecp-btn:hover,.lv-btn:hover,.pop-btn.pop-btn:hover{color:#fff;border-color:#7b8a9a;background:#141a21}
+.ovhd-btn.on,.dutoggle[aria-pressed="true"],.ecp-btn[aria-pressed="true"],.lv-btn[aria-pressed="true"]{color:#fff;border-color:#39d1ff;background:#141a21}

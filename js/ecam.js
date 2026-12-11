@@ -253,7 +253,7 @@ const ECP_PH=[['tocfg',104,43],['emer',330,50,60,48],['eng',36,113],['bleed',104
   ['apu',36,157],['cond',104,157],['door',169,157],['wheel',236,157],['fctl',304,157],['all',369,157],['clr',36,202],['sts',169,202],['rcl',236,202],['clr2',369,202]];
 const IMG_EWD='img/ecam-ewd.webp',IMG_SD='img/ecam-sd.webp',IMG_ECP='img/ecam-ecp.webp';
 function ecamUI(){const pan=$('#ecp');if(pan){pan.hidden=!EC.ecp;pan.querySelectorAll('[data-ecp]').forEach(b=>{const k=b.dataset.ecp;b.classList.toggle('lit',EC.page===k)})}
-  const nb=$('#ecpBtn');if(nb)nb.setAttribute('aria-pressed',String(!!EC.ecp))}
+  const nb=$('#ecpBtn');if(nb){nb.setAttribute('aria-pressed',String(!!EC.ecp));nb.textContent=EC.ecp?'ECP ▴':'ECP ▾'}}
 function ecpPress(k){
   if(k==='clr'||k==='clr2'||k==='rcl'){EC.page=null}
   else if(k==='emer'){}
@@ -262,12 +262,12 @@ function ecpPress(k){
   else EC.page=EC.page===k?null:k;
   drawEcam()}
 function ecamShow(on){EC.on=on;if(!on)EC.ecp=false;   /* the ECP opens only with its ECP button, not when the ECAM is shown */
-  const h=$('#mcduHome');if(h)h.classList.toggle('ecam-on',on);const b=$('#duToggle');if(b){b.textContent=on?'MCDU':'ECAM';b.setAttribute('aria-pressed',String(on))}drawEcam();ecamUI()}
+  const h=$('#mcduHome');if(h)h.classList.toggle('ecam-on',on);const b=$('#duToggle');if(b){b.textContent=on?'MCDU ▾':'ECAM ▾';b.setAttribute('aria-pressed',String(on))}drawEcam();ecamUI()}
 /* the ECAM is drawn when it is shown in the page, or when one of its displays is in its own window */
 function drawEcam(){const pw=typeof POP!=='undefined'?POP.wins:{},e=EC.on||!!pw.ewd,s=EC.on||!!pw.sd;
   if(e||s){const a=$('#ewd'),b=$('#sd');if(e&&a&&a.width)drawEWD(a);if(s&&b&&b.width)drawSD(b);if(!e)engStep()}else engStep();ecamUI()}
 function buildEcam(){const home=$('#mcduHome');if(!home||$('#ecam'))return;const pc=(v,t)=>(v/t*100).toFixed(3)+'%';
-  home.insertAdjacentHTML('afterbegin',`<button type="button" class="dutoggle" id="duToggle" aria-pressed="false" title="Switch between MCDU and ECAM">ECAM</button>
+  home.insertAdjacentHTML('afterbegin',`<button type="button" class="dutoggle" id="duToggle" aria-pressed="false" title="Switch between MCDU and ECAM">ECAM ▾</button>
    <div class="ecam" id="ecam" aria-label="ECAM upper and lower displays">
      <div class="ecdu ewd"><img alt="" src="${IMG_EWD}"><canvas id="ewd" aria-label="Engine and warning display"></canvas></div>
      <div class="ecdu sdu"><img alt="" src="${IMG_SD}"><canvas id="sd" aria-label="System display"></canvas><svg id="sdsvg" viewBox="0 0 600 569" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg></div>
@@ -275,7 +275,7 @@ function buildEcam(){const home=$('#mcduHome');if(!home||$('#ecam'))return;const
   const nd=$('#ndBezel')&&$('#ndBezel').parentElement;
   if(nd){nd.insertAdjacentHTML('beforeend',`<div class="ecp-pan" id="ecp" hidden aria-label="ECAM control panel"><img alt="" src="${IMG_ECP}">${ECP_PH.map(([k,x,y,w,h])=>{w=w||46;h=h||32;
       return`<button type="button" class="ecp-k" data-ecp="${k}" aria-label="${k.toUpperCase()}" style="left:${pc(x-w/2,526)};top:${pc(y-h/2,248)};width:${pc(w,526)};height:${pc(h,248)}"><i></i></button>`}).join('')}</div>
-     <button type="button" class="ecp-btn" id="ecpBtn" aria-pressed="false" title="ECAM control panel on/off">ECP</button>`);
+     <button type="button" class="ecp-btn" id="ecpBtn" aria-pressed="false" title="ECAM control panel on/off">ECP ▾</button>`);
     $('#ecpBtn').addEventListener('click',()=>{EC.ecp=!EC.ecp;ecamUI()})}
   $('#duToggle').addEventListener('click',()=>{const r=typeof POP!=='undefined'&&POP.wins.mcdu;if(r&&EC.on){try{r.w.focus()}catch(e){}return}ecamShow(!EC.on)});   /* MCDU in its own window: the button brings it to the front */
   document.querySelectorAll('[data-ecp]').forEach(b=>b.addEventListener('click',()=>ecpPress(b.dataset.ecp)));
