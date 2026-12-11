@@ -743,8 +743,10 @@ async def run(url,b):
     await pg.wait_for_timeout(400)
     assert await pg.evaluate("__adirs.ADU.every(u=>u.sel==='NAV'&&u.st==='align')&&__adirs.onBat()&&__adirs.min()>4&&!irsDone()"),'ADIRS to NAV: aligning, ON BAT'
     assert 'ON BAT' in await pg.evaluate("$('#ovhdLt').innerHTML"),'ON BAT light'
+    assert not await pg.evaluate("$('#efis-fd').classList.contains('on')"),'cold and dark: FD light dark'
     await pg.evaluate("__elec.OH().ext=true");await pg.wait_for_timeout(400)
     await pg.evaluate("__ecam.show(true)");assert await pg.evaluate("drawEcam(),true"),'EWD with the IRS memo'
+    assert await pg.evaluate("__adirs.ADU.every(u=>u.st==='align')&&!irOk(0)&&adrOk(0)"),'aligning: no IR, ADR available (ATT HDG V/S flags)'
     await pg.evaluate("__adirs.ADU.forEach(u=>u.tEnd=0)");await pg.wait_for_timeout(400)
     assert await pg.evaluate("irsDone()&&__adirs.min()===null"),'IRs aligned'
     await pg.click('#ovhdLt [data-ovk="sel0:-1"]');await pg.wait_for_timeout(300);assert await pg.evaluate("__adirs.ADU[0].st==='off'&&!irsDone()"),'ADIRS 1 OFF'

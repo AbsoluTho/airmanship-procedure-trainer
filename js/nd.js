@@ -87,6 +87,12 @@ function projF(V){const k=V.R/V.nm;return pos=>{const d=gc(V.ctr,pos);if(d<1e-6)
 function drawND(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle='#000';g.fillRect(0,0,W,H);
   if(!powered){g.restore();return}
   const sc=W/768,Hg=H/sc;g.scale(sc,sc);const V=ndView(Hg),pj=projF(V),ac=V.ac,hdg=ac.hdg;g.lineCap='butt';g.lineJoin='round';
+  /* no IR heading or position (alignment, ADIRS 1 off): red HDG flag, no compass, MAP NOT AVAIL (ROSE / ARC / PLAN) */
+  if(typeof irOk==='function'&&!irOk(0)){const fl=typeof fbwFlagOn==='function'?fbwFlagOn('ndhdg',true):true;
+    g.font=NF(30);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ff0000';if(fl)g.fillText('HDG',384,V.m==='ARC'?Math.max(120,V.cy-V.R-20):V.cy-V.R-30);
+    g.font=NF(26);g.fillText('MAP NOT AVAIL',384,V.cy-(V.m==='ARC'?V.R*0.45:0));
+    g.font=NF(22);g.textAlign='left';g.fillStyle='#ffffff';g.fillText('GS',20,30);g.fillText('TAS',110,30);g.restore();return}
+  if(typeof fbwFlagOn==='function')fbwFlagOn('ndhdg',false);
   const A=S.active,T=S.tmpy,to=toWpt(),inPlan=new Set();
   const label=(t,x,y,col,px,al)=>{g.font=NF(px||22);g.fillStyle=NC[col];g.textAlign=al||'left';g.textBaseline='middle';g.fillText(t,x,y)};
   if(V.map){

@@ -59,9 +59,12 @@ function elecTick(){elecCalc();if(typeof apuTick==='function')apuTick();if(typeo
   /* the network changed: the ECAM pages and displays are drawn again */
   const A_=typeof APU!=='undefined'?[APU.master,APU.start,APU.avail,Math.round(APU.n),Math.round(APU.egt/5),APU.flap>=1]:0;
   const AD_=typeof ADU!=='undefined'?[ADU.map(u=>u.st+u.sel+u.irOff+u.adrOff),Math.ceil(irsAlignMin()||0),adirsOnBat()]:0;
-  const g=JSON.stringify([AD_,OH,EL.ac1,EL.ac2,EL.acEss,EL.dcBat,EL.ext,EL.g1,EL.g2,EL.batA,EL.batV.map(v=>Math.round(v*10)),A_]);if(g!==elSig){elSig=g;if(typeof drawEcam==='function')drawEcam()}}
+  const g=JSON.stringify([AD_,OH,EL.ac1,EL.ac2,EL.acEss,EL.dcBat,EL.ext,EL.g1,EL.g2,EL.batA,EL.batV.map(v=>Math.round(v*10)),A_]);if(g!==elSig){elSig=g;if(typeof fcuLights==='function')fcuLights();if(typeof refreshAll==='function')refreshAll();else if(typeof drawEcam==='function')drawEcam()}
+  /* flags flash for their first 9 s: the PFD and ND are drawn on the tick while one is shown */
+  if(typeof irOk==='function'&&(!irOk(0)||!adrOk(0))){if(window.drawPFD2D)drawPFD2D();if(typeof drawND2D==='function')drawND2D()}}
 /* COLD & DARK: batteries and external power off (the ground power unit stays connected: EXT PWR AVAIL); READY: BAT AUTO, EXT PWR ON */
-function elecSet(mode){if(typeof adirsSet==='function')adirsSet(mode);if(typeof APU!=='undefined'){Object.assign(APU,{master:false,start:false,n:0,egt:null,flap:0,avail:false,t95:null,cool:0})}OH=Object.assign({},mode==='cold'?OH_COLD:OH_READY);for(const k in DU)DU[k].st=mode==='cold'?'off':'on';if(mode!=='cold')BATQ.v=BATQ.full.slice();
+function elecSet(mode){if(typeof EFIS!=='undefined')EFIS.fd=mode!=='cold';if(typeof FCU!=='undefined'&&mode==='cold'){FCU.ap1=FCU.ap2=FCU.athr=FCU.loc=FCU.appr=FCU.exped=false}   /* cold and dark: FD off (dark) until the pilot selects it */
+  if(typeof adirsSet==='function')adirsSet(mode);if(typeof APU!=='undefined'){Object.assign(APU,{master:false,start:false,n:0,egt:null,flap:0,avail:false,t95:null,cool:0})}OH=Object.assign({},mode==='cold'?OH_COLD:OH_READY);for(const k in DU)DU[k].st=mode==='cold'?'off':'on';if(mode!=='cold')BATQ.v=BATQ.full.slice();
   /* cold and dark: the engines are stopped too (on the ground) */
   if(mode==='cold'&&!(typeof flying==='function'&&flying())&&typeof engInit==='function'){engInit(0,false);engInit(1,false);if(typeof LV!=='undefined'){LV.m1=LV.m2=false}}elecTick();if(typeof refreshAll==='function')refreshAll()}
 setInterval(elecTick,250);

@@ -44,9 +44,10 @@ function drawFcu(){if(!fcuG)return;const g=fcuG,c=g.canvas,k=c.width/(917-82);g.
   else{const v=vMode?FCU.vsVal:vsPre?FCU.vsPre:null;vs=v==null?'~----':(v>=0?'+':'~')+String(Math.floor(Math.abs(v)/100)).padStart(2,'0')+'oo'}
   seg(vs,778,84);
   fcuLights()}
-function fcuLights(){document.querySelectorAll('#fcu [data-fcu-light]').forEach(b=>b.classList.toggle('on',!!FCU[b.dataset.fcuLight]));
+function fcuLights(){const pw=typeof EL==='undefined'||!EL.pwr||EL.pwr.fcu;   /* the FCU and EFIS lights need power */
+  document.querySelectorAll('#fcu [data-fcu-light]').forEach(b=>b.classList.toggle('on',pw&&!!FCU[b.dataset.fcuLight]));
   const inc=$('#fcuInc');if(inc){inc.style.left=fp(FCU.altInc===100?649:718,FW);inc.style.top=fp(162,FH)}
-  if(typeof EFIS==='undefined')return;const fd=$('#efis-fd'),ls=$('#efis-ls');if(fd)fd.classList.toggle('on',!!EFIS.fd);if(ls)ls.classList.toggle('on',!!EFIS.ls)}
+  if(typeof EFIS==='undefined')return;const fd=$('#efis-fd'),ls=$('#efis-ls');if(fd)fd.classList.toggle('on',pw&&!!EFIS.fd);if(ls)ls.classList.toggle('on',pw&&!!EFIS.ls)}
 /* HDG or TRK the active lateral mode (NAV may be armed, blue): the FCU heading stays live, shown and turned directly, until NAV engages */
 function hdgSelLive(){return !FCU.hdgMgd||(typeof FL!=='undefined'&&FL.active&&!FL.ground&&['HDG','TRK'].includes(FL.lat)&&FCU.hdg!=null)}
 function selHdgVal(){if(FCU.hdgPre!=null&&Date.now()<FCU.hdgPreT)return FCU.hdgPre;return hdgSelLive()?FCU.hdg:null}
