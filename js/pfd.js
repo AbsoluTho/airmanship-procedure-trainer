@@ -69,7 +69,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
   {const air=on&&!FL.ground,cstT=on&&typeof cstTarget==='function'?cstTarget():null,ign=on&&['G/S*','G/S','LAND','FLARE','ROLL OUT','FINAL APP'].includes(FL.ver);
     const tgtA=ign?FCU.alt:(cstT??FCU.alt),tgtC=ign?'w':cstT!=null?'m':'c';
     const ta=TA[o]||13000,tl=(TA[destId()]||13000)+2000;
-    const climbAbove=on&&!EFIS.std&&altT>ta+200&&['CLB','CRZ'].includes(S.phase),descBelow=on&&EFIS.std&&altT<tl-200&&['DES','APPR'].includes(S.phase);
+    const climbAbove=on&&!EFIS.std&&altT>ta&&['CLB','CRZ'].includes(S.phase),descBelow=on&&EFIS.std&&altT<tl&&['DES','APPR'].includes(S.phase);
     /* landing elevation in the final approach and landing (below 800 ft in approach, until the end of the landing roll) */
     const ld=on&&(FL.stage==='ROLLOUT'||FL.stage==='STOP'&&S.phase==='DONE'||air&&['APPR','DES','GA'].includes(S.phase)&&FL.alt-groundElev()<800);
     const mda=air&&S.p2&&S.p2.baro!=null&&['APPR','DES','GA'].includes(S.phase)?S.p2.baro:null;
