@@ -74,7 +74,7 @@ function gearSvg(){const G='#3cff3c',B='#3ad7ff',R='#ff3b30',t=lvT,hit=lvHit;let
 function drawGear(){const o=$('#lgPanel');if(!o)return;const pop=typeof POP!=='undefined'&&!!POP.wins.gear,on=LVP.gear||pop;o.hidden=!on;const b=$('#lgBtn');if(b){b.setAttribute('aria-pressed',String(on));b.textContent=on?'LDG GEAR ▴':'LDG GEAR ▾'}
   if(!on)return;const h=gearSvg();if(o._h!==h){o.innerHTML=`<svg viewBox="10 0 650 333" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-label="Landing gear panel">${h}</svg>`;o._h=h}}
 /* shown over the SD (LEVERS button), or always when the panel is in its own window */
-function drawLevers(){const o=$('#lvPanel');if(!o)return;const pop=typeof POP!=='undefined'&&!!POP.wins.levers,on=LVP.on||pop;o.hidden=!on;
+function drawLevers(){const o=$('#lvPanel');if(!o)return;const pop=typeof POP!=='undefined'&&!!(POP.wins.levers||POP.wins.mcdulv),on=LVP.on||pop;o.hidden=!on;
   const b=$('#lvBtn');if(b){b.setAttribute('aria-pressed',String(on));b.textContent=LVP.on&&!pop?'LEVERS ▴':'LEVERS ▾'}
   if(!on)return;const h=leversSvg();if(o._h!==h){o.innerHTML=`<svg viewBox="0 0 600 530" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" aria-label="Levers">${h}</svg>`;o._h=h}}
 function buildLevers(){const sd=$('#sd');if(!sd||$('#lvPanel'))return;const box=sd.parentElement,ewd=$('#ewd')&&$('#ewd').parentElement;

@@ -19,7 +19,8 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
-- **v0.25.62**: MASTER WARN and MASTER CAUT.
+- **v0.25.62**: MASTER WARN and MASTER CAUT; MCDU and levers in one window.
+  - MCDU+LEVERS (PC, beside the LEVERS and LDG GEAR buttons) opens one window with the MCDU on the left and the levers on the right at one height, to put on a second screen beside the displays. The page shows the ECAM in the MCDU's place; closing the window (or its dock button) puts both back. Opening the MCDU or the levers alone docks it first, and the other way round.
   - The two glareshield pushbuttons in a column left of the flying section. MASTER WARN (level 3) flashes red with the continuous repetitive chime until it is pressed; MASTER CAUT (level 2) comes on steady amber with a single chime; pressing either puts it out.
   - Sounds from FlyByWire a32nx-wwise: masterwarning.wav (already used) and mastercaution.wav (new, audio/master-caution.wav).
   - The ENG 1 / ENG 2 failure buttons now give MASTER CAUT and the single chime (ENG FAIL is a level 2 caution), not the warning chime.
