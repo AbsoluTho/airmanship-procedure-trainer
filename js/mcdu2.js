@@ -417,7 +417,7 @@ put(4,1,'WITH','w','S');if(S.dirAb)put(5,0,' ABEAM PTS','y');else put(5,0,'*ABEA
   if(k==='R6'&&S.tmpy&&S.dirTo){const tp=S.tmpy.legs[dirTpIx(S.tmpy)];if(tp&&tp.radIn==null&&flying())Object.assign(tp,{pos:FL.pos.slice(),trk:FL.trkT,gs:FL.gs});   /* the turn starts where INSERT is pressed */
     if(S.dirAb)dirAbeam(true);if(S.dirRadLive){const lv=dirRadLive();if(lv!=null)dirRadSet(lv,true)}
     const rin=S.dirRad!=null,fin=rin&&S.dirFinal&&S.dirRad===dirRadSuggest(S.dirTo);S.active=S.tmpy;S.tmpy=null;S.dirTo=null;S.dirRad=null;S.dirRadLive=false;S.dirAb=false;S.dirFinal=false;
-    if(rin&&flying()){const vr=DB.apt[orig()].var||0;FCU.hdgMgd=false;FCU.hdg=Math.round(((FCU.trkFpa?FL.trkT:FL.hdgT)-vr+360)%360)||360;FL.lat=FCU.trkFpa?'TRK':'HDG';FL.latArm=fin?null:'NAV'}   /* RADIAL IN: present heading, NAV armed; FINAL CRS: present heading, NAV not armed (LOC/APPR does the capture) */
+    if(rin&&flying()){const vr=DB.apt[orig()].var||0;if(!['HDG','TRK'].includes(FL.lat)){FCU.hdgMgd=false;FCU.hdg=Math.round(((FCU.trkFpa?FL.trkT:FL.hdgT)-vr+360)%360)||360;FL.lat=FCU.trkFpa?'TRK':'HDG'}FL.latArm=fin?null:'NAV'}   /* already in HDG/TRK: the selected heading stays (a turn in progress continues) */   /* RADIAL IN: present heading, NAV armed; FINAL CRS: present heading, NAV not armed (LOC/APPR does the capture) */
     else{FCU.hdgMgd=true;if(flying()){FL.lat='NAV';FL.latArm=null}}ok();return go('FPLN')}
   return err('NOT ALLOWED')},
  slew(d){const n=dirList().length;S.dirOff=Math.max(0,Math.min(Math.max(0,n-1),(S.dirOff||0)+d))}};
