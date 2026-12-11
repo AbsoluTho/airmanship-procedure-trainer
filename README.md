@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.55)
+## Status: Phase 3 prototype (v0.25.56)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,10 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.56**: NAV on DME arcs (Tabuk VOR 31-2 via D179I), and softer DES speed drift.
+  - **Arc entry:** the turn onto an arc rolls out on the chord from the arc's first fix to the point one lead further along the arc, not on the line of its first 0.6 NM step (which the arc bends away from). On the arc the turn is no longer flattened at 45°, so the bank stays on (21° to 30°) with no roll-out half-way.
+  - **Arc exit:** the turn at the end of an arc (D123I onto the 306° final) is looked for several steps ahead, so it is anticipated like any fly-by. Before, it started about a lead late and overshot to 272°, 0.6 NM past the course. Now it rolls out on 306° with no overshoot.
+  - **DES speed range:** the wind forecast error now counts for 25 % (was 35 %) and the weight effect is (64 t / weight)^0.1 (was 0.15), so the speed drifts toward a margin more slowly. 50 kt headwind: 276 to 270 kt in 4 min; no wind: 276 to 278.
 - **v0.25.55**: Slowdown to the speed limit flown on the path, and passed speed constraints kept.
   - **One idle model** for the path's deceleration segment, the slowdown guidance and the DES speed physics: the gradient that gives 8 kt per NM at idle (about 0.7° to 1.2°, with the weight and the true airspeed).
   - **Segment length** is taken from the speed actually flown when the slowdown begins, so it is as long as the slowdown will be.
