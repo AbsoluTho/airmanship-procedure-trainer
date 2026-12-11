@@ -145,8 +145,8 @@ function tdInfo(){try{if(flying()){if(FL.s>=FL.td)return{d:0,t:utcStr(FL.utc0+FL
 function perfNav(s,n,prev,next){if(s==='L'&&n===6&&prev){go(prev);return true}if(s==='R'&&n===6&&next){go(next);return true}return false}
 function gwNow(){const f=S.fuel;return f.zfw!=null&&f.block!=null?f.zfw+f.block-(f.taxi??0.2):null}
 function apprArmRow(){if(!['CLB','CRZ','DES'].includes(S.phase))return false;
-  put(12,1,'ACTIVATE','w','S');put(13,0,'*APPR PHASE','b');return true}   /* one press activates the approach phase */
-function apprArmLsk(s,n){if(s+n!=='L6'||!['CLB','CRZ','DES'].includes(S.phase))return false;S.phase='APPR';S.apprArm=false;go('PERFAPPR');return true}
+  if(S.apprArm){put(12,1,'CONFIRM','a','S');put(13,0,'*APPR PHASE','a')}else{put(12,1,'ACTIVATE','w','S');put(13,0,'*APPR PHASE','b')}return true}   /* first press arms, second press (CONFIRM) activates */
+function apprArmLsk(s,n){if(s+n!=='L6'||!['CLB','CRZ','DES'].includes(S.phase))return false;if(S.apprArm){S.phase='APPR';S.apprArm=false;go('PERFAPPR')}else S.apprArm=true;return true}
 P.PERFCLB={render(){const i=I(),q=S.p2,pr=predict();ttl('CLB',phaseIs('CLB'));
   put(2,0,'ACT MODE','w','S');put(3,0,q.clbSel?'SELECTED':'MANAGED','g');
   put(4,0,'CI','w','S');put(5,0,i.ci!=null?String(i.ci):'---',i.ci!=null?'b':'w');

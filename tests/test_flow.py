@@ -599,7 +599,7 @@ async def run(url,b):
     tgt=await pg.evaluate("(()=>{S.rta={id:'TBK',t:0};const g=rtaGeo(),t=nowUtcS()+g.d/(0.76*sos(FL.alt))*3600;S.rta=null;return hms(t).replace(/:/g,'')})()")
     rows=await pg.evaluate("fplnRows(window.__S().active).map(r=>r.id||r.k)");await P('FPLN');await pg.evaluate(f"window.__S().fpOff={rows.index('TBK')-1}");await P('R2');await P('R2')
     for ch in tgt: await P(ch)
-    await P('R1');r=await pg.evaluate("(()=>{for(let n=0;n<1400;n++)step(0.5);const g=rtaGeo();return[S.rta.id,Math.round(g.err),Math.round(FL.mach*100)/100]})()")
+    await P('R1');r=await pg.evaluate("(()=>{for(let n=0;n<1400&&rtaGeo()&&rtaGeo().d>12;n++)step(0.5);const g=rtaGeo();return[S.rta.id,Math.round(g.err),Math.round(FL.mach*100)/100]})()")
     assert r[0]=='TBK' and abs(r[1])<30 and 0.72<=r[2]<=0.80,f'RTA at TBK met by the managed Mach: {r}'
     await pg.evaluate("window.__S().rta=null;window.__flight('eng:2')");r=await pg.evaluate("(()=>{for(let n=0;n<400;n++)step(0.5);return[S.eo,Math.round(FL.ias),cfgSpeeds().GD,sdPageSvg('hyd').includes('>LO<'),sdPageSvg('elec').includes('GEN</text>')]})()")
     assert r[0] and abs(r[1]-r[2])<=5 and r[3] and r[4],f'engine 2 failure: EO condition, green dot, SD pages: {r}'
@@ -632,7 +632,9 @@ async def run(url,b):
     r=await pg.evaluate("""(()=>{let n=0;while(n<6000&&FL.inHold==null){step(0.5);n++}return[FL.inHold!=null,Math.round(FL.alt),FL.conf,FL.gear,S.active.legs[FL.fromIx].id]})()""")
     assert r[0] and abs(r[1]-6000)<60 and r[2]=='0' and r[3] is False and r[4]=='MUPVA',f'missed approach flown to the hold at MUPVA, 6000 ft, clean: {r}'
     await pg.evaluate("window.__S().fpOff=0");await P('FPLN');await pg.evaluate("window.__S().fpOff=0");await P('R2');assert await pg.evaluate('FL.holdExit!=null'),'IMM EXIT'
-    await P('PERF');await P('L6');await P('L6');assert await pg.evaluate("window.__S().phase")=='APPR','ACTIVATE APPR PHASE from PERF GO AROUND'
+    await P('PERF');assert '*APPR PHASE' in await scr() and '{' not in await scr(),'ACTIVATE *APPR PHASE star prompt'
+    await P('L6');assert await pg.evaluate("window.__S().phase")!='APPR' and 'CONFIRM' in await scr(),'first press only arms: CONFIRM *APPR PHASE'
+    await P('L6');assert await pg.evaluate("window.__S().phase")=='APPR','second press (CONFIRM) activates APPR PHASE from PERF GO AROUND'
     r=await pg.evaluate("""(()=>{let n=0,land=false;while(FL.stage!=='STOP'&&n<20000){step(0.5);n++;if(FL.path.sThr-FL.s<25&&FCU.alt>5000){FCU.alt=5000;fcuPush('alt',false)}if(FL.path.sThr-FL.s<20)FCU.appr=true;if(FL.ver==='LAND')land=true}return[FL.stage,land,S.phase]})()""")
     assert r==['STOP',True,'DONE'],f'second approach flown to a landing: {r}'
     await pg.evaluate("window.__flight('reset');window.__S().active=clone(window.__plan0)")
