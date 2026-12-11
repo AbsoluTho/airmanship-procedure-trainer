@@ -737,7 +737,7 @@ async def check_audio(url,b):
         const start = source.start.bind(source);
         source.start = (...args) => {
           start(...args);
-          if (source.buffer && source.buffer.length > 1) startedSounds.push(source); // not the one-sample unlock sound
+          if (source.buffer && source.buffer.length > 1 && !source.loop) startedSounds.push(source); // not the one-sample unlock sound nor the looping keep-warm signal
         };
         return source;
       };

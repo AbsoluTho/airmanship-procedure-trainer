@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.51)
+## Status: Phase 3 prototype (v0.25.52)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,17 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.52**: Descent path, speed range and audio.
+  - **Managed descent path** (built back from the runway):
+    - 3° (the approach angle) from the TCH to the FAF;
+    - 3° from the FAF to the IF (the first fix of the approach);
+    - 2° from the IF to the IAF (the first fix of the transition);
+    - 3° up to the DES SPD LIM altitude;
+    - 1° over the slowdown to the limit speed;
+    - then the idle descent gradient for the weight up to the T/D (3.0° at 64 t, about 3.1° at 55 t, 2.9° at 75 t). This replaces the old 1.7° DECEL segment and the 3° climb to the T/D.
+  - **Speed has priority** while slowing to a lower target (the DES SPD LIM or a speed constraint): the descent is shallowed even above the path, so the aircraft can end up high (VDEV down) and then rejoins the path at idle. Scratch flight into Gassim with the limit at 12,200 ft: 250 kt by 13,200 ft, or by 13,240 ft starting 1,500 ft high.
+  - **Managed DES speed range** (FCOM / FBW speed tape: magenta half triangles, target shown as a double bar): from the T/D to the DES SPD LIM deceleration, the speed floats at idle between target - 20 kt (not below green dot or VLS) and target + 20 kt (not above VMO - 3 kt, MMO - 0.006 or VMAX), while the pitch keeps the path. At the upper margin the pitch holds the speed and the aircraft gets high; at the lower margin the A/THR adds thrust (FMA SPEED). A speed constraint, the speed limit or a hold ends the range.
+  - **Audio:** a looping, inaudible signal (about -80 dB) keeps the device's audio output running while the sound is on, so a callout no longer loses its first syllable (the "one" of "one thousand") after a silence.
 - **v0.25.51**: DIR TO with RADIAL IN or FINAL CRS, inserted while already in HDG/TRK, leaves the FCU heading alone, so a turn to the selected heading continues. Only from NAV does it take the present heading.
 - **v0.25.50**:
   - ACTIVATE SEC and SWAP ACTIVE never arm NAV. In HDG/TRK the mode stays as it is, and NAV off the new path reverts to HDG/TRK with nothing armed. NAV is the pilot's choice.

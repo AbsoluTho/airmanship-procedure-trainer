@@ -374,6 +374,7 @@ function setFma(){const st=FL.stage,a=S.perf,fx=a.flex!=null&&S.phase!=='GA'?'FL
   else if(FCU.athr&&!['ROLLOUT','STOP','IDLE'].includes(st)){
     if(FL.ver==='FLARE'&&FL.alt-groundElev()<25)f.c1=[['RETARD','w']];
     else if(CLIMBING.includes(FL.ver)||FL.ver==='SRS')f.c1=[['THR CLB','g']];
+    else if(FL.ver==='DES'&&FL.marThr)f.c1=[['SPEED','g']];   /* managed DES at the lower margin of the speed range: the A/THR holds it */
     else if(DESCENDING.includes(FL.ver))f.c1=[['THR IDLE','g']];
     else f.c1=[[FL.spdIsMach?'MACH':'SPEED','g']]}
   if(guide&&st!=='IDLE'){
@@ -499,7 +500,10 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       /* deceleration on the descent path (FMGS deceleration segment): more than 3 kt above the target (a speed constraint, the speed limit,
          a lower selected speed), the rate of descent is reduced to the idle rate giving about 6.5 kt per NM; with a speed constraint flown,
          the path is then rejoined no faster than the idle rate that holds the speed, so the constraint is kept */
-      if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias),lim=spdLimDecel(),r=lim?8:6.5;
+      /* in the managed speed range the path is flown at idle and the speed floats; at the upper margin the pitch holds the speed and the
+         path is left (the aircraft gets high, VDEV down); below the lower margin the A/THR adds thrust (SPEED) and the pitch keeps the path */
+      if(FL.ver==='DES'&&FL.spdMar){const over=FL.ias-FL.spdMar[1];if(over>-3)vsT=Math.max(vsT,-Math.max(0,idleGrad()-Math.min(300,(over+3)*40))*FL.gs/60)}   /* the idle gradient holds the speed; above it, shallower to slow down */
+      else if(FL.ver==='DES'){const over=FL.ias-(FL.spdT??FL.ias),lim=spdLimDecel(),r=lim?8:6.5;
           /* about 6.5 kt per NM (8 kt per NM, about 600 ft/min, for the DES SPD LIM), eased over the last knots, held until 1 kt above */
           /* the speed comes first: the deceleration shallows the descent even above the path (the aircraft ends high, VDEV down, and
              rejoins the path at idle once the speed is reached) */
@@ -622,6 +626,13 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
       const dD=FL.ias-spdT;if(dD>0){const f=Math.min(1,dD/3),vOn=-idleVsOpen(0,FL.gs);v=-250*f+vOn*(1-f)}}
     FL.accT=a;FL.capV=climb?cap2:null;vsT=v}
   expedSync();FL.spdT=spdT;vsT=Math.max(-6000,Math.min(6000,vsT));
+  /* managed DES speed range (FCOM, magenta brackets): on the ECON descent speed, from the T/D to the DES SPD LIM deceleration, the speed
+     may float at idle between the target - 20 kt (not below green dot or VLS) and the target + 20 kt (not above VMAX, VMO - 3 kt or
+     MMO - 0.006); a speed constraint or the speed limit ends it */
+  FL.spdMar=null;
+  if(FL.ver==='DES'&&FCU.spdMgd!==false&&S.phase==='DES'&&!(FL.cst&&FL.cst.spd!=null)&&!FL.spdLimOn&&FL.stage==='AIR'){
+    if(FL.hsActive==null){const gd=charSpeeds(gwNowF()).O,hi=Math.min(spdT+20,347,iasOf(0.814*sos(FL.alt),FL.alt),FL.vmax??999),
+      lo=Math.max(spdT-20,gd,FL.vlsT??0);if(hi>lo)FL.spdMar=[lo,hi]}}
   /* ---- dynamics ---- */
   if(FL.stage==='AIR'){const g3=FL.gp||1;/* thrust at idle sets how fast the speed can come back: never faster than the idle deceleration of the configuration and rate of descent */
     const idle=FL.ver==='FLARE'||FL.ver==='SRS'?-9:-idleDecel(FL.vs,FL.gs)*FL.gs/3600;
@@ -641,6 +652,11 @@ function step(dt){if(S.tmpy&&typeof ppHoldSync==='function')ppHoldSync(S.tmpy);c
     /* V/S or FPA climb above the climb capability: CLB thrust (the A/THR at its maximum) and the speed decays, the faster the steeper the
        climb: the excess rate of climb is paid by the kinetic energy (about 1600 ft/min per kt/s at 300 kt TAS) */
     if(!FL.soe&&(FL.ver==='V/S'||FL.ver==='FPA')&&FL.vs>0){const ex=FL.vs-clbCapVs();if(ex>0)rDes=Math.min(rDes,-ex/kE)}
+    /* managed DES speed range: idle thrust, the speed follows the path actually flown against the idle gradient (about 0.3 kt/s for each
+       100 ft per NM steeper; speed brakes add the drag of their position); at the lower margin the A/THR holds it with thrust */
+    FL.marThr=false;
+    if(!FL.soe&&FL.ver==='DES'&&FL.spdMar){const ga=-FL.vs*60/Math.max(100,FL.gs),phys=Math.max(-1.6,Math.min(1.6,0.00314*(ga-idleGrad())-spbEff()*idleBase()*FL.gs/3600)),lo=FL.spdMar[0];
+      if(FL.ias<lo+0.5&&phys<(lo-FL.ias)*0.35){rDes=Math.min(1.6,(lo-FL.ias)*0.35);FL.marThr=true}else rDes=phys}
     if(FL.ver==='FLARE')rDes=Math.max(-1.5,Math.min(0,spdT-FL.ias));
     FL.iasR=(FL.iasR??0)+(rDes-(FL.iasR??0))*Math.min(1,dt/2);
     FL.ias+=FL.iasR*dt;

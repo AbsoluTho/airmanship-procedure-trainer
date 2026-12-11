@@ -106,7 +106,7 @@ const FBW_OverspeedBarberpole='m22.053-2.2648v-2.6206m-3.022-2.419v2.419h3.022v-
 
 /* ---------- speed tape: SpeedIndicator.tsx (AirspeedIndicator, AirspeedIndicatorOfftape, MachNumber), VerticalTape.tsx ----------
    1 unit = 1 kt, display range +/-42 kt, tape x 1.9058-19.031, y 38.086-123.56, reference line y 80.82.
-   d: {ias, on, bars (bands shown: airborne), vmax, vls, ap, amax, vfeNext, gd, sBug, fBug, v1, vr, tgt, tgtCol ('m'|'c'), noUpper, label, trend, mach, decel} */
+   d: {ias, on, bars (bands shown: airborne), vmax, vls, ap, amax, vfeNext, gd, sBug, fBug, v1, vr, tgt, tgtCol ('m'|'c'), noUpper, label, trend, mach, decel, mar ([lower, upper] managed DES speed range)} */
 const FBW_SPD={trend:0,show:false,t:null,mach:false};
 function fbwSpeed(g,d){
   const v=Math.max(30,d.ias||0),R=42,off=x=>v-x;   /* y offset of a speed from the reference (positive: below) */
@@ -146,7 +146,11 @@ function fbwSpeed(g,d){
   if(d.tgt!=null){const t=d.tgt,c=d.tgtCol||'m',txt=String(Math.round(t)).padStart(3,'0');
     if(v-t<-R){if(!d.noUpper)fbwT(g,txt,24.113895,36.670692,'Smallest',c,'end')}
     else if(v-t>R&&!d.decel)fbwT(g,txt,24.078989,128.27917,'Smallest',c,'end');
-    else if(Math.abs(v-t)<R){g.save();g.translate(0,v-t);fbwS(g,'m19.274 81.895 5.3577 1.9512v-6.0476l-5.3577 1.9512',c,'Normal',false,true);g.restore()}}
+    else if(Math.abs(v-t)<R){g.save();g.translate(0,v-t);
+      /* managed DES speed range: the target is a magenta double bar, the margins two half triangles */
+      if(d.mar)fbwS(g,'m19.274 80.9h5.36m-5.36 2h5.36',c,'Normal');else fbwS(g,'m19.274 81.895 5.3577 1.9512v-6.0476l-5.3577 1.9512',c,'Normal',false,true);g.restore()}}
+  if(d.mar)for(const[m,up]of[[d.mar[0],false],[d.mar[1],true]])if(Math.abs(v-m)<R){g.save();g.translate(0,v-m);
+    fbwS(g,up?'m19.274 81.895h5.3577v-2.6z':'m19.274 81.895h5.3577v2.6z','m','Normal',false,true);g.restore()}
   if(d.label){fbwT(g,d.label[0],12.3,27.8,'Small','w','middle');fbwT(g,d.label[1],12.3,34.6,'Medium',d.tgtCol||'m','middle')}
   if(d.decel)fbwT(g,'DECEL',20.53927,129.06996,'Medium','g','end');
   /* yellow speed reference: triangle and left mark (SmallOutline under the fill) */
