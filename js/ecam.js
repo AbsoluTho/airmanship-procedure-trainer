@@ -168,7 +168,14 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   L([[76,423],[378,423]],'w',2);L([[427,423],[598,423]],'w',2);L([[402,432],[402,570]],'w',2);
   /* T.O and LDG memos laid out alike: the title in its own column, the items in a column clear of the wider LDG title */
   const agl=on?FL.alt-groundElev():0,x0=84,y0=438,dy=18.5,xi=x0+46;
-  if(!on){[['AUTO BRK','MAX',true],['SIGNS','ON',true],['CABIN','CHECK',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS','T.O',LV.flaps>=1&&LV.flaps<=3],['T.O CONFIG','TEST',EC.toCfg]].forEach(([a,b,d],k)=>{
+  /* T.O memo (FWS): on the ground, 2 min after the second engine start or once T.O CONFIG is pressed, until take-off power
+     (here: before the flight, and lined up before the thrust is set) */
+  const bothRun=typeof ENG!=='undefined'&&ENG.e.every(e=>e.st==='run'),nowS=performance.now()/1000;
+  const anyRun=typeof ENG!=='undefined'&&ENG.e.some(e=>e.st==='run'||e.st==='start');
+  if(bothRun){if(EC.eng2T==null)EC.eng2T=nowS}else EC.eng2T=null;
+  if(EC.engAny&&!anyRun&&!on)EC.toCfg=false;EC.engAny=anyRun;   /* engines shut down: the T.O CONFIG memo request goes with them */
+  const toMemo=on?FL.ground&&FL.stage==='LINEUP':(EC.eng2T!=null&&nowS-EC.eng2T>=120)||!!EC.toCfg;EC.toMemo=toMemo;
+  if(toMemo){[['AUTO BRK','MAX',true],['SIGNS','ON',true],['CABIN','CHECK',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS','T.O',LV.flaps>=1&&LV.flaps<=3],['T.O CONFIG','TEST',EC.toCfg]].forEach(([a,b,d],k)=>{
       if(k===0)T('T.O',x0,y0,'w',17);if(k===5&&d)T('T.O CONFIG NORMAL',xi,y0+k*dy,'g',17);else memo(D,xi,y0+k*dy,a,d&&b==='CHECK'?'READY':b,d,360)})}
   else if(S.phase==='APPR'&&agl<2000&&!FL.ground){const full=!S.p2.conf3;
     [['LDG GEAR','DN',FL.gear],['SIGNS','ON',true],['CABIN','READY',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS',full?'FULL':'CONF 3',FL.conf===(full?'FULL':'3')]].forEach(([a,b,d],k)=>{if(k===0)T('LDG',x0,y0,'w',17);memo(D,xi,y0+k*dy,a,b,d,360)})}
@@ -286,4 +293,8 @@ function buildEcam(){const home=$('#mcduHome');if(!home||$('#ecam'))return;const
   document.querySelectorAll('[data-ecp]').forEach(b=>b.addEventListener('click',()=>ecpPress(b.dataset.ecp)));
   ['#ewd','#sd'].forEach(id=>{const c=$(id);new ResizeObserver(()=>{const d=devicePixelRatio||1,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(w&&(w!==c.width||h!==c.height)){c.width=w;c.height=h;drawEcam()}}).observe(c)})}
 buildEcam();
+/* the trainer opens on the ECAM (upper and lower displays); the MCDU is one press away (MCDU ▾) */
+addEventListener('load',()=>{if(!EC.on)ecamShow(true)});
 window.drawEcam=drawEcam;window.__EC=EC;window.__ecam={show:ecamShow,press:ecpPress,page:sdPage};
+/* the T.O memo comes 2 min after the second engine start: the EWD is drawn again when that moment passes */
+setInterval(()=>{if(typeof ENG==='undefined'||!EC.eng2T)return;const t=performance.now()/1000-EC.eng2T;if(t>=120&&t<121.2&&typeof drawEcam==='function')drawEcam()},1000);

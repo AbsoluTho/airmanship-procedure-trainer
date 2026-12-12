@@ -377,6 +377,12 @@ async def run(url,b):
     assert await pg.evaluate("(window.__EC.page='elec',drawEcam(),document.querySelector('#sdsvg').textContent.includes('EXT PWR'))"),'EXT PWR shown on the ELEC page'
     assert await pg.evaluate("(window.__EC.page='sts',drawEcam(),document.querySelector('#sdsvg').textContent.includes('NORMAL'))"),'STATUS NORMAL'
     await pg.evaluate("Object.assign(window.__S().elec,{ext:false});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});window.__EC.page=null")
+    # T.O memo (FWS): not with the engines stopped; 2 min after the second engine start, or by T.O CONFIG
+    await pg.evaluate("window.__EC.toCfg=false;window.__EC.engAny=false;ENG.e.forEach(e=>e.st='off')")
+    assert not await pg.evaluate("drawEcam(),window.__EC.toMemo"),'no T.O memo with the engines stopped'
+    await pg.evaluate("ENG.e.forEach(e=>e.st='run');drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo just after the second engine start'
+    await pg.evaluate("window.__EC.eng2T=performance.now()/1000-121");assert await pg.evaluate("drawEcam(),window.__EC.toMemo"),'T.O memo 2 min after the second engine start'
+    await pg.evaluate("ENG.e.forEach(e=>e.st='off');drawEcam()")
     await pg.click('[data-ecp="clr"]');await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG test'
     assert await pg.evaluate("!document.querySelector('#ecp').hidden"),'ECAM control panel shown over the ND with the ECAM'
     await pg.click('#duToggle');assert not await pg.evaluate("window.__EC.on"),'MCDU button returns to the MCDU'
@@ -747,8 +753,9 @@ async def run(url,b):
     await pg.evaluate("__elec.OH().ext=true");await pg.wait_for_timeout(400)
     await pg.evaluate("__ecam.show(true)");assert await pg.evaluate("drawEcam(),true"),'EWD with the IRS memo'
     assert await pg.evaluate("__adirs.ADU.every(u=>u.st==='align')&&!irOk(0)&&adrOk(0)"),'aligning: no IR, ADR available (ATT HDG V/S flags)'
-    await pg.evaluate("__adirs.ADU.forEach(u=>u.tEnd=0)");await pg.wait_for_timeout(400)
-    assert await pg.evaluate("irsDone()&&__adirs.min()===null"),'IRs aligned'
+    await pg.wait_for_timeout(600);assert await pg.evaluate("!$('#ovhdFastAlign').hidden"),'FAST ALIGN shown while aligning'
+    await pg.click('#ovhdFastAlign');await pg.wait_for_timeout(400)
+    assert await pg.evaluate("irsDone()&&__adirs.min()===null"),'IRs aligned (FAST ALIGN)'
     await pg.click('#ovhdLt [data-ovk="sel0:-1"]');await pg.wait_for_timeout(300);assert await pg.evaluate("__adirs.ADU[0].st==='off'&&!irsDone()"),'ADIRS 1 OFF'
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdFcu')
     # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
