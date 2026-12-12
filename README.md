@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.75)
+## Status: Phase 3 prototype (v0.25.76)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -26,6 +26,8 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - FLT CTL CHK above PARK BRK: the flight control check of the FCOM flow, slow enough to follow on the F/CTL page (shown during the check): sidestick full up, full down, neutral, full left, full right, neutral, rudder full left, full right, neutral; elevators, ailerons, roll spoilers and rudder move (with hydraulic pressure, after engine start); the PFD shows the sidestick position in its MAX brackets. Next in the flow: T.O CONFIG.
   - A/C CONFIG: CLOSE ALL DOORS · ARM SLIDES.
   - NW STRG DISC memo (simple): on the ground green with the engines stopped, amber once one engine runs, gone when both run.
+- v0.25.76: A/C CONFIG: READY FOR PUSHBACK (was READY FOR DEPARTURE) closes the doors, sets the parking brake, runs the APU at once (AVAIL, APU GEN, APU BLEED on) and disconnects the ground power (EXT PWR off, GPU and air cart removed); an APU INSTANT START row skips the start wait.
+- v0.25.76: MASTER WARN and MASTER CAUT moved onto the glareshield, outboard of the EFIS panel as in the aircraft, with OVHD (and FCU / FAST ALIGN) under them, away from AP DISC. The left column keeps FLT CTL CHK, AP DISC and PARK BRK.
 - v0.25.75: layout back to its original proportions.
   - The bar above the FCU is gone: OVHD, FCU and FAST ALIGN now sit in the left column under FLT CTL CHK, so the glareshield, PFD and ND regain the height the bar took.
   - COLD & DARK / READY moved into the A/C CONFIG window (Cockpit row, still with its confirmation).

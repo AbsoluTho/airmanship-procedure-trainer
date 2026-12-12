@@ -41,12 +41,11 @@ function ovLayout(){const L={},asp=k=>OVP[k][2]/OVP[k][3];let nb=0;
   for(const k in L){const r=L[k];L[k]=[r[0]-x0,r[1]-y0,r[2],r[3]]}
   return{L,W:x1-x0,H:y1-y0}}
 function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H}=ovLayout(),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
-  /* the overhead buttons sit in the left column (under FLT CTL CHK), so the instruments keep their full size:
+  /* the overhead buttons sit on the glareshield under MASTER WARN / CAUT:
      OVHD opens (or closes) the map; FCU puts the chosen panel away; FAST ALIGN shows while the IRS align */
   const bar=document.createElement('div');bar.className='ovhd-bar';bar.id='ovhdBar';
   bar.innerHTML='<button type="button" class="ovhd-btn" id="ovhdOpen" title="Overhead panel">OVHD ▾</button><button type="button" class="ovhd-btn" id="ovhdFcu" title="Put the panel away: back to the FCU" hidden>FCU</button>';
-  ($('#mwc')||deck).appendChild(bar);
-  addEventListener('load',()=>{const c=$('#mwc'),f=$('#fltCtlChk');if(c&&f)c.insertBefore(bar,f.nextSibling)});
+  ($('#glareMw')||$('#mwc')||deck).appendChild(bar);   /* under MASTER CAUT on the glareshield, well away from AP DISC */
   const pn=document.createElement('div');pn.className='ovhd-pnl';pn.id='ovhdSel';pn.hidden=true;
   pn.innerHTML='<div class="ovhd-selin"><img id="ovhdSelImg" alt=""><div class="ovhd-lt" id="ovhdLt"></div></div>';deck.appendChild(pn);
   const o=document.createElement('div');o.className='ovhd';o.id='ovhd';o.setAttribute('aria-label','Overhead panel');o.setAttribute('aria-hidden','true');
@@ -66,9 +65,11 @@ function ovSel(k){OVS.sel=k;const s=$('#ovhdSel');if(!s)return;s.hidden=!k;$('#o
   if(k){const p=OVP[k],im=$('#ovhdSelImg');im.src=p[0];im.alt=p[1]+' panel';$('#ovhdSel .ovhd-selin').style.aspectRatio=p[2]+'/'+p[3];ovFit()}}
 /* the panel covers the FCU row at least; a tall one (ADIRS, APU) grows down over the PFD and ND, up to 60 % of the deck */
 /* the map as large as the flying section allows, its proportions kept */
-function ovFitMap(){const m=$('#ovhdMap'),w=m&&m.parentElement;if(!m||!w)return;const{W,H}=ovLayout(),cw=w.clientWidth,ch=w.clientHeight;if(!cw||!ch)return;
+/* the map and the chosen panel start right of the MASTER strip, so MASTER WARN / CAUT and OVHD stay in reach */
+const ovLeft=()=>{const g=$('#glareMw');return g?g.offsetWidth+6:0};
+function ovFitMap(){const o=$('#ovhd');if(o)o.style.left=ovLeft()+'px';const m=$('#ovhdMap'),w=m&&m.parentElement;if(!m||!w)return;const{W,H}=ovLayout(),cw=w.clientWidth,ch=w.clientHeight;if(!cw||!ch)return;
   const k=Math.min(cw/W,ch/H);m.style.width=Math.floor(W*k)+'px';m.style.height=Math.floor(H*k)+'px'}
-function ovFit(){ovFitMap();const s=$('#ovhdSel'),g=$('#deck .glare'),d=$('#deck');if(!s||!g||!d||!OVS.sel)return;const p=OVP[OVS.sel],w=d.clientWidth,gh=g.offsetHeight;
+function ovFit(){ovFitMap();const s=$('#ovhdSel'),g=$('#deck .glare'),d=$('#deck');if(!s||!g||!d||!OVS.sel)return;const p=OVP[OVS.sel],lx=ovLeft(),w=d.clientWidth-lx,gh=g.offsetHeight;s.style.left=lx+'px';
   const h=Math.max(gh,Math.min(w*p[3]/p[2],d.clientHeight*0.6));s.style.top=g.offsetTop+'px';s.style.height=h+'px';
   /* the picture keeps its proportions inside the frame (never stretched): as large as the frame allows, centred, grey around it */
   const iw=Math.min(w-8,(h-8)*p[2]/p[3]),ih=iw*p[3]/p[2],si=$('#ovhdSel .ovhd-selin');si.style.width=iw+'px';si.style.height=ih+'px'}

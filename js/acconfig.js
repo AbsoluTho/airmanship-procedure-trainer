@@ -13,12 +13,16 @@ function acRow(label,on,key,onTxt,offTxt){return`<div class="acc-row"><span>${la
 function acRender(){const w=$('#accWin');if(!w)return;const gpu=typeof OH!=='undefined'&&OH.gpu,air=typeof OH!=='undefined'&&OH.gndAir;
   w.querySelector('.acc-body').innerHTML=
     `<h4>Cockpit</h4><div class="acc-row"><span>Aircraft power <small>(COLD & DARK asks first)</small></span><button type="button" class="ovhd-btn" id="ovhdCold" data-acc="cold">${acColdLab()}</button></div>`+
+    `<div class="acc-row"><span>APU <small>(${typeof APU!=='undefined'&&APU.avail?'AVAIL':'running at once, no start wait'})</small></span><button type="button" class="ovhd-btn${typeof APU!=='undefined'&&APU.avail?' on':''}" data-acc="apu">INSTANT START</button></div>`+
     `<h4>Cabin doors <small>(slides armed when closed)</small></h4>`+AC_DOOR.map(([k,n])=>acRow(n+(ACD.doors[k]?'':' · SLIDE ARMED'),ACD.doors[k],'door:'+k,'OPEN','CLOSED')).join('')+
     `<h4>Cabin crew</h4>`+acRow('Cabin report <small>(given 30 s after all cabin doors are closed with the SEAT BELTS on)</small>',ACD.cabin,'cabin','CABIN READY','NOT READY')+
     `<h4>Cargo doors</h4>`+AC_CARGO.map(([k,n])=>acRow(n,ACD.cargo[k],'cargo:'+k,'OPEN','CLOSED')).join('')+
     `<h4>Ground equipment</h4>`+acRow('Ground power unit (GPU)',gpu,'gpu','CONNECTED','DISCONNECTED')+acRow('HP ground air cart',air,'air','CONNECTED','DISCONNECTED')+
-    `<div class="acc-all"><button type="button" class="ovhd-btn" data-acc="close-all">CLOSE ALL DOORS · ARM SLIDES</button><button type="button" class="ovhd-btn" data-acc="dep">READY FOR DEPARTURE</button><button type="button" class="ovhd-btn" data-acc="gate">AT THE GATE</button></div>`+
+    `<div class="acc-all"><button type="button" class="ovhd-btn" data-acc="close-all">CLOSE ALL DOORS · ARM SLIDES</button><button type="button" class="ovhd-btn" data-acc="push">READY FOR PUSHBACK</button><button type="button" class="ovhd-btn" data-acc="gate">AT THE GATE</button></div>`+
     (ACD.note?`<p class="acc-note">${ACD.note}</p>`:'')}
+/* the APU at 100 % and AVAIL at once (no 50 s start): MASTER SW on, START out, flap open */
+function apuInstant(){if(typeof APU==='undefined')return;const t=performance.now()/1000;
+  Object.assign(APU,{master:true,start:false,n:100,egt:400,flap:1,avail:true,tAvail:t-11,t95:t-13,cool:0,last:t})}
 /* COLD & DARK (everything off, engines stopped; asks first) / READY (batteries and external power on, at once) */
 function acColdLab(){return typeof OH!=='undefined'&&(OH.ext||OH.bat1||OH.bat2)?'COLD & DARK':'READY'}
 function acSet(k){const[a,b]=k.split(':');ACD.note='';
@@ -27,9 +31,11 @@ function acSet(k){const[a,b]=k.split(':');ACD.note='';
   else if(a==='gpu'){OH.gpu=!OH.gpu;if(!OH.gpu)OH.ext=false}else if(a==='air')OH.gndAir=!OH.gndAir;
   /* departure: doors closed (slides armed), ground power and air disconnected, parking brake set; gate: doors FWD L and cargo open, GPU and air on */
   else if(a==='close-all'){for(const d in ACD.doors)ACD.doors[d]=false;for(const c in ACD.cargo)ACD.cargo[c]=false}   /* every door closed: all slides armed */
-  else if(a==='dep'){for(const d in ACD.doors)ACD.doors[d]=false;for(const c in ACD.cargo)ACD.cargo[c]=false;ACD.park=true;
-    /* the ground power and air go only once the APU can take over (APU GEN and bleed available); otherwise they stay, with a note */
-    const apu=typeof APU!=='undefined'&&APU.avail;if(apu){OH.gpu=false;OH.ext=false;OH.gndAir=false}ACD.note=apu?'':'Start the APU first: the GPU and air cart stay connected until the APU is available.'}
+  /* READY FOR PUSHBACK: doors closed (slides armed), parking brake set, APU running at once (MASTER SW, AVAIL, APU GEN, APU BLEED on),
+     ground power disconnected (EXT PWR off, GPU and air cart removed); the batteries come on first if the cockpit is dark */
+  else if(a==='push'){for(const d in ACD.doors)ACD.doors[d]=false;for(const c in ACD.cargo)ACD.cargo[c]=false;ACD.park=true;
+    OH.bat1=OH.bat2=true;apuInstant();OH.apuGen=true;OH.apuBleed=true;OH.ext=false;OH.gpu=false;OH.gndAir=false}
+  else if(a==='apu'){if(!OH.bat1&&!OH.bat2){OH.bat1=OH.bat2=true}apuInstant()}
   else if(a==='gate'){ACD.cabin=false;ACD.cabT=null;for(const d in ACD.doors)ACD.doors[d]=d==='fl';ACD.cargo.fwd=ACD.cargo.aft=true;ACD.cargo.bulk=false;OH.gpu=true;OH.gndAir=true;ACD.park=true}
   acRender();pbShow();if(typeof elecTick==='function')elecTick();if(typeof drawEcam==='function')drawEcam()}
 function acOpen(on){let w=$('#accWin');if(!on){if(w)w.hidden=true;return}

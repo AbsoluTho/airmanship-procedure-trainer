@@ -6,9 +6,13 @@
 const MWC={warn:false,caut:false,crc:null};
 function mwBuild(){const deck=$('#deck');if(!deck||$('#mwc'))return;
   const c=document.createElement('div');c.className='mwc';c.id='mwc';c.setAttribute('aria-label','Master warning and master caution');
-  c.innerHTML='<button type="button" class="mw-pb warn" id="mwWarn" aria-pressed="false" title="MASTER WARN: press to silence and reset"><span>MASTER</span><span>WARN</span></button>'+
+  /* MASTER WARN / MASTER CAUT on the glareshield, outboard of the EFIS control panel as in the aircraft (the overhead buttons under them);
+     the left column keeps FLT CTL CHK, AP DISC and PARK BRK */
+  const g=document.createElement('div');g.className='glare-mw';g.id='glareMw';g.setAttribute('aria-label','Master warning and master caution');
+  g.innerHTML='<button type="button" class="mw-pb warn" id="mwWarn" aria-pressed="false" title="MASTER WARN: press to silence and reset"><span>MASTER</span><span>WARN</span></button>'+
     '<button type="button" class="mw-pb caut" id="mwCaut" aria-pressed="false" title="MASTER CAUT: press to reset"><span>MASTER</span><span>CAUT</span></button>';
-  deck.parentNode.insertBefore(c,deck);
+  const gl=deck.querySelector('.glare');(gl||deck).insertBefore(g,gl?gl.firstChild:deck.firstChild);
+  c.setAttribute('aria-label','Flight control check, autopilot disconnect and parking brake');deck.parentNode.insertBefore(c,deck);
   $('#mwWarn').addEventListener('click',()=>{masterWarn(false);MWC.apOffT=null});$('#mwCaut').addEventListener('click',()=>masterCaut(false))}
 function mwShow(){const w=$('#mwWarn'),c=$('#mwCaut');if(w){w.classList.toggle('lit',MWC.warn);w.setAttribute('aria-pressed',String(MWC.warn))}
   if(c){c.classList.toggle('lit',MWC.caut);c.setAttribute('aria-pressed',String(MWC.caut))}}

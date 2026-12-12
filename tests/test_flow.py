@@ -397,7 +397,7 @@ async def run(url,b):
     await pg.evaluate("window.__acc.ACD.park=false;LV.m1=LV.m2=false;engInit(0,false);engInit(1,false);drawEcam()")
     assert not await pg.evaluate("window.__EC.toMemo"),'T.O memo gone with both engines shut down'
     # layout: no bar above the FCU; the overhead buttons in the left column under FLT CTL CHK
-    assert await pg.evaluate("$('#ovhdBar').parentElement.id==='mwc'&&$('#ovhdBar').previousElementSibling.id==='fltCtlChk'&&$('#deck').firstElementChild.classList.contains('glare')"),'overhead buttons in the left column, deck starts with the glareshield'
+    assert await pg.evaluate("$('#ovhdBar').parentElement.id==='glareMw'&&$('#ovhdBar').previousElementSibling.id==='mwCaut'&&$('#glareMw').parentElement.classList.contains('glare')&&$('#deck').firstElementChild.classList.contains('glare')"),'MASTER lights and overhead buttons on the glareshield'
     # cabin crew: CABIN READY 30 s after all cabin doors are closed with the SEAT BELTS on; an open cabin door cancels it
     await pg.evaluate("const A=__acc.ACD;for(const d in A.doors)A.doors[d]=false;A.cabin=false;A.cabT=performance.now()/1000-31;OH.belts='ON'")
     await pg.wait_for_timeout(1200);assert await pg.evaluate("__acc.ACD.cabin"),'CABIN READY given 30 s after the doors close with the belts on'
@@ -804,7 +804,8 @@ async def run(url,b):
     # A/C CONFIG: doors open (slide disarmed) on the DOOR page, DOOR page on the ground with the engines stopped; PARK BRK control and memo
     await pg.evaluate("__elec.set('ready')");await pg.click('#accBtn');await pg.click('[data-acc="door:fl"]');await pg.click('[data-acc="cargo:fwd"]')
     assert await pg.evaluate("__acc.ACD.doors.fl&&!slideArmed('fl')&&slideArmed('fr')&&__acc.ACD.cargo.fwd&&autoPage()==='door'&&sdPageSvg('door').includes('CABIN')"),'FWD L door open, slide disarmed, DOOR page'
-    await pg.click('[data-acc="dep"]');assert await pg.evaluate("!anyDoorOpen()&&__elec.OH().gpu"),'READY FOR DEPARTURE without the APU: doors closed, GPU stays'
+    await pg.click('[data-acc="push"]');await pg.wait_for_timeout(400)
+    assert await pg.evaluate("const O=__elec.OH();!anyDoorOpen()&&__acc.ACD.park&&__apu.avail&&__apu.master&&O.apuGen&&O.apuBleed&&!O.ext&&!O.gpu&&!O.gndAir&&apuBleedOpen()"),'READY FOR PUSHBACK: doors closed, park brake, APU AVAIL with GEN and BLEED, GPU off and removed'
     await pg.click('[data-acc="close"]');await pg.click('#parkBrk');assert await pg.evaluate("!__acc.ACD.park&&$('#parkBrk i').textContent==='OFF'&&!parkMemo()"),'PARK BRK released: memo gone at once'
     await pg.click('#parkBrk');assert await pg.evaluate("!parkMemo()"),'PARK BRK set: no memo yet'
     await pg.wait_for_timeout(2100);assert await pg.evaluate("parkMemo()"),'PARK BRK memo 2 s after setting'
