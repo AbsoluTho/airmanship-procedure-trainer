@@ -209,7 +209,7 @@ function sdSys(D){const air=D.air,el=S.elec||{},A_=typeof APU!=='undefined'?APU:
   return{air,gnd:!air,apu,apuBleed:A_?apuBleedOpen():apu,apuMaster:A_?A_.master||A_.n>0:apu,ext:!air&&!!el.ext,bat:[air||!!el.bat1,air||!!el.bat2],n2:D.E.map(e=>e.n2)}}
 
 /* ---------- BLEED (SD/Pages/Bleed, 600 units) ---------- */
-function pgBleed(D){const Y=sdSys(D),xOpen=Y.apuBleed,prv=[!Y.apuBleed,!Y.apuBleed],pack=[true,true];
+function pgBleed(D){if(typeof airTick==='function'&&typeof EL!=='undefined'&&EL.pwr)airTick();const Y=sdSys(D),M=typeof BLD!=='undefined',xOpen=M?xbOpen():Y.apuBleed,prv=M?[ebOpen(1),ebOpen(2)]:[!Y.apuBleed,!Y.apuBleed],pack=M?BLD.pack:[true,true];   /* from the AIR COND panel (air.js) */
   const gauge=(x,y,e)=>{const pOut=15,cot=Math.round((150+(D.E[e].n2-58)*1.2)/5)*5,byp=50,flow=100;
     return`<g id="Engine${e+1}AirCond">`+tx(x+15,y-117,String(pOut),'Large End Green')+tx(x+20,y-117,'°C','Cyan Standard')+
       gArc(x,y-69,38,-63,63,'GaugeComponent Gauge',gMark({value:50,x,y:y-69,min:0,max:100,r:38,sa:-63,ea:63,cls:'WhiteStroke Stroke2',outer:1,mo:1.1})+
@@ -218,7 +218,7 @@ function pgBleed(D){const Y=sdSys(D),xOpen=Y.apuBleed,prv=[!Y.apuBleed,!Y.apuBle
       gArc(x,y,38,-63,63,'GaugeComponent Gauge',gMark({value:100,x,y,min:80,max:120,r:38,sa:-63,ea:63,cls:'WhiteStroke Stroke2',outer:1,mo:1.1})+
         gMark({value:Math.max(80,flow),x,y,min:80,max:120,r:38,sa:-63,ea:63,cls:(pack[e]?'GaugeIndicator':'AmberLine Stroke3')+' Gauge LineCapRound',indicator:1,mo:1.1}))+
       valveS(x,y,15,pack[e]?'V':'H','GreenLine BackgroundFill')+`</g>`};
-  const eng=(x,y,n)=>{const e=n-1,l=n===1,dead=!!D.E[e].fail,n2=D.E[e].n2,hp=n2<80&&!dead,psi=dead?0:Math.round((hp?36:44)/2)*2,tmp=dead?Math.round(Math.max(0,satC()+30)/5)*5:Math.round((150+(n2-58)*1.3)/5)*5,open=prv[e]&&!dead,lc=dead?'AmberLine':'GreenLine';
+  const eng=(x,y,n)=>{const e=n-1,l=n===1,dead=!!D.E[e].fail,n2=D.E[e].n2,hp=n2<80&&!dead&&n2>15,psi=M?Math.round(BLD.p[e]/2)*2:dead?0:Math.round((hp?36:44)/2)*2,tmp=dead?Math.round(Math.max(0,satC()+30)/5)*5:Math.round((150+(n2-58)*1.3)/5)*5,open=prv[e]&&!dead,lc=dead?'AmberLine':'GreenLine';
     return`<g id="bleed-${n}">`+pth(`M ${x},${y} l -47,10 l 0,123 l 14,0`,'GreyStroke Stroke2')+pth(`M ${x-47},${y+64} l 14,0`,'GreyStroke Stroke2')+
       pth(`M ${x},${y} l +47,10 l 0,123 l -14,0`,'GreyStroke Stroke2')+pth(`M ${x+47},${y+64} l -14,0`,'GreyStroke Stroke2')+
       tx(x-56,y+64,'C','White Standard End')+tx(x+58,y+64,'H','White Standard')+tx(x-55,y+132,'LO','White Standard End')+tx(x+61,y+132,'HI','White Standard')+
@@ -312,9 +312,9 @@ function pgElec(D){const Y=sdSys(D),AS=13.737375,E_=typeof elecCalc==='function'
     idg(28.13,476.25,1)+idgT(135,476.25,!gOk[0]?40:Y.air?75:50)+idg(513.75,476.25,2)+idgT(480,476.25,!gOk[1]?40:Y.air?75:50)+`</g>`}
 
 /* ---------- HYD (SD/Pages/Hyd, 768 units) ---------- */
-function pgHyd(D){const run=D.E.map(e=>e.n2>15&&!e.fail);
-  /* PTU: with one engine pump lost, the PTU pressurises that system from the other one */
-  const ptuDir=run[0]&&!run[1]?'G2Y':!run[0]&&run[1]?'Y2G':null;
+function pgHyd(D){if(typeof airTick==='function'&&typeof EL!=='undefined'&&EL.pwr)airTick();const M=typeof HYD!=='undefined'&&HYD.pumps,run=M?[HYD.pumps.g,HYD.pumps.y]:D.E.map(e=>e.n2>15&&!e.fail);
+  /* PTU: from the hydraulic model (air.js), pressure passed between GREEN and YELLOW */
+  const ptuDir=M?HYD.ptu:run[0]&&!run[1]?'G2Y':!run[0]&&run[1]?'Y2G':null;
   const lv={GREEN:{max:14.5,low:3.5,norm:2.6,q:13},BLUE:{max:6.5,low:2.4,norm:1.6,q:6},YELLOW:{max:12.5,low:3.5,norm:2.6,q:11.5}};
   const pump=(sys,y,on,lo)=>{const up=sys==='GREEN'?-151:sys==='BLUE'?-153:-84;
     return grp(0,y,`<line class="${lo?'AmberLine':'GreenLine'}" x1="0" y1="-42" x2="0" y2="${up}"/><rect class="${on&&!lo?'GreenLine':'AmberLine'}" x="-21" y="-42" width="42" height="42"/>`+
@@ -325,9 +325,10 @@ function pgHyd(D){const run=D.E.map(e=>e.n2>15&&!e.fail);
       `<line class="GreenLine" x1="0" y1="-121" x2="6" y2="-121"/><line class="GreenLine" x1="6" y1="${lnorm}" x2="6" y2="-121"/><line class="GreenLine" x1="0" y1="${lnorm}" x2="6" y2="${lnorm}"/>`+
       `<rect class="AmberLine" x="0" y="${ur}" width="6" height="${rh}"/><line class="GreenLine" x1="0" y1="0" x2="-12" y2="0"/><line class="GreenLine" x1="-12" y1="0" x2="-12" y2="${fh}"/>`+
       `<line class="GreenLine" x1="0" y1="${fh}" x2="-12" y2="${fh}"/><line class="GreenLine" x1="0" y1="${fh}" x2="-13" y2="${fh-11}"/>`)};
-  const sys=(name,x,eng)=>{const p=eng==null||run[eng]||ptuDir?3000:0,lo=p<=1450,b=name==='BLUE',plo=eng!=null&&!run[eng];
+  const sys=(name,x,eng)=>{const k={GREEN:'g',BLUE:'b',YELLOW:'y'}[name],p=M?Math.round(HYD.p[k]/50)*50:eng==null||run[eng]||ptuDir?3000:0,lo=p<=1450,b=name==='BLUE',
+    pon=M?!!OH[k==='g'?'hg':k==='b'?'hb':'hy']:true,plo=M?pon&&!HYD.pumps[k]:eng!=null&&!run[eng];
     return grp(x,65,triS(0,0,lo?'Amber':'Green',0,0)+tx(name==='GREEN'?-2:b?1:3,50,name,'Huge Center'+(lo?' Amber':''))+tx(1,92,String(p),'Huge Center '+(lo?'Amber':'Green'))+
-      `<line class="${lo?'AmberLine':'GreenLine'}" x1="0" y1="${b?217:151}" x2="0" y2="103"/>`+pump(name,b?370:303,true,plo)+(b?'':fire(372))+resv(name))};
+      `<line class="${lo?'AmberLine':'GreenLine'}" x1="0" y1="${b?217:151}" x2="0" y2="103"/>`+pump(name,b?370:303,pon,plo)+(b?'':fire(372))+resv(name))};
   const tf=ptuDir?1:0,o1=ptuDir==='G2Y'?90:-90,o3=ptuDir==='Y2G'?-90:90;
   const ptu=grp(383,216,(ptuDir?'<line id="ptu1" class="GreenLine" x1="-132" y1="0" x2="-246" y2="0"/><line id="ptu5" class="GreenLine" x1="177" y1="0" x2="246" y2="0"/>':'')+'<line id="ptu2" class="GreenLine" x1="-107" y1="0" x2="-20" y2="0"/><path id="ptu3" class="GreenLine" d="M-20 0 A20 20 0 0 0 20 0"/><line id="ptu4" class="GreenLine" x1="20" y1="0" x2="56" y2="0"/>'+
     tx(92,10,'PTU','Large')+triS(o1<0?-131:-107,0,'Green',tf,o1,4/3)+triS(o1>0?80:56,0,'Green',tf,o1,4/3)+triS(o3>0?177:153,0,'Green',tf,o3,4/3));

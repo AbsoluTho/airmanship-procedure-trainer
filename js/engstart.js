@@ -14,7 +14,7 @@ function engTick(dt){const amb=typeof satC==='function'?satC():25;let busy=false
   ENG.e.forEach((e,i)=>{const m=LV['m'+(i+1)];
     if(m&&e.st==='off'&&ENG.mode==='IGN'&&!flying()){e.st='start';ENG.ignN[i]=(ENG.ignN[i]||0)+1;e.ign=ENG.ignN[i]%2?'A':'B'}   /* igniter A and B on alternate starts */
     if(!m&&(e.st==='run'||e.st==='start'))e.st='stop';
-    if(e.st==='start'){const r=e.n2<16?1.6:e.n2<50?1.4:0.6;e.n2=Math.min(IDLE_E.n2,e.n2+r*dt);
+    if(e.st==='start'){const air=typeof startAir!=='function'||startAir(i+1)||e.n2>=50,r=!air?0:e.n2<16?1.6:e.n2<50?1.4:0.6;   /* no bleed air on its side: the starter does not turn */e.n2=Math.min(IDLE_E.n2,e.n2+r*dt);
       const lit=e.n2>=16;e.ff=lit?Math.min(IDLE_E.ff,250+(e.n2-16)):0;
       e.n1=lit?Math.pow(Math.max(0,(e.n2-16)/(IDLE_E.n2-16)),1.3)*IDLE_E.n1:e.n2*0.05;
       const tg=!lit?amb:e.n2<40?640:IDLE_E.egt+(IDLE_E.n2-e.n2)*12;e.egt+=Math.max(-25*dt,Math.min(25*dt,tg-e.egt));
