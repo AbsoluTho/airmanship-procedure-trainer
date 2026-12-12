@@ -757,6 +757,23 @@ async def run(url,b):
     await pg.click('#ovhdFastAlign');await pg.wait_for_timeout(400)
     assert await pg.evaluate("irsDone()&&__adirs.min()===null"),'IRs aligned (FAST ALIGN)'
     await pg.click('#ovhdLt [data-ovk="sel0:-1"]');await pg.wait_for_timeout(300);assert await pg.evaluate("__adirs.ADU[0].st==='off'&&!irsDone()"),'ADIRS 1 OFF'
+    # FUEL: pumps run with AC (pump 1 AC BUS 1, pump 2 AC BUS 2); OFF white; FAULT without power; X FEED ON then OPEN; FUEL X FEED memo
+    await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="fuel"]');await pg.wait_for_timeout(300)
+    assert await pg.evaluate("__fuel.pumpOn('l1')&&__fuel.pumpOn('r2')&&!__fuel.pumpOn('c1')"),'wing pumps running, centre pumps stopped in AUTO (engines off)'
+    await pg.click('#ovhdLt [data-ovk="fpl2"]');assert await pg.evaluate("!__fuel.pumpOn('l2')&&$('#ovhdLt').innerHTML.includes('OFF')"),'L TK PUMP 2 OFF'
+    await pg.click('#ovhdLt [data-ovk="fuelMan"]');await pg.evaluate("S.fuel.block=20");assert await pg.evaluate("__fuel.pumpOn('c1')&&__fuel.pumpOn('c2')"),'MODE SEL MAN: centre pumps run (centre tank fuel)'
+    await pg.click('#ovhdLt [data-ovk="xfeed"]');await pg.evaluate("FUEL.xOpen=1");await pg.wait_for_timeout(300)
+    assert await pg.evaluate("xfeedOpen()&&$('#ovhdLt').innerHTML.includes('OPEN')"),'X FEED open'
+    await pg.evaluate("__elec.OH().ext=false");await pg.wait_for_timeout(300);assert await pg.evaluate("__fuel.pumpFault('l1')"),'no AC: pump FAULT'
+    # EXT LT, SIGNS, INT LT: toggle switches, SIGNS ON in the memos, SEAT BELTS / NO SMOKING / LDG LT memos, EMER EXIT LT OFF light, ANN LT TEST
+    await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="extlt"]');await pg.wait_for_timeout(200)
+    await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="strobe:-1"]')
+    assert await pg.evaluate("__elec.OH().landL==='ON'&&__elec.OH().strobe==='ON'"),'LAND L ON, STROBE ON'
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="signs"]');await pg.click('#ovhdLt [data-ovk="belts:-1"]');await pg.click('#ovhdLt [data-ovk="emer:1"]')
+    assert await pg.evaluate("__elec.OH().belts==='ON'&&__elec.OH().emer==='OFF'&&$('#ovhdLt').innerHTML.includes('OFF')"),'SEAT BELTS ON, EMER EXIT LT OFF light'
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="intlt"]');await pg.click('#ovhdLt [data-ovk="ann:-1"]')
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.wait_for_timeout(500);assert (await pg.evaluate("$('#ovhdLt').innerHTML")).count('FAULT')>=3,'ANN LT TEST: legends on'
+    await pg.evaluate("__elec.set('ready')")
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdFcu')
     # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
     await pg.evaluate("__mw.warn(true);__mw.caut(true)");assert await pg.evaluate("$('#mwWarn').classList.contains('lit')&&$('#mwCaut').classList.contains('lit')"),'master lights on'

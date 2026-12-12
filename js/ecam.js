@@ -175,16 +175,23 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   if(bothRun){if(EC.eng2T==null)EC.eng2T=nowS}else EC.eng2T=null;
   if(EC.engAny&&!anyRun&&!on)EC.toCfg=false;EC.engAny=anyRun;   /* engines shut down: the T.O CONFIG memo request goes with them */
   const toMemo=on?FL.ground&&FL.stage==='LINEUP':(EC.eng2T!=null&&nowS-EC.eng2T>=120)||!!EC.toCfg;EC.toMemo=toMemo;
-  if(toMemo){[['AUTO BRK','MAX',true],['SIGNS','ON',true],['CABIN','CHECK',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS','T.O',LV.flaps>=1&&LV.flaps<=3],['T.O CONFIG','TEST',EC.toCfg]].forEach(([a,b,d],k)=>{
+  /* SIGNS ON: SEAT BELTS ON and NO SMOKING on (ON, or AUTO with the gear down) */
+  const ohL=typeof OH!=='undefined'?OH:{belts:'ON',smoke:'ON'},gearDn=!on||FL.ground||!!FL.gear,smokeOn=ohL.smoke==='ON'||(ohL.smoke==='AUTO'&&gearDn),signsOn=ohL.belts==='ON'&&smokeOn;
+  if(toMemo){[['AUTO BRK','MAX',true],['SIGNS','ON',signsOn],['CABIN','CHECK',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS','T.O',LV.flaps>=1&&LV.flaps<=3],['T.O CONFIG','TEST',EC.toCfg]].forEach(([a,b,d],k)=>{
       if(k===0)T('T.O',x0,y0,'w',17);if(k===5&&d)T('T.O CONFIG NORMAL',xi,y0+k*dy,'g',17);else memo(D,xi,y0+k*dy,a,d&&b==='CHECK'?'READY':b,d,360)})}
   else if(S.phase==='APPR'&&agl<2000&&!FL.ground){const full=!S.p2.conf3;
-    [['LDG GEAR','DN',FL.gear],['SIGNS','ON',true],['CABIN','READY',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS',full?'FULL':'CONF 3',FL.conf===(full?'FULL':'3')]].forEach(([a,b,d],k)=>{if(k===0)T('LDG',x0,y0,'w',17);memo(D,xi,y0+k*dy,a,b,d,360)})}
+    [['LDG GEAR','DN',FL.gear],['SIGNS','ON',signsOn],['CABIN','READY',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS',full?'FULL':'CONF 3',FL.conf===(full?'FULL':'3')]].forEach(([a,b,d],k)=>{if(k===0)T('LDG',x0,y0,'w',17);memo(D,xi,y0+k*dy,a,b,d,360)})}
   const rm=[];if(on&&(FL.thr==='TO'||(!FL.ground&&agl<1500&&S.phase==='TAKEOFF')))rm.push(['T.O INHIBIT','m']);
   if(on&&(!FL.ground&&S.phase==='APPR'&&agl<800||FL.stage==='ROLLOUT'))rm.push(['LDG INHIBIT','m']);
   if(on&&FL.stage==='ROLLOUT'&&LV.gsArm)rm.push(['GND SPLRS','g']);else if(LV.gsArm)rm.push(['GND SPLRS ARMED','g']);   /* armed: green memo; extended on the landing roll */
   if(on&&typeof spbEff==='function'&&spbEff()>0)rm.push(['SPEED BRK','g']);
   /* IRS IN ALIGN X MN while an IR aligns (> 7 MN above 7 minutes); APU AVAIL, APU BLEED */
   if(typeof irsAlignMin==='function'){const m=irsAlignMin();if(m!=null)rm.push([m>7?'IRS IN ALIGN > 7 MN':'IRS IN ALIGN '+Math.max(1,Math.ceil(m))+' MN','g'])}
+  /* lights and signs memos */
+  if(ohL.belts==='ON')rm.push(['SEAT BELTS','g']);if(smokeOn)rm.push(['NO SMOKING','g']);
+  if(on&&!FL.ground&&ohL.strobe==='OFF')rm.push(['STROBE LT OFF','g']);
+  if(ohL.landL&&(ohL.landL!=='RETRACT'||ohL.landR!=='RETRACT'))rm.push(['LDG LT','g']);
+  if(typeof xfeedOpen==='function'&&xfeedOpen())rm.push(['FUEL X FEED','g']);
   if(typeof APU!=='undefined'&&APU.avail)rm.push([typeof apuBleedOpen==='function'&&apuBleedOpen()?'APU BLEED':'APU AVAIL','g']);
   if(!on)rm.push(['PARK BRK','g']);
   if(on&&FCU.athr===false&&FL.stage==='AIR')rm.push(['A/THR OFF','a']);

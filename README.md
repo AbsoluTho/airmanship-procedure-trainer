@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.67)
+## Status: Phase 3 prototype (v0.25.69)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,15 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.69**: EXT LT, SIGNS and INT LT panels working.
+  - Toggle switches drawn over the pictures (the baked-in levers removed): tap the upper half of a switch to move it up, the lower half to move it down. EXT LT: STROBE ON / AUTO / OFF, BEACON, WING, NAV & LOGO 2 / 1 / OFF, RWY TURN OFF, LAND L and R ON / OFF / RETRACT, NOSE T.O / TAXI / OFF. SIGNS: SEAT BELTS, NO SMOKING ON / AUTO / OFF, EMER EXIT LT ON / ARM / OFF with its OFF light (amber). INT LT: ICE IND & STBY COMPASS, DOME BRT / DIM / OFF, ANN LT TEST / BRT / DIM.
+  - ANN LT TEST: every overhead annunciator legend comes on (FAULT, OFF, ON, AVAIL, OPEN, ALTN, MAN, ON BAT).
+  - ECAM: SIGNS ON in the T.O and LDG memos is done (green) with SEAT BELTS ON and the NO SMOKING signs on (ON, or AUTO with the gear down); memos SEAT BELTS, NO SMOKING, LDG LT (landing lights not retracted) and, in flight, STROBE LT OFF.
+  - READY: STROBE AUTO, NAV & LOGO 1, NO SMOKING AUTO, EMER EXIT LT ARM, the rest off and the landing lights retracted. COLD & DARK: everything off.
+- **v0.25.68**: FUEL panel working.
+  - Overhead FUEL pushbuttons, pressed on the large panel: L TK PUMPS 1 / 2, CTR TK PUMP 1 / 2, MODE SEL, R TK PUMPS 1 / 2, X FEED. Lights: OFF white, FAULT amber, MAN white, X FEED ON white and OPEN green (the baked-in OFF legends of the picture dimmed).
+  - A pump runs with its pushbutton in and its AC bus powered (pumps 1 on AC BUS 1, pumps 2 on AC BUS 2); FAULT when selected on without pressure. Centre pumps: AUTO, for 2 min after each engine start, then in flight with the slats retracted while the centre tank has fuel; MAN, whenever selected on with fuel in the centre tank. X FEED valve about 2 s to open.
+  - ECAM FUEL page: pumps green running or amber, the centre pumps likewise, the X FEED valve across (closed) or along (open) the line with the cross line fed; FUEL X FEED memo (green) on the upper ECAM. COLD & DARK and READY leave the pumps in, AUTO, X FEED off.
 - **v0.25.67**: The trainer opens on the ECAM (upper and lower displays); MCDU ▾ switches to the MCDU. FAST ALIGN in the overhead bar, shown while an IR aligns: the alignment completes at once, as if its minutes had gone by. T.O memo by the FWS logic: on the ground it appears 2 min after the second engine start, or when T.O CONFIG is pressed (whichever comes first), and goes when take-off power is set; lined up at the start of a flight it shows until the thrust levers reach FLX / TOGA. With the engines stopped there is no T.O memo (a T.O CONFIG request is cleared when the engines are shut down). The LDG memo is unchanged.
 - **v0.25.66**: Overhead map: the centre column ends level with the side columns, so both wiper / RAIN RPLNT panels and the EXT LT, APU, INT LT and SIGNS panels share one bottom line (the blank plate at the top of the centre is shorter); the whole overhead is about 7 % less tall and so shows larger.
 - **v0.25.65**: ADIRS.

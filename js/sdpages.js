@@ -118,9 +118,12 @@ function pgWheel(D){const on=D.on,gear=D.gear,ro=on&&FL.stage==='ROLLOUT',stoppe
 /* ---------- FUEL (SD/Pages/Fuel, 600 units) ---------- */
 function pgFuel(D){const t=tanks(D.kg),r=v=>String(Math.round(v/10)*10),ff=(D.E[0].ff+D.E[1].ff)/60;
   const lpValve=(x,y)=>`<g class="ThickShape ValveGreen"><circle cx="${x}" cy="${y}" r="15"/>${ln(x,y-15,x,y+15)}</g>`;
-  const xfeed=(x,y)=>`<g class="ThickShape ValveGreen"><circle cx="${x}" cy="${y}" r="15"/>${ln(x,y-15,x,y+15)}</g>`;
+  /* X FEED valve: closed across the line, open along it (FlyByWire) */
+  const xo=typeof xfeedOpen==='function'&&xfeedOpen(),xt=typeof FUEL!=='undefined'&&FUEL.xOpen>0&&FUEL.xOpen<1;
+  const xfeed=(x,y)=>`<g class="ThickShape ${xt?'ValveAmber':'ValveGreen'}"><circle cx="${x}" cy="${y}" r="15"/>${xo?ln(x-15,y,x+15,y):ln(x,y-15,x,y+15)}</g>`+(xo?ln(160,y,x-15,y,'FlowShape')+ln(x+15,y,440,y,'FlowShape'):'');
+  const pOn=k=>typeof pumpOn!=='function'||pumpOn(k);
   const pump=(x,y,on)=>`<g class="ThickShape ${on?'PumpActive':'PumpInactive'}"><rect x="${x}" y="${y}" width="30" height="30"/>${on?ln(x+15,y,x+15,y+30):ln(x+5,y+15,x+25,y+15)}</g>`;
-  const ctr=(x,y)=>{const open=t.c>50;return`<g class="ThickShape"><rect x="${x}" y="${y}" width="30" height="30" class="${open?'ValveGreen':'ValveGreen'}"/>${open?ln(x+15,y,x+15,y+30,'GreenLine'):ln(x+5,y+15,x+25,y+15,'GreenLine')}</g>`};
+  const ctr=(x,y,k)=>{const open=typeof pumpOn==='function'?pumpOn(k):t.c>50;return`<g class="ThickShape"><rect x="${x}" y="${y}" width="30" height="30" class="${open?'PumpActive':'PumpInactive'}"/>${open?ln(x+15,y,x+15,y+30,'GreenLine'):ln(x+5,y+15,x+25,y+15,'AmberLine')}</g>`};
   return`<g class="p-fuel">`+tx(14,16,'FUEL','PageTitle','dominant-baseline="central"')+
     tx(300,28,'F.USED','FuelUsed')+tx(300,50,'1+2','FuelUsed')+tx(301,76,String(D.fu[0]+D.fu[1]),'UsedQuantity')+tx(301,98,'KG','Unit','text-anchor="middle"')+
     ln(200,31,250,21,'EngineLine')+tx(160,41,'1','EngineNumber EngineNumberOn')+tx(160,68,String(D.fu[0]),'UsedQuantity')+
@@ -132,12 +135,12 @@ function pgFuel(D){const t=tanks(D.kg),r=v=>String(Math.round(v/10)*10),ff=(D.E[
     /* APU (off: fuel line not shown) */
     `<g>`+tx(122,150,'APU','White','text-anchor="end" dominant-baseline="central"')+tri(129,150,'White',0,-90)+`</g>`+
     /* left */
-    ln(160,84,160,76,'FlowShape')+lpValve(160,100)+ln(160,215,160,116,'FlowShape')+ln(160,190,196,190,'FlowShape')+ln(195,190,195,215,'FlowShape')+pump(145,215,true)+pump(180,215,true)+
+    ln(160,84,160,76,'FlowShape')+lpValve(160,100)+ln(160,215,160,116,'FlowShape')+ln(160,190,196,190,'FlowShape')+ln(195,190,195,215,'FlowShape')+pump(145,215,pOn('l1'))+pump(180,215,pOn('l2'))+
     tx(80,285,r(t.o),'TankQuantity')+tx(190,285,r(t.n),'TankQuantity')+tx(70,355,'°C','UnitTemp')+
     /* centre */
-    xfeed(300,150)+ctr(267,223)+ctr(302,223)+tx(330,315,r(t.c),'TankQuantity')+
+    xfeed(300,150)+ctr(267,223,'c1')+ctr(302,223,'c2')+tx(330,315,r(t.c),'TankQuantity')+
     /* right */
-    ln(440,84,440,76,'FlowShape')+lpValve(440,100)+ln(440,215,440,116,'FlowShape')+ln(440,190,404,190,'FlowShape')+ln(405,190,405,215,'FlowShape')+pump(390,215,true)+pump(425,215,true)+
+    ln(440,84,440,76,'FlowShape')+lpValve(440,100)+ln(440,215,440,116,'FlowShape')+ln(440,190,404,190,'FlowShape')+ln(405,190,405,215,'FlowShape')+pump(390,215,pOn('r1'))+pump(425,215,pOn('r2'))+
     tx(472,285,r(t.n),'TankQuantity')+tx(580,285,r(t.o),'TankQuantity')+tx(510,355,'°C','UnitTemp')+
     /* F.FLOW, FOB */
     tx(46,443,'F.FLOW','FuelFlowLabel')+tx(46,461,'1+2','FuelFlowLabel')+`<text id="FuelFlowColon" x="83" y="461">:</text>`+
