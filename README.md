@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.66)
+## Status: Phase 3 prototype (v0.25.67)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,7 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.67**: FAST ALIGN in the overhead bar, shown while an IR aligns: the alignment completes at once, as if its minutes had gone by. T.O memo by the FWS logic: on the ground it appears 2 min after the second engine start, or when T.O CONFIG is pressed (whichever comes first), and goes when take-off power is set; lined up at the start of a flight it shows until the thrust levers reach FLX / TOGA. With the engines stopped there is no T.O memo (a T.O CONFIG request is cleared when the engines are shut down). The LDG memo is unchanged.
 - **v0.25.66**: Overhead map: the centre column ends level with the side columns, so both wiper / RAIN RPLNT panels and the EXT LT, APU, INT LT and SIGNS panels share one bottom line (the blank plate at the top of the centre is shorter); the whole overhead is about 7 % less tall and so shows larger.
 - **v0.25.65**: ADIRS.
   - Overhead ADIRS panel working: the three mode selectors OFF / NAV / ATT (the knob picture turns; tap its left half to turn it anticlockwise, its right half clockwise), IR and ADR pushbuttons of ADIRU 1, 3 and 2 (OFF white; IR FAULT amber when its ADIRU is selected on but has no power), the ON BAT light.

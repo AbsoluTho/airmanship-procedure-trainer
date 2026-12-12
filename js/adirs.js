@@ -26,3 +26,8 @@ function adirsSel(i,dir){const o=['OFF','NAV','ATT'],u=ADU[i],j=Math.max(0,Math.
 /* COLD & DARK: selectors OFF; READY: NAV and aligned */
 function adirsSet(mode){ADU.forEach(u=>{u.sel=mode==='cold'?'OFF':'NAV';u.st=mode==='cold'?'off':'nav';u.irOff=u.adrOff=false;u.onBatTo=0})}
 window.__adirs={ADU,done:irsDone,min:irsAlignMin,onBat:adirsOnBat,set:adirsSet};
+/* FAST ALIGN (overhead bar, shown while an IR aligns): the alignment completes at once, as if its minutes had gone by */
+function adirsFast(){const now=performance.now()/1000;ADU.forEach(u=>{if(u.st==='align'||u.st==='attalign')u.tEnd=now})}
+addEventListener('load',()=>{const bar=$('.ovhd-bar');if(bar&&!$('#ovhdFastAlign')){const b=document.createElement('button');b.type='button';b.className='ovhd-btn';b.id='ovhdFastAlign';b.textContent='FAST ALIGN';b.hidden=true;
+  b.title='Complete the IRS alignment now';b.addEventListener('click',()=>{adirsFast();if(typeof elecTick==='function')elecTick()});bar.appendChild(b);
+  setInterval(()=>{b.hidden=!ADU.some(u=>u.st==='align'||u.st==='attalign')},500)}});
