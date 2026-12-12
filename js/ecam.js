@@ -293,6 +293,8 @@ function buildEcam(){const home=$('#mcduHome');if(!home||$('#ecam'))return;const
   document.querySelectorAll('[data-ecp]').forEach(b=>b.addEventListener('click',()=>ecpPress(b.dataset.ecp)));
   ['#ewd','#sd'].forEach(id=>{const c=$(id);new ResizeObserver(()=>{const d=devicePixelRatio||1,w=Math.round(c.clientWidth*d),h=Math.round(c.clientHeight*d);if(w&&(w!==c.width||h!==c.height)){c.width=w;c.height=h;drawEcam()}}).observe(c)})}
 buildEcam();
+/* the trainer opens on the ECAM (upper and lower displays); the MCDU is one press away (MCDU ▾) */
+addEventListener('load',()=>{if(!EC.on)ecamShow(true)});
 window.drawEcam=drawEcam;window.__EC=EC;window.__ecam={show:ecamShow,press:ecpPress,page:sdPage};
 /* the T.O memo comes 2 min after the second engine start: the EWD is drawn again when that moment passes */
 setInterval(()=>{if(typeof ENG==='undefined'||!EC.eng2T)return;const t=performance.now()/1000-EC.eng2T;if(t>=120&&t<121.2&&typeof drawEcam==='function')drawEcam()},1000);
