@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.73)
+## Status: Phase 3 prototype (v0.25.74)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -26,6 +26,11 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - FLT CTL CHK above PARK BRK: the flight control check of the FCOM flow, slow enough to follow on the F/CTL page (shown during the check): sidestick full up, full down, neutral, full left, full right, neutral, rudder full left, full right, neutral; elevators, ailerons, roll spoilers and rudder move (with hydraulic pressure, after engine start); the PFD shows the sidestick position in its MAX brackets. Next in the flow: T.O CONFIG.
   - A/C CONFIG: CLOSE ALL DOORS · ARM SLIDES.
   - NW STRG DISC memo (simple): on the ground green with the engines stopped, amber once one engine runs, gone when both run.
+- v0.25.74: T.O memo by the real FWS logic.
+  - It appears on the ground 2 min after the first engine is running, or at once when T.O CONFIG is pressed with an engine running; it goes at take-off power or when both engines are shut down.
+  - Each item stays blue until done, then turns green: AUTO BRK MAX (MAX armed), SIGNS ON, CABIN CHECK to READY, SPLRS ARM, FLAPS T.O, T.O CONFIG TEST to NORMAL.
+  - T.O CONFIG NORMAL needs flaps in a T.O position agreeing with the MCDU, speed brake retracted, parking brake released, all doors closed and V1/VR/V2 inserted; it reverts to TEST (blue) if the configuration changes.
+  - CABIN READY: the cabin crew reports 30 s after all cabin doors are closed with the SEAT BELTS on (or set by hand in A/C CONFIG); an open cabin door cancels it.
   - PARK BRK control at the bottom of the left column (under MASTER WARN / CAUT): SET / OFF; the PARK BRK memo appears 2 s after setting and goes at once when released; the PTU inhibition of the first engine start needs it set.
 - **v0.25.72**: COLD & DARK asks for confirmation first (CANCEL / CONFIRM, Escape cancels); READY applies at once. The ECP button and panel stay on top of the overhead, so the system pages can be called with the overhead open.
 - **v0.25.71**: AIR COND / BLEED and HYD panels; the engine start needs bleed air.

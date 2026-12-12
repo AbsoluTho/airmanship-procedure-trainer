@@ -377,13 +377,30 @@ async def run(url,b):
     assert await pg.evaluate("(window.__EC.page='elec',drawEcam(),document.querySelector('#sdsvg').textContent.includes('EXT PWR'))"),'EXT PWR shown on the ELEC page'
     assert await pg.evaluate("(window.__EC.page='sts',drawEcam(),document.querySelector('#sdsvg').textContent.includes('NORMAL'))"),'STATUS NORMAL'
     await pg.evaluate("Object.assign(window.__S().elec,{ext:false});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});window.__EC.page=null")
-    # T.O memo (FWS): not with the engines stopped; 2 min after the second engine start, or by T.O CONFIG
-    await pg.evaluate("window.__EC.toCfg=false;window.__EC.engAny=false;ENG.e.forEach(e=>e.st='off')")
+    # T.O memo (FWS): not with the engines stopped; 2 min after the FIRST engine runs, or at once by T.O CONFIG; items green only when done
+    await pg.evaluate("Object.assign(window.__EC,{toCfg:false,toReq:false,engAny:false});ENG.e.forEach(e=>e.st='off')")
     assert not await pg.evaluate("drawEcam(),window.__EC.toMemo"),'no T.O memo with the engines stopped'
-    await pg.evaluate("ENG.e.forEach(e=>e.st='run');drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo just after the second engine start'
-    await pg.evaluate("window.__EC.eng2T=performance.now()/1000-121");assert await pg.evaluate("drawEcam(),window.__EC.toMemo"),'T.O memo 2 min after the second engine start'
-    await pg.evaluate("ENG.e.forEach(e=>e.st='off');drawEcam()")
-    await pg.click('[data-ecp="clr"]');await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG test'
+    await pg.click('[data-ecp="clr"]');await pg.click('[data-ecp="tocfg"]');assert not await pg.evaluate('window.__EC.toMemo'),'T.O CONFIG does nothing with the engines stopped'
+    await pg.evaluate("LV.m2=true;engInit(1,true);drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo just after the first engine start'
+    await pg.evaluate("window.__EC.eng1T=performance.now()/1000-121");assert await pg.evaluate("drawEcam(),window.__EC.toMemo"),'T.O memo 2 min after the first engine runs'
+    ewd=lambda: pg.evaluate("(window.__EC.toItems||[]).join('|')")
+    # blue items with nothing done (no MAX, cabin not ready, parking brake set)
+    await pg.evaluate("Object.assign(window.__acc.ACD,{cabin:false,park:true});LV.abrk=null;drawEcam()")
+    t=await ewd();assert 'T.O CONFIG TEST (b)' in t and 'AUTO BRK MAX (b)' in t and 'CABIN CHECK (b)' in t,'blue items before they are done: '+t
+    await pg.click('[data-ecp="tocfg"]');assert not await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG not NORMAL with the parking brake set'
+    await pg.evaluate("Object.assign(window.__acc.ACD,{cabin:true,park:false});for(const d in __acc.ACD.doors)__acc.ACD.doors[d]=false;for(const c in __acc.ACD.cargo)__acc.ACD.cargo[c]=false;LV.abrk='MAX';LV.spb=0;LV.flaps=window.__S().perf.flaps||1;Object.assign(window.__S().perf,{v1:140,vr:145,v2:150,flaps:LV.flaps});drawEcam()")
+    await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG NORMAL once the configuration is normal'
+    t=await ewd();assert 'T.O CONFIG NORMAL' in t and 'CABIN READY (g)' in t and 'AUTO BRK MAX (g)' in t,'green items once done: '+t
+    await pg.evaluate("window.__acc.ACD.park=true;drawEcam()");assert not await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG NORMAL lost when the configuration changes'
+    await pg.evaluate("window.__acc.ACD.park=false;LV.m1=LV.m2=false;engInit(0,false);engInit(1,false);drawEcam()")
+    assert not await pg.evaluate("window.__EC.toMemo"),'T.O memo gone with both engines shut down'
+    # cabin crew: CABIN READY 30 s after all cabin doors are closed with the SEAT BELTS on; an open cabin door cancels it
+    await pg.evaluate("const A=__acc.ACD;for(const d in A.doors)A.doors[d]=false;A.cabin=false;A.cabT=performance.now()/1000-31;OH.belts='ON'")
+    await pg.wait_for_timeout(1200);assert await pg.evaluate("__acc.ACD.cabin"),'CABIN READY given 30 s after the doors close with the belts on'
+    await pg.evaluate("__acc.set('door:fl')");assert not await pg.evaluate("__acc.ACD.cabin"),'CABIN READY cancelled by an open cabin door'
+    await pg.evaluate("__acc.set('door:fl')")
+    await pg.evaluate("LV.m1=true;engInit(0,true);drawEcam()");await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toMemo&&window.__EC.toCfg'),'T.O CONFIG calls the T.O memo at once'
+    await pg.evaluate("LV.m1=LV.m2=false;engInit(0,false);engInit(1,false);__acc.ACD.park=true;LV.abrk=null;drawEcam()")
     assert await pg.evaluate("!document.querySelector('#ecp').hidden"),'ECAM control panel shown over the ND with the ECAM'
     await pg.click('#duToggle');assert not await pg.evaluate("window.__EC.on"),'MCDU button returns to the MCDU'
     assert await pg.evaluate("document.querySelector('#ecp').hidden"),'control panel hidden with the MCDU'

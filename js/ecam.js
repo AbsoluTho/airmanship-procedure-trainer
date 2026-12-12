@@ -170,16 +170,20 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   L([[76,423],[378,423]],'w',2);L([[427,423],[598,423]],'w',2);L([[402,432],[402,570]],'w',2);
   /* T.O and LDG memos laid out alike: the title in its own column, the items in a column clear of the wider LDG title */
   const agl=on?FL.alt-groundElev():0,x0=84,y0=438,dy=18.5,xi=x0+46;
-  /* T.O memo (FWS): on the ground, 2 min after the second engine start or once T.O CONFIG is pressed, until take-off power
-     (here: before the flight, and lined up before the thrust is set) */
-  const bothRun=typeof ENG!=='undefined'&&ENG.e.every(e=>e.st==='run'),nowS=performance.now()/1000;
-  const anyRun=typeof ENG!=='undefined'&&ENG.e.some(e=>e.st==='run'||e.st==='start');
-  if(bothRun){if(EC.eng2T==null)EC.eng2T=nowS}else EC.eng2T=null;
-  if(EC.engAny&&!anyRun&&!on)EC.toCfg=false;EC.engAny=anyRun;   /* engines shut down: the T.O CONFIG memo request goes with them */
-  const toMemo=on?FL.ground&&FL.stage==='LINEUP':(EC.eng2T!=null&&nowS-EC.eng2T>=120)||!!EC.toCfg;EC.toMemo=toMemo;
+  /* T.O memo (FWS, FWC flight phase 2): on the ground once an engine has run for 2 min (engine 1 OR 2 at idle, confirmed 120 s),
+     or at once when T.O CONFIG is pressed, until take-off power (phase 3) or until both engines are shut down (phase 1).
+     Here in the flight: shown on the ground before the take-off roll. */
+  const nowS=performance.now()/1000,runN=typeof ENG!=='undefined'?ENG.e.filter(e=>e.st==='run').length:0;
+  if(runN>0){if(EC.eng1T==null)EC.eng1T=nowS}else EC.eng1T=null;
+  if(EC.engAny&&!runN&&!on){EC.toReq=false;EC.toCfg=false}EC.engAny=runN>0;   /* phase 1 again: the T.O CONFIG memo request goes */
+  /* T.O CONFIG NORMAL stays only while the take-off configuration stays normal (the FWS memory is reset otherwise: test again) */
+  if(EC.toCfg&&!toCfgOk())EC.toCfg=false;
+  const toMemo=on?FL.ground&&FL.stage==='LINEUP':runN>0&&((EC.eng1T!=null&&nowS-EC.eng1T>=120)||!!EC.toReq);EC.toMemo=toMemo;
   /* SIGNS ON: SEAT BELTS ON and NO SMOKING on (ON, or AUTO with the gear down) */
   const ohL=typeof OH!=='undefined'?OH:{belts:'ON',smoke:'ON'},gearDn=!on||FL.ground||!!FL.gear,smokeOn=ohL.smoke==='ON'||(ohL.smoke==='AUTO'&&gearDn),signsOn=ohL.belts==='ON'&&smokeOn;
-  if(toMemo){[['AUTO BRK','MAX',true],['SIGNS','ON',signsOn],['CABIN','CHECK',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS','T.O',LV.flaps>=1&&LV.flaps<=3],['T.O CONFIG','TEST',EC.toCfg]].forEach(([a,b,d],k)=>{
+  EC.toItems=null;
+  if(toMemo){EC.toItems=[];[['AUTO BRK','MAX',LV.abrk==='MAX'],['SIGNS','ON',signsOn],['CABIN','CHECK',typeof ACD==='undefined'||!!ACD.cabin],['SPLRS','ARM',!!LV.gsArm],['FLAPS','T.O',LV.flaps>=1&&LV.flaps<=3],['T.O CONFIG','TEST',EC.toCfg]].forEach(([a,b,d],k)=>{
+      EC.toItems.push(k===5&&d?'T.O CONFIG NORMAL':a+' '+(d&&b==='CHECK'?'READY':b)+(d?' (g)':' (b)'));
       if(k===0)T('T.O',x0,y0,'w',17);if(k===5&&d)T('T.O CONFIG NORMAL',xi,y0+k*dy,'g',17);else memo(D,xi,y0+k*dy,a,d&&b==='CHECK'?'READY':b,d,360)})}
   else if(S.phase==='APPR'&&agl<2000&&!FL.ground){const full=!S.p2.conf3;
     [['LDG GEAR','DN',FL.gear],['SIGNS','ON',signsOn],['CABIN','READY',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS',full?'FULL':'CONF 3',FL.conf===(full?'FULL':'3')]].forEach(([a,b,d],k)=>{if(k===0)T('LDG',x0,y0,'w',17);memo(D,xi,y0+k*dy,a,b,d,360)})}
@@ -278,10 +282,15 @@ const ECP_PH=[['tocfg',104,43],['emer',330,50,60,48],['eng',36,113],['bleed',104
 const IMG_EWD='img/ecam-ewd.webp',IMG_SD='img/ecam-sd.webp',IMG_ECP='img/ecam-ecp.webp';
 function ecamUI(){const pan=$('#ecp');if(pan){pan.hidden=!EC.ecp;pan.querySelectorAll('[data-ecp]').forEach(b=>{const k=b.dataset.ecp;b.classList.toggle('lit',EC.page===k)})}
   const nb=$('#ecpBtn');if(nb){nb.setAttribute('aria-pressed',String(!!EC.ecp));nb.textContent=EC.ecp?'ECP ▴':'ECP ▾'}}
+/* take-off configuration normal (as the FWS checks it on T.O CONFIG): slats/flaps in a T.O position agreeing with the MCDU,
+   speed brake retracted, parking brake released, all doors closed, V1 / VR / V2 inserted */
+function toCfgOk(){const p=S.perf||{};return LV.flaps>=1&&LV.flaps<=3&&(!p.flaps||+p.flaps===LV.flaps)&&LV.spb===0&&
+  (typeof ACD==='undefined'||(!ACD.park&&!anyDoorOpen()))&&!!(p.v1&&p.vr&&p.v2)}
 function ecpPress(k){
   if(k==='clr'||k==='clr2'||k==='rcl'){EC.page=null}
   else if(k==='emer'){}
-  else if(k==='tocfg'){if(!flying()&&S.perf.flaps){EC.toCfg=true}}
+  /* T.O CONFIG (phase 2: an engine running, on the ground): calls the T.O memo at once; T.O CONFIG NORMAL if the configuration is normal */
+  else if(k==='tocfg'){if(!flying()&&typeof ENG!=='undefined'&&ENG.e.some(e=>e.st==='run')){EC.toReq=true;EC.toCfg=toCfgOk()}}
   else if(k==='all'){EC.page=SD_ORDER[EC.allIx%SD_ORDER.length];EC.allIx++}
   else EC.page=EC.page===k?null:k;
   drawEcam()}
@@ -308,5 +317,5 @@ buildEcam();
 /* the trainer opens on the ECAM (upper and lower displays); the MCDU is one press away (MCDU ▾) */
 addEventListener('load',()=>{if(!EC.on)ecamShow(true)});
 window.drawEcam=drawEcam;window.__EC=EC;window.__ecam={show:ecamShow,press:ecpPress,page:sdPage};
-/* the T.O memo comes 2 min after the second engine start: the EWD is drawn again when that moment passes */
-setInterval(()=>{if(typeof ENG==='undefined'||!EC.eng2T)return;const t=performance.now()/1000-EC.eng2T;if(t>=120&&t<121.2&&typeof drawEcam==='function')drawEcam()},1000);
+/* the T.O memo comes 2 min after the first engine is running: the EWD is drawn again when that moment passes */
+setInterval(()=>{if(typeof ENG==='undefined'||!EC.eng1T)return;const t=performance.now()/1000-EC.eng1T;if(t>=120&&t<121.2&&typeof drawEcam==='function')drawEcam()},1000);
