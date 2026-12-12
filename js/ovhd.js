@@ -41,10 +41,12 @@ function ovLayout(){const L={},asp=k=>OVP[k][2]/OVP[k][3];let nb=0;
   for(const k in L){const r=L[k];L[k]=[r[0]-x0,r[1]-y0,r[2],r[3]]}
   return{L,W:x1-x0,H:y1-y0}}
 function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H}=ovLayout(),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
-  /* the bar above the FCU: OVHD opens (or closes) the map; FCU puts the chosen panel away */
-  const bar=document.createElement('div');bar.className='ovhd-bar';
-  bar.innerHTML='<button type="button" class="ovhd-btn" id="ovhdOpen" title="Overhead panel">OVHD ▾</button><button type="button" class="ovhd-btn" id="ovhdFcu" title="Put the panel away: back to the FCU" hidden>FCU ▴</button>';
-  deck.insertBefore(bar,deck.firstChild);
+  /* the overhead buttons sit in the left column (under FLT CTL CHK), so the instruments keep their full size:
+     OVHD opens (or closes) the map; FCU puts the chosen panel away; FAST ALIGN shows while the IRS align */
+  const bar=document.createElement('div');bar.className='ovhd-bar';bar.id='ovhdBar';
+  bar.innerHTML='<button type="button" class="ovhd-btn" id="ovhdOpen" title="Overhead panel">OVHD ▾</button><button type="button" class="ovhd-btn" id="ovhdFcu" title="Put the panel away: back to the FCU" hidden>FCU</button>';
+  ($('#mwc')||deck).appendChild(bar);
+  addEventListener('load',()=>{const c=$('#mwc'),f=$('#fltCtlChk');if(c&&f)c.insertBefore(bar,f.nextSibling)});
   const pn=document.createElement('div');pn.className='ovhd-pnl';pn.id='ovhdSel';pn.hidden=true;
   pn.innerHTML='<div class="ovhd-selin"><img id="ovhdSelImg" alt=""><div class="ovhd-lt" id="ovhdLt"></div></div>';deck.appendChild(pn);
   const o=document.createElement('div');o.className='ovhd';o.id='ovhd';o.setAttribute('aria-label','Overhead panel');o.setAttribute('aria-hidden','true');
@@ -157,14 +159,10 @@ function ovLights(){for(const k in OVL){const b=$('#ovhdMap [data-ov="'+k+'"]');
   const lt=$('#ovhdLt');if(lt){const h=OVS.sel&&OVL[OVS.sel]?ovSvg(OVS.sel,true):'';if(lt._h!==h){lt.innerHTML=h;lt._h=h}}}
 function ovPress(k){const P=OVL[OVS.sel];if(!P)return;P.press(k);if(typeof elecTick==='function')elecTick();if(typeof refreshAll==='function')refreshAll()}
 document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('#ovhdLt [data-ovk]');if(r)ovPress(r.dataset.ovk)});
-/* COLD & DARK / READY: in the overhead bar */
-{const bar=$('.ovhd-bar');if(bar){const b=document.createElement('button');b.type='button';b.className='ovhd-btn';b.id='ovhdCold';
-  const lab=()=>{b.textContent=OH.ext||OH.bat1||OH.bat2?'COLD & DARK':'READY';b.title=b.textContent==='READY'?'Batteries and external power on':'Batteries and external power off (EXT PWR AVAIL)'};lab();
-  /* COLD & DARK asks first (everything is switched off and the engines stopped); READY applies at once */
-  b.addEventListener('click',()=>{if(b.textContent==='READY'){elecSet('ready');lab();return}ovConfirm(b,'Set the cockpit COLD & DARK?','Everything is switched off and the engines are stopped.',()=>{elecSet('cold');lab()})});bar.appendChild(b);setInterval(lab,500)}}
 /* a small confirmation box under a bar button: CANCEL / CONFIRM (Escape cancels) */
-function ovConfirm(btn,title,text,yes){let d=$('#ovhdAsk');if(d)d.remove();d=document.createElement('div');d.id='ovhdAsk';d.className='ovhd-ask';d.setAttribute('role','alertdialog');
+function ovConfirm(btn,title,text,yes){   /* fixed on the page, over any window */let d=$('#ovhdAsk');if(d)d.remove();d=document.createElement('div');d.id='ovhdAsk';d.className='ovhd-ask';d.setAttribute('role','alertdialog');
   d.innerHTML=`<b>${title}</b><span>${text}</span><div><button type="button" class="ovhd-btn" data-a="no">CANCEL</button><button type="button" class="ovhd-btn ask-yes" data-a="yes">CONFIRM</button></div>`;
-  const deck=$('#deck');deck.appendChild(d);const r=btn.getBoundingClientRect(),q=deck.getBoundingClientRect();d.style.left=Math.max(4,Math.min(q.width-d.offsetWidth-4,r.left-q.left+r.width/2-d.offsetWidth/2))+'px';d.style.top=(r.bottom-q.top+6)+'px';
+  document.body.appendChild(d);const r=btn.getBoundingClientRect();d.style.left=Math.max(4,Math.min(innerWidth-d.offsetWidth-4,r.left+r.width/2-d.offsetWidth/2))+'px';
+  d.style.top=(r.bottom+6+d.offsetHeight>innerHeight?Math.max(4,r.top-6-d.offsetHeight):r.bottom+6)+'px';
   const close=()=>{d.remove();removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc);
   d.querySelector('[data-a="no"]').onclick=close;d.querySelector('[data-a="yes"]').onclick=()=>{close();yes()};d.querySelector('[data-a="no"]').focus()}
