@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.72)
+## Status: Phase 3 prototype (v0.25.73)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,11 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.73**: Aircraft configuration on the ground, PARK BRK.
+  - A/C CONFIG in the flight bar opens a window: the four cabin doors (FWD L / R, AFT L / R; the slide armed when its door is closed, disarmed when open), the cargo doors (FWD, AFT, BULK), the ground power unit (EXT PWR AVAIL) and the HP ground air cart. Presets: AT THE GATE (FWD L and the FWD / AFT cargo doors open, GPU and air connected) and READY FOR DEPARTURE (all doors closed, slides armed; GPU and air disconnected once the APU is available, else they stay with a note).
+  - ECAM DOOR/OXY page: open doors amber with CABIN / CARGO / BULK, SLIDE (white) beside each armed cabin door; the SD shows the DOOR page on the ground until the first engine is started.
+  - AP DISC (the red instinctive disconnect pushbutton of the sidestick) under MASTER CAUT: both APs off, the cavalry charge, MASTER WARN flashing for about 3 s and AP OFF (red) on the EWD for 9 s; a second press (or MASTER WARN) clears them. The FCU AP pushbutton switching off the last AP in flight gives the same warning. The left column controls made a little smaller.
+  - PARK BRK control at the bottom of the left column (under MASTER WARN / CAUT): SET / OFF; PARK BRK memo while set; the PTU inhibition of the first engine start needs it set.
 - **v0.25.72**: COLD & DARK asks for confirmation first (CANCEL / CONFIRM, Escape cancels); READY applies at once. The ECP button and panel stay on top of the overhead, so the system pages can be called with the overhead open.
 - **v0.25.71**: AIR COND / BLEED and HYD panels; the engine start needs bleed air.
   - AIR COND panel working: PACK 1 / 2 and ENG 1 / 2 BLEED (OFF white), APU BLEED (ON blue), RAM AIR (ON blue), HOT AIR (OFF); PACK FLOW LO / NORM / HI and X BLEED SHUT / AUTO / OPEN selectors (the knob pictures turn; left half anticlockwise, right half clockwise).

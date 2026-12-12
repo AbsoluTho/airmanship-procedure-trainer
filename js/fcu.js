@@ -84,7 +84,7 @@ function fcuButton(b){const air=inAir();
     const other=b==='ap1'?'ap2':'ap1';
     if(FCU[b]){
       FCU[b]=false;
-      if(air&&!FCU[other])cockpitAudio.play('apDisconnect');
+      if(air&&!FCU[other]){if(typeof apOffWarn==='function')apOffWarn();else cockpitAudio.play('apDisconnect')}   /* last AP off: the AP OFF warning */
     }else{
       if(!air||FL.alt-groundElev()<100)return fcuRefresh();
       FCU[b]=true;

@@ -85,7 +85,17 @@ function pgCrz(D){const c=D.cab,dp=split1(c.dp),o1=split1(14.5),o2=split1(14.0),
     tx(55,425,'CKPT','Standard')+tx(75,448,'22','Standard Green')+tx(145,425,'FWD','Standard')+tx(150,448,'23','Standard Green')+tx(245,425,'AFT','Standard')+tx(235,448,'23','Standard Green')+tx(310,455,'°C','Medium Cyan')+`</g>`}
 
 /* ---------- DOOR/OXY (SD/Pages/Door, 600 units) ---------- */
-function pgDoor(){const dr=d=>pth(d,'DoorShape');
+function pgDoor(){const A=typeof ACD!=='undefined'?ACD:null,op=(g,k)=>!!(A&&A[g][k]);
+  /* doors: green closed, amber filled open; the four cabin doors and three cargo doors follow A/C CONFIG */
+  const DM={'M264 145 l0 -20 l12 0 l0 20Z':['doors','fl'],'M336 145 l0 -20 l-12 0 l0 20Z':['doors','fr'],'M264 445 l0 -20 l12 0 l0 20Z':['doors','al'],'M336 445 l0 -20 l-12 0 l0 20Z':['doors','ar'],
+    'M336 221 l0 -20 l-18 0 l0 20Z':['cargo','fwd'],'M336 384 l0 -20 l-18 0 l0 20Z':['cargo','aft'],'M328 414 l0 -22 l-8 0 l0 22Z':['cargo','bulk']};
+  const dr=d=>{const m=DM[d];return m&&op(m[0],m[1])?`<path d="${d}" style="fill:#e68000;stroke:#e68000;stroke-width:2"/>`:pth(d,'DoorShape')};
+  const lab=(x,y,t,anchor)=>tx(x,y,t,'Slide','text-anchor="'+anchor+'" dominant-baseline="central" style="fill:#e68000"');
+  const extra=(A?[[['doors','fl'],136,'CABIN','-----',250,'end'],[['doors','fr'],136,'CABIN','-----',350,'start'],[['doors','al'],436,'CABIN','-----',250,'end'],[['doors','ar'],436,'CABIN','-----',350,'start'],
+      [['cargo','fwd'],212,'CARGO','----',350,'start'],[['cargo','aft'],375,'CARGO','----',350,'start'],[['cargo','bulk'],404,'BULK','----',340,'start']]
+     .map(([[g,k],y,t,d,x,an])=>op(g,k)?lab(x,y,an==='end'?d+' '+t:t+' '+d,an):'').join('')+
+    /* SLIDE (white) beside each armed cabin door */
+    [['fl',232,136],['fr',368,136],['al',232,436],['ar',368,436]].map(([k,x,y])=>!op('doors',k)?tx(x,y,'SLIDE','Slide','text-anchor="middle" dominant-baseline="central" style="fill:#fff"'):'').join(''):'');
   return`<g class="p-door">`+pth('M 267 473 l -5 -13 l 0 -340 C 260,102 276,52 300,40','MainShape')+pth('M 333 473 l 5 -13 l 0 -340 C 340,102 324,52 300,40','MainShape')+
     ln(262,275,160,308,'MainShape')+ln(338,275,440,308,'MainShape')+
     ['M292 73 l0 -9 l16 0 l0 9Z','M283 102 l0 -15 l9 0 l0 15Z','M317 102 l0 -15 l-9 0 l0 15Z','M300 181 l0 10 l16 0 l0 -10Z','M336 221 l0 -20 l-18 0 l0 20Z','M336 384 l0 -20 l-18 0 l0 20Z','M328 414 l0 -22 l-8 0 l0 22Z',
@@ -93,7 +103,7 @@ function pgDoor(){const dr=d=>pth(d,'DoorShape');
     tx(300,16,'DOOR/OXY','Title','text-anchor="middle" dominant-baseline="central" text-decoration="underline"')+
     tx(232,320,'SLIDE','Slide','text-anchor="middle" dominant-baseline="central"')+tx(368,320,'SLIDE','Slide','text-anchor="middle" dominant-baseline="central"')+
     tx(490,18,'CKPT OXY','Oxygen','text-anchor="middle" dominant-baseline="central"')+tx(432,42,'1700','Value','text-anchor="middle" dominant-baseline="central"')+
-    tx(486,43,'PSI','Unit','text-anchor="middle" dominant-baseline="central"')+tx(538,42,'1700','Value','text-anchor="middle" dominant-baseline="central"')+`</g>`}
+    tx(486,43,'PSI','Unit','text-anchor="middle" dominant-baseline="central"')+tx(538,42,'1700','Value','text-anchor="middle" dominant-baseline="central"')+extra+`</g>`}
 
 /* ---------- WHEEL (SD/Pages/Wheel, 768 units) ---------- */
 function pgWheel(D){const on=D.on,gear=D.gear,ro=on&&FL.stage==='ROLLOUT',stopped=on&&FL.stage==='STOP';

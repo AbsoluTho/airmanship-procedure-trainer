@@ -87,7 +87,9 @@ function sfTick(){const now=flying()?FL.t:performance.now()/1000,key=flying()?'f
 /* ---------- automatic SD page (flight phase) ---------- */
 function autoPage(){if(!flying()){if(typeof ENG!=='undefined'&&(ENG.mode==='IGN'||ENG.e.some(e=>e.st==='start')))return'eng';   /* ENGINE page during the engine start */
     /* APU page: from MASTER SW ON until 10 s after AVAIL */
-    if(typeof APU!=='undefined'&&APU.master&&(!APU.avail||performance.now()/1000-APU.tAvail<10))return'apu';return'wheel'}
+    if(typeof APU!=='undefined'&&APU.master&&(!APU.avail||performance.now()/1000-APU.tAvail<10))return'apu';
+    /* DOOR/OXY page on the ground until the first engine is started */
+    if(typeof ENG!=='undefined'&&!ENG.e.some(e=>e.st==='run'))return'door';return'wheel'}
   const agl=FL.alt-groundElev();if(FL.stage==='ROLL'||FL.thr==='TO'||(!FL.ground&&agl<1500&&S.phase==='TAKEOFF'))return'eng';
   if(FL.ground)return'wheel';if(FL.gear&&S.phase==='APPR')return'wheel';return'crz'}
 const sdPage=()=>EC.page||autoPage();
@@ -181,7 +183,8 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
       if(k===0)T('T.O',x0,y0,'w',17);if(k===5&&d)T('T.O CONFIG NORMAL',xi,y0+k*dy,'g',17);else memo(D,xi,y0+k*dy,a,d&&b==='CHECK'?'READY':b,d,360)})}
   else if(S.phase==='APPR'&&agl<2000&&!FL.ground){const full=!S.p2.conf3;
     [['LDG GEAR','DN',FL.gear],['SIGNS','ON',signsOn],['CABIN','READY',true],['SPLRS','ARM',!!LV.gsArm],['FLAPS',full?'FULL':'CONF 3',FL.conf===(full?'FULL':'3')]].forEach(([a,b,d],k)=>{if(k===0)T('LDG',x0,y0,'w',17);memo(D,xi,y0+k*dy,a,b,d,360)})}
-  const rm=[];if(on&&(FL.thr==='TO'||(!FL.ground&&agl<1500&&S.phase==='TAKEOFF')))rm.push(['T.O INHIBIT','m']);
+  const rm=[];if(typeof apOffMemo==='function'&&apOffMemo())rm.push(['AP OFF','r']);   /* AP OFF (red) for 9 s after an AP disconnection */
+  if(on&&(FL.thr==='TO'||(!FL.ground&&agl<1500&&S.phase==='TAKEOFF')))rm.push(['T.O INHIBIT','m']);
   if(on&&(!FL.ground&&S.phase==='APPR'&&agl<800||FL.stage==='ROLLOUT'))rm.push(['LDG INHIBIT','m']);
   if(on&&FL.stage==='ROLLOUT'&&LV.gsArm)rm.push(['GND SPLRS','g']);else if(LV.gsArm)rm.push(['GND SPLRS ARMED','g']);   /* armed: green memo; extended on the landing roll */
   if(on&&typeof spbEff==='function'&&spbEff()>0)rm.push(['SPEED BRK','g']);
@@ -193,7 +196,7 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   if(ohL.landL&&(ohL.landL!=='RETRACT'||ohL.landR!=='RETRACT'))rm.push(['LDG LT','g']);
   if(typeof xfeedOpen==='function'&&xfeedOpen())rm.push(['FUEL X FEED','g']);
   if(typeof APU!=='undefined'&&APU.avail)rm.push([typeof apuBleedOpen==='function'&&apuBleedOpen()?'APU BLEED':'APU AVAIL','g']);
-  if(!on)rm.push(['PARK BRK','g']);
+  if(!on&&(typeof ACD==='undefined'||ACD.park))rm.push(['PARK BRK','g']);   /* parking brake set (A/C CONFIG) */
   if(on&&FCU.athr===false&&FL.stage==='AIR')rm.push(['A/THR OFF','a']);
   rm.forEach(([t,c],k)=>T(t,426,y0+k*dy,c,17))}
 

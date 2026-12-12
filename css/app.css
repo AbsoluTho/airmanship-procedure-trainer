@@ -368,7 +368,7 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 
 /* ---------- MASTER WARN / MASTER CAUT: glareshield pushbuttons in a column left of the flying section ---------- */
 .mwc{flex:0 0 52px;display:flex;flex-direction:column;gap:10px;padding-top:24px}
-.mw-pb{width:52px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;cursor:pointer;
+.mw-pb{width:50px;height:40px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0;cursor:pointer;
   font:700 9.5px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.04em;background:#141414;border:2px solid #4a4f55;border-radius:5px;
   box-shadow:inset 0 0 0 2px #050505,0 1px 3px rgba(0,0,0,.6);-webkit-tap-highlight-color:transparent}
 .mw-pb.warn{color:#3b1414}.mw-pb.caut{color:#3a2a0c}
@@ -397,3 +397,28 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 .ovhd-ask .ask-yes{border-color:#e68000;color:#ffb347}
 /* the ECP stays reachable with the overhead open (above the overhead map and the chosen panel) */
 .ecp-btn{z-index:36}.ecp-pan{z-index:35}
+
+/* A/C CONFIG window */
+.acc-win{position:fixed;z-index:60;left:96px;bottom:24px;width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:#10151b;border:1px solid #39d1ff;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.6);color:#cfd8e3;font:500 12px/1.35 "IBM Plex Mono",ui-monospace,monospace}
+.acc-win[hidden]{display:none}
+.acc-head{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #26313c;position:sticky;top:0;background:#10151b}
+.acc-head b{letter-spacing:.08em;color:#fff}
+.acc-body{padding:4px 12px 12px}
+.acc-body h4{margin:12px 0 6px;font:600 10px/1 "IBM Plex Mono",monospace;letter-spacing:.1em;color:#8fa3b7;text-transform:uppercase}
+.acc-body h4 small{text-transform:none;letter-spacing:0;font-weight:400}
+.acc-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.acc-row .ovhd-btn{min-width:118px}
+.acc-all{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+
+/* PARK BRK control at the bottom of the left column */
+.mwc{align-self:stretch}
+.park-brk{margin-top:auto;margin-bottom:6px;width:50px;padding:6px 0 5px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;background:#141a21;border:1px solid #4b5866;border-radius:8px;color:#cfd8e3;font:600 9.5px/1.1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.06em}
+.park-brk i{font-style:normal;font-size:10px;padding:2px 6px;border-radius:4px;background:#0a0e12;color:#8fa3b7}
+.park-brk.on{border-color:#e68000}.park-brk.on i{color:#ffb347}
+.park-brk:hover{border-color:#7b8a9a}
+.acc-note{margin:10px 0 0;color:#ffb347;font-size:11px}
+
+/* AP instinctive disconnect pushbutton (red, sidestick) under MASTER CAUT */
+.ap-disc{width:50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;background:none;border:0;cursor:pointer;color:#cfd8e3;font:600 8.5px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.05em}
+.ap-disc i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff6b5e,#b5160c 62%,#6e0a05);box-shadow:0 0 0 2px #2a2f35,0 2px 4px rgba(0,0,0,.6)}
+.ap-disc:active i{transform:scale(.92)}
