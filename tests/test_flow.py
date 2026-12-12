@@ -783,8 +783,9 @@ async def run(url,b):
     await pg.evaluate("__elec.set('ready')");await pg.click('#accBtn');await pg.click('[data-acc="door:fl"]');await pg.click('[data-acc="cargo:fwd"]')
     assert await pg.evaluate("__acc.ACD.doors.fl&&!slideArmed('fl')&&slideArmed('fr')&&__acc.ACD.cargo.fwd&&autoPage()==='door'&&sdPageSvg('door').includes('CABIN')"),'FWD L door open, slide disarmed, DOOR page'
     await pg.click('[data-acc="dep"]');assert await pg.evaluate("!anyDoorOpen()&&__elec.OH().gpu"),'READY FOR DEPARTURE without the APU: doors closed, GPU stays'
-    await pg.click('[data-acc="close"]');await pg.click('#parkBrk');assert await pg.evaluate("!__acc.ACD.park&&$('#parkBrk i').textContent==='OFF'"),'PARK BRK released'
-    await pg.click('#parkBrk')
+    await pg.click('[data-acc="close"]');await pg.click('#parkBrk');assert await pg.evaluate("!__acc.ACD.park&&$('#parkBrk i').textContent==='OFF'&&!parkMemo()"),'PARK BRK released: memo gone at once'
+    await pg.click('#parkBrk');assert await pg.evaluate("!parkMemo()"),'PARK BRK set: no memo yet'
+    await pg.wait_for_timeout(2100);assert await pg.evaluate("parkMemo()"),'PARK BRK memo 2 s after setting'
     # AP DISC: both APs off, MASTER WARN flashing, AP OFF memo; a second press clears
     await pg.evaluate("FCU.ap1=true;FCU.ap2=true");await pg.click('#apDisc')
     assert await pg.evaluate("!FCU.ap1&&!FCU.ap2&&__mw.state().warn&&apOffMemo()"),'AP DISC: APs off, MASTER WARN, AP OFF'

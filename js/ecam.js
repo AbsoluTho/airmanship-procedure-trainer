@@ -196,7 +196,7 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   if(ohL.landL&&(ohL.landL!=='RETRACT'||ohL.landR!=='RETRACT'))rm.push(['LDG LT','g']);
   if(typeof xfeedOpen==='function'&&xfeedOpen())rm.push(['FUEL X FEED','g']);
   if(typeof APU!=='undefined'&&APU.avail)rm.push([typeof apuBleedOpen==='function'&&apuBleedOpen()?'APU BLEED':'APU AVAIL','g']);
-  if(!on&&(typeof ACD==='undefined'||ACD.park))rm.push(['PARK BRK','g']);   /* parking brake set (A/C CONFIG) */
+  if(!on&&(typeof parkMemo==='undefined'||parkMemo()))rm.push(['PARK BRK','g']);   /* parking brake set: the memo 2 s after setting, gone at once when released */
   if(on&&FCU.athr===false&&FL.stage==='AIR')rm.push(['A/THR OFF','a']);
   rm.forEach(([t,c],k)=>T(t,426,y0+k*dy,c,17))}
 

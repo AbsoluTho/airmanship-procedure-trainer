@@ -5,7 +5,7 @@
    the HP ground air cart. ECAM: DOOR/OXY page with open doors in amber (CABIN / CARGO) and SLIDE beside each armed cabin door; the SD
    shows the DOOR page on the ground until the first engine is started.
    PARK BRK: its own control at the bottom of the MASTER WARN / CAUT column (SET / OFF); PARK BRK memo while it is set. */
-const ACD={park:true,doors:{fl:false,fr:false,al:false,ar:false},cargo:{fwd:false,aft:false,bulk:false}};
+const ACD={park:true,parkT:-99,doors:{fl:false,fr:false,al:false,ar:false},cargo:{fwd:false,aft:false,bulk:false}};
 const AC_DOOR=[['fl','FWD L'],['fr','FWD R'],['al','AFT L'],['ar','AFT R']],AC_CARGO=[['fwd','FWD'],['aft','AFT'],['bulk','BULK']];
 const slideArmed=k=>!ACD.doors[k];
 const anyDoorOpen=()=>Object.values(ACD.doors).some(Boolean)||Object.values(ACD.cargo).some(Boolean);
@@ -18,7 +18,7 @@ function acRender(){const w=$('#accWin');if(!w)return;const gpu=typeof OH!=='und
     `<div class="acc-all"><button type="button" class="ovhd-btn" data-acc="dep">READY FOR DEPARTURE</button><button type="button" class="ovhd-btn" data-acc="gate">AT THE GATE</button></div>`+
     (ACD.note?`<p class="acc-note">${ACD.note}</p>`:'')}
 function acSet(k){const[a,b]=k.split(':');ACD.note='';
-  if(a==='park')ACD.park=!ACD.park;else if(a==='door')ACD.doors[b]=!ACD.doors[b];else if(a==='cargo')ACD.cargo[b]=!ACD.cargo[b];
+  if(a==='park'){ACD.park=!ACD.park;ACD.parkT=performance.now()/1000;if(ACD.park)setTimeout(()=>{if(typeof drawEcam==='function')drawEcam()},2050)}   /* the PARK BRK memo comes 2 s after setting, goes at once */else if(a==='door')ACD.doors[b]=!ACD.doors[b];else if(a==='cargo')ACD.cargo[b]=!ACD.cargo[b];
   else if(a==='gpu'){OH.gpu=!OH.gpu;if(!OH.gpu)OH.ext=false}else if(a==='air')OH.gndAir=!OH.gndAir;
   /* departure: doors closed (slides armed), ground power and air disconnected, parking brake set; gate: doors FWD L and cargo open, GPU and air on */
   else if(a==='dep'){for(const d in ACD.doors)ACD.doors[d]=false;for(const c in ACD.cargo)ACD.cargo[c]=false;ACD.park=true;
@@ -39,3 +39,4 @@ window.__acc={ACD,set:acSet,open:acOpen};
 function pbShow(){const b=$('#parkBrk');if(!b)return;b.classList.toggle('on',ACD.park);b.setAttribute('aria-pressed',String(ACD.park));b.querySelector('i').textContent=ACD.park?'SET':'OFF'}
 addEventListener('load',()=>{const c=$('#mwc');if(!c||$('#parkBrk'))return;const b=document.createElement('button');b.type='button';b.className='park-brk';b.id='parkBrk';b.title='Parking brake: set / release';
   b.innerHTML='<span>PARK<br>BRK</span><i></i>';b.addEventListener('click',()=>acSet('park'));c.appendChild(b);pbShow()});
+const parkMemo=()=>ACD.park&&performance.now()/1000-ACD.parkT>=2;
