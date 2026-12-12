@@ -7,8 +7,8 @@
    (BAT pushbuttons AUTO); DC ESS from the DC BAT BUS. Batteries alone (on the ground): DC BAT and DC ESS only, the AC buses are not supplied
    (the static inverter is not used below 50 kt), so the displays stay dark.
    Displays: CAPT PFD, ND, upper ECAM and MCDU on AC ESS; lower ECAM on AC BUS 2; FCU on DC ESS / DC BUS 2. */
-const OH_READY={bat1:true,bat2:true,ext:true,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false,fpl1:true,fpl2:true,fpc1:true,fpc2:true,fpr1:true,fpr2:true,fuelMan:false,xfeed:false};
-const OH_COLD={bat1:false,bat2:false,ext:false,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false,fpl1:true,fpl2:true,fpc1:true,fpc2:true,fpr1:true,fpr2:true,fuelMan:false,xfeed:false};
+const OH_READY={bat1:true,bat2:true,ext:true,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false,fpl1:true,fpl2:true,fpc1:true,fpc2:true,fpr1:true,fpr2:true,fuelMan:false,xfeed:false,strobe:'AUTO',beacon:'OFF',wing:'OFF',nav:'1',rwy:'OFF',landL:'RETRACT',landR:'RETRACT',nose:'OFF',belts:'OFF',smoke:'AUTO',emer:'ARM',ice:'OFF',dome:'OFF',ann:'BRT'};
+const OH_COLD={bat1:false,bat2:false,ext:false,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false,fpl1:true,fpl2:true,fpc1:true,fpc2:true,fpr1:true,fpr2:true,fuelMan:false,xfeed:false,strobe:'OFF',beacon:'OFF',wing:'OFF',nav:'OFF',rwy:'OFF',landL:'RETRACT',landR:'RETRACT',nose:'OFF',belts:'OFF',smoke:'OFF',emer:'OFF',ice:'OFF',dome:'OFF',ann:'BRT'};
 let OH=Object.assign({},OH_READY);
 const EL={};   /* the network as last computed */
 /* battery charge, as its own voltage: supplying the aircraft alone it runs down slowly (0.1 V in 10 s), on charge it comes back */

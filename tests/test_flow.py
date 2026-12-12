@@ -765,6 +765,15 @@ async def run(url,b):
     await pg.click('#ovhdLt [data-ovk="xfeed"]');await pg.evaluate("FUEL.xOpen=1");await pg.wait_for_timeout(300)
     assert await pg.evaluate("xfeedOpen()&&$('#ovhdLt').innerHTML.includes('OPEN')"),'X FEED open'
     await pg.evaluate("__elec.OH().ext=false");await pg.wait_for_timeout(300);assert await pg.evaluate("__fuel.pumpFault('l1')"),'no AC: pump FAULT'
+    # EXT LT, SIGNS, INT LT: toggle switches, SIGNS ON in the memos, SEAT BELTS / NO SMOKING / LDG LT memos, EMER EXIT LT OFF light, ANN LT TEST
+    await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="extlt"]');await pg.wait_for_timeout(200)
+    await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="strobe:-1"]')
+    assert await pg.evaluate("__elec.OH().landL==='ON'&&__elec.OH().strobe==='ON'"),'LAND L ON, STROBE ON'
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="signs"]');await pg.click('#ovhdLt [data-ovk="belts:-1"]');await pg.click('#ovhdLt [data-ovk="emer:1"]')
+    assert await pg.evaluate("__elec.OH().belts==='ON'&&__elec.OH().emer==='OFF'&&$('#ovhdLt').innerHTML.includes('OFF')"),'SEAT BELTS ON, EMER EXIT LT OFF light'
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="intlt"]');await pg.click('#ovhdLt [data-ovk="ann:-1"]')
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.wait_for_timeout(500);assert (await pg.evaluate("$('#ovhdLt').innerHTML")).count('FAULT')>=3,'ANN LT TEST: legends on'
+    await pg.evaluate("__elec.set('ready')")
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdFcu')
     # MASTER WARN flashes with the CRC until pressed; MASTER CAUT steady with a single chime until pressed
     await pg.evaluate("__mw.warn(true);__mw.caut(true)");assert await pg.evaluate("$('#mwWarn').classList.contains('lit')&&$('#mwCaut').classList.contains('lit')"),'master lights on'

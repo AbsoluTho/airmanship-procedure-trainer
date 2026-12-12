@@ -108,21 +108,41 @@ const OVL={
       pbS('fuelMan',514,83,()=>modeFault()&&['FAULT','a'],()=>OH.fuelMan&&['MAN','w']),
       pbS('xfeed',514,13,()=>xfeedOpen()&&['OPEN','g'],()=>OH.xfeed&&['ON','w'])]),
    press:k=>{OH[k]=!OH[k]}},
+  /* EXT LT: toggle switches (top to bottom positions); the EMER EXIT LT OFF light; INT LT: ICE IND, DOME, ANN LT (TEST lights every annunciator) */
+  extlt:{tog:[['strobe',100,88,['ON','AUTO','OFF']],['beacon',242,88,['ON','OFF']],['wing',395,88,['ON','OFF']],['nav',562,88,['2','1','OFF']],
+     ['rwy',112,220,['ON','OFF']],['landL',260,220,['ON','OFF','RETRACT']],['landR',415,220,['ON','OFF','RETRACT']],['nose',565,220,['T.O','TAXI','OFF']]],ctl:[],press:k=>ovTog('extlt',k)},
+  signs:{tog:[['belts',88,78,['ON','OFF']],['smoke',210,78,['ON','AUTO','OFF']],['emer',490,82,['ON','ARM','OFF']]],
+   ctl:[pbS('emerOff',327,35,()=>null,()=>OH.emer==='OFF'&&['OFF','a'],73)],press:k=>{if(k!=='emerOff')ovTog('signs',k)}},
+  intlt:{tog:[['ice',235,88,['ON','OFF']],['dome',362,88,['BRT','DIM','OFF']],['ann',522,88,['TEST','BRT','DIM']]],ctl:[],press:k=>ovTog('intlt',k)},
   /* AIR COND: APU BLEED (ON blue) */
   aircond:{ctl:[pbS('apuBleed',515,199,()=>null,()=>OH.apuBleed&&['ON','b'])],press:k=>{OH[k]=!OH[k]}}};
+/* ANN LT TEST legends where they are not FAULT / OFF ('T': none) */
+{const TT={ext:[['AVAIL','g'],['ON','b']],master:[['FAULT','a'],['ON','b']],start:[['AVAIL','g'],['ON','b']],xfeed:[['OPEN','g'],['ON','w']],apuBleed:[['FAULT','a'],['ON','b']],
+  essAltn:[['FAULT','a'],['ALTN','w']],fuelMan:[['FAULT','a'],['MAN','w']],emerOff:['T',['OFF','a']]};
+  for(const pn in OVL)for(const c of OVL[pn].ctl||[])if(TT[c.k]){c.tu=TT[c.k][0];c.tl=TT[c.k][1]}}
 /* legend of a pushbutton: [text, colour, self-powered] */
-function ovLeg(x,y,w,h,L){if(!L)return'';const[t,c,self]=L;if(!self&&!(EL.pwr&&EL.pwr.ann))return'';
+function ovLeg(x,y,w,h,L){if(!L||L==='T')return'';const[t,c,self]=L;if(!self&&!(EL.pwr&&EL.pwr.ann))return'';
   return`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#101214"/><text x="${x+w/2}" y="${y+h*0.78}" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="${h*0.82}" fill="${LC[c]}" style="filter:drop-shadow(0 0 2px ${LC[c]})">${t}</text>`}
 function ovSvg(k,live){const P=OVL[k],I=OVP[k];if(!P||!EL.pwr)return'';let s='';
-  for(const c of P.ctl){const f=c.s/57,ux=c.x+6*f,w=45*f;s+=ovLeg(ux,c.y+9*f,w,16*f,c.up())+ovLeg(ux,c.y+33*f,w,16*f,c.lo());
+  const tst=OH.ann==='TEST';   /* ANN LT TEST: every annunciator legend on */
+  for(const c of P.ctl){const f=c.s/57,ux=c.x+6*f,w=45*f;s+=ovLeg(ux,c.y+9*f,w,16*f,tst?(c.tu||['FAULT','a']):c.up())+ovLeg(ux,c.y+33*f,w,16*f,tst?(c.tl||(c.k==='emerOff'?['OFF','a']:['OFF','w'])):c.lo());
     if(live)s+=`<rect data-ovk="${c.k}" x="${c.x}" y="${c.y}" width="${c.s}" height="${c.s}" fill="transparent"/>`}
+  /* toggle switches: the well and the lever at its position (up, centre, down); top half of a switch moves it up, bottom half down */
+  for(const[kk,cx,cy,pos]of P.tog||[]){const i=Math.max(0,pos.indexOf(OH[kk])),n=pos.length,dir=n===2?(i===0?-1:1):(i-1);
+    s+=`<circle cx="${cx}" cy="${cy}" r="40" fill="url(#ovWell)" stroke="#8b6a44" stroke-width="3"/>`;
+    if(dir===0)s+=`<circle cx="${cx}" cy="${cy}" r="10" fill="url(#ovKnob)" stroke="#111" stroke-width="1.5"/>`;
+    else{const ey=cy+dir*27;s+=`<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${ey}" stroke="#2a2c2e" stroke-width="12" stroke-linecap="round"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${ey}" stroke="url(#ovBat)" stroke-width="8" stroke-linecap="round"/><circle cx="${cx}" cy="${ey}" r="8" fill="url(#ovKnob)" stroke="#111" stroke-width="1.5"/>`}
+    if(live)s+=`<rect data-ovk="${kk}:-1" x="${cx-40}" y="${cy-44}" width="80" height="44" fill="transparent"/><rect data-ovk="${kk}:1" x="${cx-40}" y="${cy}" width="80" height="44" fill="transparent"/>`}
   /* rotary selectors: the knob picture turned to its position; on the large panel, left half turns it anticlockwise, right half clockwise */
   for(const[kk,cx,cy,r,ang,src]of P.knobs||[]){s+=`<image href="${src}" x="${cx-r}" y="${cy-r}" width="${2*r}" height="${2*r}" transform="rotate(${ang()} ${cx} ${cy})"/>`;
     if(live)s+=`<rect data-ovk="${kk}:-1" x="${cx-r}" y="${cy-r}" width="${r}" height="${2*r}" fill="transparent"/><rect data-ovk="${kk}:1" x="${cx}" y="${cy-r}" width="${r}" height="${2*r}" fill="transparent"/>`}
   /* annunciator windows (ON BAT) */
-  for(const[x,y,w,h,v]of P.lamps||[]){const L=v();if(L&&EL.pwr&&EL.pwr.ann)s+=`<text x="${x+w/2}" y="${y+h*0.68}" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="${h*0.45}" fill="${LC[L[1]]}" style="filter:drop-shadow(0 0 2px ${LC[L[1]]})">${L[0]}</text>`}
+  for(const[x,y,w,h,v]of P.lamps||[]){const L=OH.ann==='TEST'?['ON BAT','a']:v();if(L&&EL.pwr&&EL.pwr.ann)s+=`<text x="${x+w/2}" y="${y+h*0.68}" text-anchor="middle" font-family="Helvetica Neue,Arial,sans-serif" font-weight="700" font-size="${h*0.45}" fill="${LC[L[1]]}" style="filter:drop-shadow(0 0 2px ${LC[L[1]]})">${L[0]}</text>`}
   for(const[x,y,w,h,v]of P.disp||[]){const n=v();if(n!=null)s+=`<text x="${x+w-14}" y="${y+h-3}" text-anchor="end" font-family="AirbusFCU,monospace" font-size="${h*0.95}" fill="#ff8a1e">${n.toFixed(1)}</text><text x="${x+w-3}" y="${y+h*0.55}" text-anchor="end" font-family="Helvetica Neue,Arial" font-size="${h*0.42}" fill="#ff8a1e">V</text>`}
-  return`<svg viewBox="0 0 ${I[2]} ${I[3]}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${s}</svg>`}
+  return`<svg viewBox="0 0 ${I[2]} ${I[3]}" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">${P.tog?OV_DEFS:''}${s}</svg>`}
+const OV_DEFS='<defs><radialGradient id="ovWell" cx="50%" cy="45%" r="55%"><stop offset="0" stop-color="#1d1f22"/><stop offset="1" stop-color="#070708"/></radialGradient><radialGradient id="ovKnob" cx="38%" cy="35%" r="70%"><stop offset="0" stop-color="#e9e4d6"/><stop offset="1" stop-color="#77705f"/></radialGradient><linearGradient id="ovBat" x1="0" x2="1"><stop offset="0" stop-color="#5d6064"/><stop offset=".45" stop-color="#d7d9db"/><stop offset="1" stop-color="#6a6d71"/></linearGradient></defs>';
+/* a toggle switch moved one position up (-1) or down (+1) */
+function ovTog(pn,k){const m=k.match(/^(\w+):(-?1)$/);if(!m)return;const t=OVL[pn].tog.find(x=>x[0]===m[1]),pos=t[3],i=Math.max(0,pos.indexOf(OH[m[1]]));OH[m[1]]=pos[Math.max(0,Math.min(pos.length-1,i+ +m[2]))]}
 /* redraw the lights where they changed: on the large panel and on the map */
 function ovLights(){for(const k in OVL){const b=$('#ovhdMap [data-ov="'+k+'"]');if(b){let d=b.querySelector('.ovhd-lt');if(!d){d=document.createElement('div');d.className='ovhd-lt';b.appendChild(d)}const h=ovSvg(k,false);if(d._h!==h){d.innerHTML=h;d._h=h}}}
   const lt=$('#ovhdLt');if(lt){const h=OVS.sel&&OVL[OVS.sel]?ovSvg(OVS.sel,true):'';if(lt._h!==h){lt.innerHTML=h;lt._h=h}}}
