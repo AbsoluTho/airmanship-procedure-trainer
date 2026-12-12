@@ -41,11 +41,11 @@ function ovLayout(){const L={},asp=k=>OVP[k][2]/OVP[k][3];let nb=0;
   for(const k in L){const r=L[k];L[k]=[r[0]-x0,r[1]-y0,r[2],r[3]]}
   return{L,W:x1-x0,H:y1-y0}}
 function ovBuild(){const deck=$('#deck');if(!deck||$('#ovhd'))return;const{L,W,H}=ovLayout(),pc=(v,t)=>(v/t*100).toFixed(3)+'%';
-  /* the overhead buttons sit in the left column right under MASTER WARN / CAUT:
+  /* the overhead buttons sit at the top of the MCDU / ECAM display unit, left of its MCDU / ECAM button:
      OVHD opens (or closes) the map; FCU puts the chosen panel away; FAST ALIGN shows while the IRS align */
   const bar=document.createElement('div');bar.className='ovhd-bar';bar.id='ovhdBar';
   bar.innerHTML='<button type="button" class="ovhd-btn" id="ovhdOpen" title="Overhead panel">OVHD ▾</button><button type="button" class="ovhd-btn" id="ovhdFcu" title="Put the panel away: back to the FCU" hidden>FCU</button>';
-  const mc=$('#mwCaut');if(mc)mc.parentNode.insertBefore(bar,mc.nextSibling);else deck.appendChild(bar);   /* under MASTER CAUT, well away from AP DISC */
+  const home=$('#mcduHome');(home||deck).appendChild(bar);   /* at the top of the MCDU / ECAM, left of the MCDU / ECAM button */
   const pn=document.createElement('div');pn.className='ovhd-pnl';pn.id='ovhdSel';pn.hidden=true;
   pn.innerHTML='<div class="ovhd-selin"><img id="ovhdSelImg" alt=""><div class="ovhd-lt" id="ovhdLt"></div></div>';deck.appendChild(pn);
   const o=document.createElement('div');o.className='ovhd';o.id='ovhd';o.setAttribute('aria-label','Overhead panel');o.setAttribute('aria-hidden','true');

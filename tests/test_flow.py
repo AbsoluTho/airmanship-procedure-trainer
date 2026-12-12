@@ -397,7 +397,7 @@ async def run(url,b):
     await pg.evaluate("window.__acc.ACD.park=false;LV.m1=LV.m2=false;engInit(0,false);engInit(1,false);drawEcam()")
     assert not await pg.evaluate("window.__EC.toMemo"),'T.O memo gone with both engines shut down'
     # layout: no bar above the FCU; the overhead buttons in the left column under FLT CTL CHK
-    assert await pg.evaluate("$('#ovhdBar').parentElement.id==='mwc'&&$('#ovhdBar').previousElementSibling.id==='mwCaut'&&$('#deck').firstElementChild.classList.contains('glare')"),'overhead buttons in the left column under MASTER CAUT'
+    assert await pg.evaluate("(()=>{const b=$('#ovhdOpen').getBoundingClientRect(),t=$('#duToggle').getBoundingClientRect();return $('#ovhdBar').parentElement.id==='mcduHome'&&b.right<=t.left&&t.left-b.right<20&&Math.abs(b.top-t.top)<4})()"),'OVHD just left of the MCDU / ECAM button'
     # cabin crew: CABIN READY 30 s after all cabin doors are closed with the SEAT BELTS on; an open cabin door cancels it
     await pg.evaluate("const A=__acc.ACD;for(const d in A.doors)A.doors[d]=false;A.cabin=false;A.cabT=performance.now()/1000-31;OH.belts='ON'")
     await pg.wait_for_timeout(1200);assert await pg.evaluate("__acc.ACD.cabin"),'CABIN READY given 30 s after the doors close with the belts on'

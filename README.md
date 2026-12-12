@@ -27,7 +27,7 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - A/C CONFIG: CLOSE ALL DOORS · ARM SLIDES.
   - NW STRG DISC memo (simple): on the ground green with the engines stopped, amber once one engine runs, gone when both run.
 - v0.25.76: A/C CONFIG: READY FOR PUSHBACK (was READY FOR DEPARTURE) closes the doors, sets the parking brake, runs the APU at once (AVAIL, APU GEN, APU BLEED on) and disconnects the ground power (EXT PWR off, GPU and air cart removed); an APU INSTANT START row skips the start wait.
-- v0.25.76: OVHD (and FCU / FAST ALIGN) moved up the left column, right under MASTER WARN / CAUT, away from AP DISC.
+- v0.25.76: OVHD (and FCU) moved to the top of the MCDU / ECAM, just left of the MCDU / ECAM button; FAST ALIGN shows on its right while the IRS align.
 - v0.25.75: layout back to its original proportions.
   - The bar above the FCU is gone: OVHD, FCU and FAST ALIGN now sit in the left column under FLT CTL CHK, so the glareshield, PFD and ND regain the height the bar took.
   - COLD & DARK / READY moved into the A/C CONFIG window (Cockpit row, still with its confirmation).
