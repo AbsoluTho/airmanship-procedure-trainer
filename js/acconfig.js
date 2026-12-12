@@ -12,13 +12,17 @@ const anyDoorOpen=()=>Object.values(ACD.doors).some(Boolean)||Object.values(ACD.
 function acRow(label,on,key,onTxt,offTxt){return`<div class="acc-row"><span>${label}</span><button type="button" class="ovhd-btn${on?' on':''}" data-acc="${key}">${on?onTxt:offTxt}</button></div>`}
 function acRender(){const w=$('#accWin');if(!w)return;const gpu=typeof OH!=='undefined'&&OH.gpu,air=typeof OH!=='undefined'&&OH.gndAir;
   w.querySelector('.acc-body').innerHTML=
+    `<h4>Cockpit</h4><div class="acc-row"><span>Aircraft power <small>(COLD & DARK asks first)</small></span><button type="button" class="ovhd-btn" id="ovhdCold" data-acc="cold">${acColdLab()}</button></div>`+
     `<h4>Cabin doors <small>(slides armed when closed)</small></h4>`+AC_DOOR.map(([k,n])=>acRow(n+(ACD.doors[k]?'':' · SLIDE ARMED'),ACD.doors[k],'door:'+k,'OPEN','CLOSED')).join('')+
     `<h4>Cabin crew</h4>`+acRow('Cabin report <small>(given 30 s after all cabin doors are closed with the SEAT BELTS on)</small>',ACD.cabin,'cabin','CABIN READY','NOT READY')+
     `<h4>Cargo doors</h4>`+AC_CARGO.map(([k,n])=>acRow(n,ACD.cargo[k],'cargo:'+k,'OPEN','CLOSED')).join('')+
     `<h4>Ground equipment</h4>`+acRow('Ground power unit (GPU)',gpu,'gpu','CONNECTED','DISCONNECTED')+acRow('HP ground air cart',air,'air','CONNECTED','DISCONNECTED')+
     `<div class="acc-all"><button type="button" class="ovhd-btn" data-acc="close-all">CLOSE ALL DOORS · ARM SLIDES</button><button type="button" class="ovhd-btn" data-acc="dep">READY FOR DEPARTURE</button><button type="button" class="ovhd-btn" data-acc="gate">AT THE GATE</button></div>`+
     (ACD.note?`<p class="acc-note">${ACD.note}</p>`:'')}
+/* COLD & DARK (everything off, engines stopped; asks first) / READY (batteries and external power on, at once) */
+function acColdLab(){return typeof OH!=='undefined'&&(OH.ext||OH.bat1||OH.bat2)?'COLD & DARK':'READY'}
 function acSet(k){const[a,b]=k.split(':');ACD.note='';
+  if(a==='cold'){if(acColdLab()==='READY'){elecSet('ready');acRender()}else ovConfirm($('#ovhdCold'),'Set the cockpit COLD & DARK?','Everything is switched off and the engines are stopped.',()=>{elecSet('cold');acRender()});return}
   if(a==='park'){ACD.park=!ACD.park;ACD.parkT=performance.now()/1000;if(ACD.park)setTimeout(()=>{if(typeof drawEcam==='function')drawEcam()},2050)}   /* the PARK BRK memo comes 2 s after setting, goes at once */else if(a==='door'){ACD.doors[b]=!ACD.doors[b];if(ACD.doors[b]){ACD.cabin=false;ACD.cabT=null}}else if(a==='cabin'){ACD.cabin=!ACD.cabin;ACD.cabT=null}else if(a==='cargo')ACD.cargo[b]=!ACD.cargo[b];
   else if(a==='gpu'){OH.gpu=!OH.gpu;if(!OH.gpu)OH.ext=false}else if(a==='air')OH.gndAir=!OH.gndAir;
   /* departure: doors closed (slides armed), ground power and air disconnected, parking brake set; gate: doors FWD L and cargo open, GPU and air on */

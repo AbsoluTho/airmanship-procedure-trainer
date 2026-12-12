@@ -396,6 +396,8 @@ async def run(url,b):
     await pg.evaluate("window.__acc.ACD.park=true;drawEcam()");assert not await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG NORMAL lost when the configuration changes'
     await pg.evaluate("window.__acc.ACD.park=false;LV.m1=LV.m2=false;engInit(0,false);engInit(1,false);drawEcam()")
     assert not await pg.evaluate("window.__EC.toMemo"),'T.O memo gone with both engines shut down'
+    # layout: no bar above the FCU; the overhead buttons in the left column under FLT CTL CHK
+    assert await pg.evaluate("$('#ovhdBar').parentElement.id==='mwc'&&$('#ovhdBar').previousElementSibling.id==='fltCtlChk'&&$('#deck').firstElementChild.classList.contains('glare')"),'overhead buttons in the left column, deck starts with the glareshield'
     # cabin crew: CABIN READY 30 s after all cabin doors are closed with the SEAT BELTS on; an open cabin door cancels it
     await pg.evaluate("const A=__acc.ACD;for(const d in A.doors)A.doors[d]=false;A.cabin=false;A.cabT=performance.now()/1000-31;OH.belts='ON'")
     await pg.wait_for_timeout(1200);assert await pg.evaluate("__acc.ACD.cabin"),'CABIN READY given 30 s after the doors close with the belts on'
@@ -740,7 +742,7 @@ async def run(url,b):
     await P('ATC');assert await pg.evaluate("window.__S().page")=='ATCMENU','ATC COMM key: ATC MENU'
     await P('DATA');await P('L6');assert await pg.evaluate("window.__S().page")=='ETP','DATA INDEX 1: EQUITIME POINT'
     # ELEC: COLD & DARK (BAT OFF, EXT PWR AVAIL), BAT on (DC only, screens dark), EXT PWR ON (AC: screens on); GEN FAULT with the engines off
-    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.click('#ovhdCold');await pg.click('#ovhdAsk [data-a="yes"]');await pg.wait_for_timeout(300)
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.evaluate("__acc.open(true)");await pg.click('#ovhdCold');await pg.click('#ovhdAsk [data-a="yes"]');await pg.evaluate("__acc.open(false)");await pg.wait_for_timeout(300)
     assert await pg.evaluate("!__elec.EL().dcBat&&!__elec.EL().pwr.pfd&&__elec.EL().gpu&&!__elec.EL().ext"),'cold and dark: no power, EXT PWR available'
     assert 'AVAIL' in await pg.evaluate("$('#ovhdLt').innerHTML"),'EXT PWR AVAIL lit in cold and dark'
     await pg.click('#ovhdLt [data-ovk="bat1"]');await pg.click('#ovhdLt [data-ovk="bat2"]');await pg.wait_for_timeout(300)
@@ -796,8 +798,9 @@ async def run(url,b):
     assert await pg.evaluate("__air.HYD.p.y>2500&&__air.HYD.p.g<100&&__air.HYD.ptu===null&&__air.HYD.p.b>2500"),'yellow and blue pressurised, PTU inhibited (one master, parking brake)'
     await pg.evaluate("LV.m2=false;ENG.mode='NORM';Object.assign(ENG.e[1],{st:'off',n2:0});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});__elec.set('ready')")
     # COLD & DARK asks first: CANCEL leaves the cockpit as it is
-    await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdCold');assert await pg.evaluate("!!$('#ovhdAsk')"),'COLD & DARK confirmation shown'
+    await pg.evaluate("__elec.set('ready');__acc.open(true)");await pg.click('#ovhdCold');assert await pg.evaluate("!!$('#ovhdAsk')"),'COLD & DARK confirmation shown'
     await pg.click('#ovhdAsk [data-a="no"]');assert await pg.evaluate("!$('#ovhdAsk')&&__elec.OH().ext"),'CANCEL: still powered'
+    await pg.evaluate("__acc.open(false)")
     # A/C CONFIG: doors open (slide disarmed) on the DOOR page, DOOR page on the ground with the engines stopped; PARK BRK control and memo
     await pg.evaluate("__elec.set('ready')");await pg.click('#accBtn');await pg.click('[data-acc="door:fl"]');await pg.click('[data-acc="cargo:fwd"]')
     assert await pg.evaluate("__acc.ACD.doors.fl&&!slideArmed('fl')&&slideArmed('fr')&&__acc.ACD.cargo.fwd&&autoPage()==='door'&&sdPageSvg('door').includes('CABIN')"),'FWD L door open, slide disarmed, DOOR page'

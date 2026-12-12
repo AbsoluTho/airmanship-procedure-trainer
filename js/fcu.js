@@ -167,6 +167,6 @@ function layoutDeck(){const sec=$('#v-mcdu');if(!sec||!sec.classList.contains('o
   else{const fs=document.body.classList.contains('fs'),fl=$('#flight');
     /* FULL SCREEN: the instruments take the whole window above the flight bar, no size cap */
     const H=fs?innerHeight-(fl?fl.offsetHeight:50)-sec.getBoundingClientRect().top-14:availH;
-    const Hm=Math.min(H,(Wc-9)/1.8324,fs?9999:880);mw=Hm/1.5631;W2=(Hm-6-24)/0.83848+6}   /* 24: the OVHD bar above the FCU */
+    const Hm=Math.min(H,(Wc-9)/1.8324,fs?9999:880);mw=Hm/1.5631;W2=(Hm-6)/0.83848+6}
   const r=document.documentElement.style;r.setProperty('--deckw',Math.floor(W2)+'px');r.setProperty('--mw',Math.floor(mw)+'px')}
 addEventListener('resize',layoutDeck);new ResizeObserver(layoutDeck).observe(document.body);layoutDeck();
