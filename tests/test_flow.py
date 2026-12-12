@@ -721,7 +721,7 @@ async def run(url,b):
     await P('ATC');assert await pg.evaluate("window.__S().page")=='ATCMENU','ATC COMM key: ATC MENU'
     await P('DATA');await P('L6');assert await pg.evaluate("window.__S().page")=='ETP','DATA INDEX 1: EQUITIME POINT'
     # ELEC: COLD & DARK (BAT OFF, EXT PWR AVAIL), BAT on (DC only, screens dark), EXT PWR ON (AC: screens on); GEN FAULT with the engines off
-    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.click('#ovhdCold');await pg.wait_for_timeout(300)
+    await pg.click('#ovhdOpen');await pg.click('[data-ov="elec"]');await pg.click('#ovhdCold');await pg.click('#ovhdAsk [data-a="yes"]');await pg.wait_for_timeout(300)
     assert await pg.evaluate("!__elec.EL().dcBat&&!__elec.EL().pwr.pfd&&__elec.EL().gpu&&!__elec.EL().ext"),'cold and dark: no power, EXT PWR available'
     assert 'AVAIL' in await pg.evaluate("$('#ovhdLt').innerHTML"),'EXT PWR AVAIL lit in cold and dark'
     await pg.click('#ovhdLt [data-ovk="bat1"]');await pg.click('#ovhdLt [data-ovk="bat2"]');await pg.wait_for_timeout(300)
@@ -776,6 +776,9 @@ async def run(url,b):
     await pg.evaluate("Object.assign(ENG.e[1],{st:'run',n2:58.9})");await pg.wait_for_timeout(3000)
     assert await pg.evaluate("__air.HYD.p.y>2500&&__air.HYD.p.g<100&&__air.HYD.ptu===null&&__air.HYD.p.b>2500"),'yellow and blue pressurised, PTU inhibited (one master, parking brake)'
     await pg.evaluate("LV.m2=false;ENG.mode='NORM';Object.assign(ENG.e[1],{st:'off',n2:0});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});__elec.set('ready')")
+    # COLD & DARK asks first: CANCEL leaves the cockpit as it is
+    await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdCold');assert await pg.evaluate("!!$('#ovhdAsk')"),'COLD & DARK confirmation shown'
+    await pg.click('#ovhdAsk [data-a="no"]');assert await pg.evaluate("!$('#ovhdAsk')&&__elec.OH().ext"),'CANCEL: still powered'
     # EXT LT, SIGNS, INT LT: toggle switches, SIGNS ON in the memos, SEAT BELTS / NO SMOKING / LDG LT memos, EMER EXIT LT OFF light, ANN LT TEST
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="extlt"]');await pg.wait_for_timeout(200)
     await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="strobe:-1"]')
