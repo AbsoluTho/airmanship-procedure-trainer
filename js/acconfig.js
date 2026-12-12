@@ -15,12 +15,13 @@ function acRender(){const w=$('#accWin');if(!w)return;const gpu=typeof OH!=='und
     `<h4>Cabin doors <small>(slides armed when closed)</small></h4>`+AC_DOOR.map(([k,n])=>acRow(n+(ACD.doors[k]?'':' · SLIDE ARMED'),ACD.doors[k],'door:'+k,'OPEN','CLOSED')).join('')+
     `<h4>Cargo doors</h4>`+AC_CARGO.map(([k,n])=>acRow(n,ACD.cargo[k],'cargo:'+k,'OPEN','CLOSED')).join('')+
     `<h4>Ground equipment</h4>`+acRow('Ground power unit (GPU)',gpu,'gpu','CONNECTED','DISCONNECTED')+acRow('HP ground air cart',air,'air','CONNECTED','DISCONNECTED')+
-    `<div class="acc-all"><button type="button" class="ovhd-btn" data-acc="dep">READY FOR DEPARTURE</button><button type="button" class="ovhd-btn" data-acc="gate">AT THE GATE</button></div>`+
+    `<div class="acc-all"><button type="button" class="ovhd-btn" data-acc="close-all">CLOSE ALL DOORS · ARM SLIDES</button><button type="button" class="ovhd-btn" data-acc="dep">READY FOR DEPARTURE</button><button type="button" class="ovhd-btn" data-acc="gate">AT THE GATE</button></div>`+
     (ACD.note?`<p class="acc-note">${ACD.note}</p>`:'')}
 function acSet(k){const[a,b]=k.split(':');ACD.note='';
   if(a==='park'){ACD.park=!ACD.park;ACD.parkT=performance.now()/1000;if(ACD.park)setTimeout(()=>{if(typeof drawEcam==='function')drawEcam()},2050)}   /* the PARK BRK memo comes 2 s after setting, goes at once */else if(a==='door')ACD.doors[b]=!ACD.doors[b];else if(a==='cargo')ACD.cargo[b]=!ACD.cargo[b];
   else if(a==='gpu'){OH.gpu=!OH.gpu;if(!OH.gpu)OH.ext=false}else if(a==='air')OH.gndAir=!OH.gndAir;
   /* departure: doors closed (slides armed), ground power and air disconnected, parking brake set; gate: doors FWD L and cargo open, GPU and air on */
+  else if(a==='close-all'){for(const d in ACD.doors)ACD.doors[d]=false;for(const c in ACD.cargo)ACD.cargo[c]=false}   /* every door closed: all slides armed */
   else if(a==='dep'){for(const d in ACD.doors)ACD.doors[d]=false;for(const c in ACD.cargo)ACD.cargo[c]=false;ACD.park=true;
     /* the ground power and air go only once the APU can take over (APU GEN and bleed available); otherwise they stay, with a note */
     const apu=typeof APU!=='undefined'&&APU.avail;if(apu){OH.gpu=false;OH.ext=false;OH.gndAir=false}ACD.note=apu?'':'Start the APU first: the GPU and air cart stay connected until the APU is available.'}

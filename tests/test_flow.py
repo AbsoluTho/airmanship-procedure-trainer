@@ -790,6 +790,11 @@ async def run(url,b):
     await pg.evaluate("FCU.ap1=true;FCU.ap2=true");await pg.click('#apDisc')
     assert await pg.evaluate("!FCU.ap1&&!FCU.ap2&&__mw.state().warn&&apOffMemo()"),'AP DISC: APs off, MASTER WARN, AP OFF'
     await pg.click('#apDisc');assert await pg.evaluate("!__mw.state().warn&&!apOffMemo()"),'second AP DISC press clears the warning'
+    # FLT CTL CHK: F/CTL page, sidestick full up first; CLOSE ALL DOORS arms every slide
+    await pg.click('#fltCtlChk');await pg.wait_for_timeout(1900)
+    assert await pg.evaluate("__fck.on&&window.__EC.page==='fctl'&&__fck.pitch>0.9&&(fckSurf()||{}).elev!==undefined"),'FLT CTL CHK: F/CTL page, full up'
+    await pg.evaluate("__fck.t0-=60");await pg.wait_for_timeout(200);assert await pg.evaluate("!__fck.on&&__fck.pitch===0"),'FLT CTL CHK done, neutral'
+    await pg.evaluate("__acc.ACD.doors.ar=true;__acc.set('close-all')");assert await pg.evaluate("!anyDoorOpen()&&slideArmed('ar')"),'CLOSE ALL DOORS: slides armed'
     # EXT LT, SIGNS, INT LT: toggle switches, SIGNS ON in the memos, SEAT BELTS / NO SMOKING / LDG LT memos, EMER EXIT LT OFF light, ANN LT TEST
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="extlt"]');await pg.wait_for_timeout(200)
     await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="strobe:-1"]')

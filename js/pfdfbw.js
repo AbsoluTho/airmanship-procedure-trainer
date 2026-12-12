@@ -98,6 +98,9 @@ function fbwAttitude(g,d){
   const sq='m67.647 82.083v-2.5198h2.5184v2.5198z',wr='m88.55 86.114h2.5184v-4.0317h12.592v-2.5198h-15.11z',wl='m34.153 79.563h15.11v6.5516h-2.5184v-4.0317h-12.592z';
   fbwF(g,sq,'out');[sq,wr,wl].forEach(p=>{g.strokeStyle=FBW.c.out;g.lineWidth=FBW.ow.Normal*FBW_MM;g.stroke(fbwP(p))});
   [wr,wl].forEach(p=>fbwF(g,p,'out'));[sq,wr,wl].forEach(p=>fbwS(g,p,'y'));
+  /* sidestick position (on the ground, flight control check): MAX brackets and the white cross */
+  if(d.stick){const cx=68.906,cy=80.823,R=19;[[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sy])=>fbwS(g,`m${cx+sx*R} ${cy+sy*(R-5)}v${sy*5}h${-sx*5}`,'w'));
+    const x=cx+d.stick.x*R,y=cy-d.stick.y*R;fbwS(g,`m${x-4} ${y}h8m-4 -4v8`,'w','Thick')}
   /* --- Mask1: everything outside the attitude window --- */
   fbwF(g,FBW_MASK1,d.bg||FBW.c.out,'evenodd');
   /* --- AttitudeIndicatorFixedUpper: roll scale and the fixed roll index --- */

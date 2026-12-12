@@ -422,3 +422,8 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 .ap-disc{width:50px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0;background:none;border:0;cursor:pointer;color:#cfd8e3;font:600 8.5px/1 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.05em}
 .ap-disc i{width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#ff6b5e,#b5160c 62%,#6e0a05);box-shadow:0 0 0 2px #2a2f35,0 2px 4px rgba(0,0,0,.6)}
 .ap-disc:active i{transform:scale(.92)}
+
+/* FLT CTL CHK (left column, above PARK BRK) */
+.fck-btn{width:50px;padding:5px 0;margin-top:auto;cursor:pointer;background:#141a21;border:1px solid #4b5866;border-radius:8px;color:#cfd8e3;font:600 8.5px/1.15 "IBM Plex Mono",ui-monospace,monospace;letter-spacing:.04em;white-space:normal}
+.fck-btn.on{border-color:#39d1ff;color:#fff}
+.fck-btn+.park-brk{margin-top:6px}
