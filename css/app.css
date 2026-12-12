@@ -389,3 +389,11 @@ body.pop-body{margin:0;background:#06090c;overflow:hidden;min-height:0}
 
 /* display self test (FlyByWire DisplayUnit): green ECAM text on the black screen */
 .du-test{position:absolute;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5em;background:#000;color:#00ff00;font-family:Ecam,"IBM Plex Mono",monospace;letter-spacing:.02em;pointer-events:none;text-align:center}
+
+/* confirmation box under an overhead bar button */
+.ovhd-ask{position:absolute;z-index:40;display:flex;flex-direction:column;gap:6px;max-width:300px;padding:10px 12px;background:#141a21;border:1px solid #39d1ff;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.55);color:#cfd8e3;font:500 11px/1.35 "IBM Plex Mono",ui-monospace,monospace}
+.ovhd-ask b{color:#fff;font-weight:600;letter-spacing:.04em}
+.ovhd-ask div{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+.ovhd-ask .ask-yes{border-color:#e68000;color:#ffb347}
+/* the ECP stays reachable with the overhead open (above the overhead map and the chosen panel) */
+.ecp-btn{z-index:36}.ecp-pan{z-index:35}

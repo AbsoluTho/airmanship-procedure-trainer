@@ -160,4 +160,11 @@ document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest
 /* COLD & DARK / READY: in the overhead bar */
 {const bar=$('.ovhd-bar');if(bar){const b=document.createElement('button');b.type='button';b.className='ovhd-btn';b.id='ovhdCold';
   const lab=()=>{b.textContent=OH.ext||OH.bat1||OH.bat2?'COLD & DARK':'READY';b.title=b.textContent==='READY'?'Batteries and external power on':'Batteries and external power off (EXT PWR AVAIL)'};lab();
-  b.addEventListener('click',()=>{elecSet(b.textContent==='READY'?'ready':'cold');lab()});bar.appendChild(b);setInterval(lab,500)}}
+  /* COLD & DARK asks first (everything is switched off and the engines stopped); READY applies at once */
+  b.addEventListener('click',()=>{if(b.textContent==='READY'){elecSet('ready');lab();return}ovConfirm(b,'Set the cockpit COLD & DARK?','Everything is switched off and the engines are stopped.',()=>{elecSet('cold');lab()})});bar.appendChild(b);setInterval(lab,500)}}
+/* a small confirmation box under a bar button: CANCEL / CONFIRM (Escape cancels) */
+function ovConfirm(btn,title,text,yes){let d=$('#ovhdAsk');if(d)d.remove();d=document.createElement('div');d.id='ovhdAsk';d.className='ovhd-ask';d.setAttribute('role','alertdialog');
+  d.innerHTML=`<b>${title}</b><span>${text}</span><div><button type="button" class="ovhd-btn" data-a="no">CANCEL</button><button type="button" class="ovhd-btn ask-yes" data-a="yes">CONFIRM</button></div>`;
+  const deck=$('#deck');deck.appendChild(d);const r=btn.getBoundingClientRect(),q=deck.getBoundingClientRect();d.style.left=Math.max(4,Math.min(q.width-d.offsetWidth-4,r.left-q.left+r.width/2-d.offsetWidth/2))+'px';d.style.top=(r.bottom-q.top+6)+'px';
+  const close=()=>{d.remove();removeEventListener('keydown',esc)},esc=e=>{if(e.key==='Escape')close()};addEventListener('keydown',esc);
+  d.querySelector('[data-a="no"]').onclick=close;d.querySelector('[data-a="yes"]').onclick=()=>{close();yes()};d.querySelector('[data-a="no"]').focus()}
