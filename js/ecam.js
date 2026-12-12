@@ -196,6 +196,8 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   if(ohL.landL&&(ohL.landL!=='RETRACT'||ohL.landR!=='RETRACT'))rm.push(['LDG LT','g']);
   if(typeof xfeedOpen==='function'&&xfeedOpen())rm.push(['FUEL X FEED','g']);
   if(typeof APU!=='undefined'&&APU.avail)rm.push([typeof apuBleedOpen==='function'&&apuBleedOpen()?'APU BLEED':'APU AVAIL','g']);
+  /* NW STRG DISC (simple): on the ground before the engines are started green, amber with one engine running, gone with both */
+  if(!on&&typeof ENG!=='undefined'){const nr=ENG.e.filter(e=>e.st==='run').length;if(nr<2)rm.push(['NW STRG DISC',nr===1?'a':'g'])}
   if(!on&&(typeof parkMemo==='undefined'||parkMemo()))rm.push(['PARK BRK','g']);   /* parking brake set: the memo 2 s after setting, gone at once when released */
   if(on&&FCU.athr===false&&FL.stage==='AIR')rm.push(['A/THR OFF','a']);
   rm.forEach(([t,c],k)=>T(t,426,y0+k*dy,c,17))}
