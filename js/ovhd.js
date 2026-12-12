@@ -114,10 +114,18 @@ const OVL={
   signs:{tog:[['belts',88,78,['ON','OFF']],['smoke',210,78,['ON','AUTO','OFF']],['emer',490,82,['ON','ARM','OFF']]],
    ctl:[],lamps:[[333,68,61,24,()=>OH.emer==='OFF'&&['OFF','a'],['OFF','a']]],press:k=>ovTog('signs',k)},   /* EMER EXIT LT OFF: an annunciator, not a pushbutton */
   intlt:{tog:[['ice',235,88,['ON','OFF']],['dome',362,88,['BRT','DIM','OFF']],['ann',522,88,['TEST','BRT','DIM']]],ctl:[],press:k=>ovTog('intlt',k)},
-  /* AIR COND: APU BLEED (ON blue) */
-  aircond:{ctl:[pbS('apuBleed',515,199,()=>null,()=>OH.apuBleed&&['ON','b'])],press:k=>{OH[k]=!OH[k]}}};
+  /* AIR COND: PACK 1 / 2, ENG 1 / 2 BLEED (OFF white), APU BLEED (ON blue), RAM AIR (ON blue), HOT AIR (OFF); PACK FLOW and X BLEED selectors */
+  aircond:{ctl:[pbS('pack1',65,128,()=>null,()=>!OH.pack1&&['OFF','w']),pbS('eb1',193,200,()=>null,()=>!OH.eb1&&['OFF','w']),
+     pbS('ram',360,200,()=>null,()=>OH.ram&&['ON','b'],60),pbS('apuBleed',515,199,()=>null,()=>OH.apuBleed&&['ON','b']),
+     pbS('hotAir',931,45,()=>null,()=>!OH.hotAir&&['OFF','w']),pbS('pack2',971,129,()=>null,()=>!OH.pack2&&['OFF','w']),pbS('eb2',841,200,()=>null,()=>!OH.eb2&&['OFF','w'])],
+   knobs:[['packFlow',118,82,34,()=>({LO:-55,NORM:0,HI:55})[OH.packFlow],'img/ov-packflow-knob.webp'],['xbleed',711,234,37,()=>({SHUT:-55,AUTO:0,OPEN:55})[OH.xbleed],'img/ov-xbleed-knob.webp']],
+   press:k=>{const q=k.match(/^(packFlow|xbleed):(-?1)$/);if(q){const o=q[1]==='packFlow'?['LO','NORM','HI']:['SHUT','AUTO','OPEN'],i=o.indexOf(OH[q[1]]);OH[q[1]]=o[Math.max(0,Math.min(2,i+ +q[2]))];return}OH[k]=!OH[k]}},
+  /* HYD: ENG 1 / 2 PUMP, BLUE ELEC PUMP, PTU (FAULT amber, OFF white), YELLOW ELEC PUMP (FAULT, ON blue) */
+  hyd:{ctl:[pbS('hg',183,98,()=>OH.hg&&!HYD.pumps?.g&&['FAULT','a'],()=>!OH.hg&&['OFF','w']),pbS('hb',512,83,()=>OH.hb&&HYD.p.b<1450&&(EL.ac1||EL.ac2)&&HYD.pumps&&(engRunN(1)||engRunN(2))&&!HYD.pumps.b&&['FAULT','a'],()=>!OH.hb&&['OFF','w']),
+     pbS('ptu',683,53,()=>null,()=>!OH.ptu&&['OFF','w']),pbS('hy',843,98,()=>OH.hy&&!HYD.pumps?.y&&['FAULT','a'],()=>!OH.hy&&['OFF','w']),
+     pbS('hye',961,90,()=>null,()=>OH.hye&&['ON','b'])],press:k=>{OH[k]=!OH[k]}}};
 /* ANN LT TEST legends where they are not FAULT / OFF ('T': none) */
-{const TT={ext:[['AVAIL','g'],['ON','b']],master:[['FAULT','a'],['ON','b']],start:[['AVAIL','g'],['ON','b']],xfeed:[['OPEN','g'],['ON','w']],apuBleed:[['FAULT','a'],['ON','b']],
+{const TT={ram:['T',['ON','b']],hye:[['FAULT','a'],['ON','b']],ext:[['AVAIL','g'],['ON','b']],master:[['FAULT','a'],['ON','b']],start:[['AVAIL','g'],['ON','b']],xfeed:[['OPEN','g'],['ON','w']],apuBleed:[['FAULT','a'],['ON','b']],
   essAltn:[['FAULT','a'],['ALTN','w']],fuelMan:[['FAULT','a'],['MAN','w']]};
   for(const pn in OVL)for(const c of OVL[pn].ctl||[])if(TT[c.k]){c.tu=TT[c.k][0];c.tl=TT[c.k][1]}}
 /* legend of a pushbutton: [text, colour, self-powered] */

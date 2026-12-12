@@ -765,6 +765,17 @@ async def run(url,b):
     await pg.click('#ovhdLt [data-ovk="xfeed"]');await pg.evaluate("FUEL.xOpen=1");await pg.wait_for_timeout(300)
     assert await pg.evaluate("xfeedOpen()&&$('#ovhdLt').innerHTML.includes('OPEN')"),'X FEED open'
     await pg.evaluate("__elec.OH().ext=false");await pg.wait_for_timeout(300);assert await pg.evaluate("__fuel.pumpFault('l1')"),'no AC: pump FAULT'
+    # BLEED / PACKS / ENGINE START AIR / HYD: no air in COLD & DARK without the APU (the starter does not turn); APU BLEED: X BLEED AUTO opens,
+    # packs flow, close during the start; engine 2 running: yellow pressure, PTU inhibited with one master on and the parking brake
+    await pg.evaluate("__elec.set('cold');Object.assign(__elec.OH(),{bat1:true,bat2:true});ENG.mode='IGN';LV.m2=true");await pg.wait_for_timeout(1500)
+    assert await pg.evaluate("!__air.startAir(2)&&ENG.e[1].n2<1"),'no bleed air: no engine start'
+    await pg.evaluate("LV.m2=false;Object.assign(__apu,{master:true,n:100,flap:1,avail:true,t95:0,tAvail:0,egt:400});__elec.OH().apuBleed=true");await pg.wait_for_timeout(500)
+    assert await pg.evaluate("__air.xbOpen()&&__air.ductP(1)>30&&__air.ductP(2)>30&&__air.BLD.pack[0]&&__air.BLD.pack[1]"),'APU BLEED: X BLEED open, packs flowing'
+    await pg.evaluate("ENG.e[1].st='off';ENG.e[1].n2=0;LV.m2=true");await pg.wait_for_timeout(1500)
+    assert await pg.evaluate("ENG.e[1].st==='start'&&ENG.e[1].n2>1&&!__air.BLD.pack[0]"),'engine 2 turning on APU bleed, packs closed during the start'
+    await pg.evaluate("Object.assign(ENG.e[1],{st:'run',n2:58.9})");await pg.wait_for_timeout(3000)
+    assert await pg.evaluate("__air.HYD.p.y>2500&&__air.HYD.p.g<100&&__air.HYD.ptu===null&&__air.HYD.p.b>2500"),'yellow and blue pressurised, PTU inhibited (one master, parking brake)'
+    await pg.evaluate("LV.m2=false;ENG.mode='NORM';Object.assign(ENG.e[1],{st:'off',n2:0});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});__elec.set('ready')")
     # EXT LT, SIGNS, INT LT: toggle switches, SIGNS ON in the memos, SEAT BELTS / NO SMOKING / LDG LT memos, EMER EXIT LT OFF light, ANN LT TEST
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="extlt"]');await pg.wait_for_timeout(200)
     await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="strobe:-1"]')

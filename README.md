@@ -4,7 +4,7 @@ An unofficial A320 **procedure** trainer that runs in the browser (iPad first). 
 
 Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator manuals. The navigation data was typed from charts for training only and must never be used for navigation.
 
-## Status: Phase 3 prototype (v0.25.70)
+## Status: Phase 3 prototype (v0.25.71)
 
 - **MCDU** (Thales FMS2 layout, per FCOM DSC-22): keyboard and scratchpad, INIT A, F-PLN with TMPY (ERASE/INSERT), LAT REV, DEPARTURE, AIRWAYS (with airway-to-airway intersection), ARRIVAL, waypoint insertion, CLR of waypoints and discontinuities.
 - **Exercise** OEJN to OETB: RWY 16C MIGD2E, L677 WEJ, V54 TBK, ILS 31 via D179O, ALTN OEMA, FL340, CI 20, with automatic progress checks.
@@ -19,6 +19,11 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - 11 approaches: ILS 16L (IMBF 111.7), 16R (IWSR 108.1), 34L (IWMR 108.9), 34R (IABF 110.7); RNP 16L, 16R, 34L, 34R; VOR 16R, 34L and 34R (KFA 112.3, the 34R final offset on 326°). Vias from the IAFs of the KFA 14 DME arc (LOPOD, RESAN, KEBAP, LOSAX, DASLA, KFA; DAXAR and KAVIV for the 16 runways) and from DF603, DF604 and RESAN for the RNP approaches; published missed approaches to the RESAN and LOSAX holds.
   - 32 RNAV SIDs: EMUSA, MIBRA, PUSRA, TAYMA 2E/2F/2G/2H and LADNA, METLA, ROTEL, RYDAN 1E/2E, 1F/2F, 1G/2G, 1H/2H (one set per runway).
   - Fix positions from KFA radial/DME, the extended centrelines and the chart tracks and distances; the same fix reached by different procedures agrees within 0.6 NM (36 cross-checks printed by the generator).
+- **v0.25.71**: AIR COND / BLEED and HYD panels; the engine start needs bleed air.
+  - AIR COND panel working: PACK 1 / 2 and ENG 1 / 2 BLEED (OFF white), APU BLEED (ON blue), RAM AIR (ON blue), HOT AIR (OFF); PACK FLOW LO / NORM / HI and X BLEED SHUT / AUTO / OPEN selectors (the knob pictures turn; left half anticlockwise, right half clockwise).
+  - Bleed: an ENG BLEED valve opens with its pushbutton in and its engine running, and closes while the APU bleed valve is open; X BLEED AUTO opens with the APU bleed; the APU bleed feeds the left side, the right side through the X BLEED. A pack flows with bleed air on its side; the pack valves close during an engine start. ECAM BLEED page from the panel: valves, X BLEED, packs, duct pressure.
+  - Engine start: the starter turns only with bleed pressure on the engine's side (APU bleed, the other engine's bleed through the X BLEED, or the HP ground air cart). READY has the ground air cart connected (engines can be started as before); COLD & DARK has none, so the APU bleed is needed.
+  - HYD panel working: ENG 1 / 2 PUMP, BLUE ELEC PUMP, PTU (FAULT amber with no pressure, OFF white), YELLOW ELEC PUMP (ON blue). GREEN from the engine 1 pump, YELLOW from the engine 2 pump or the yellow electric pump, BLUE from its electric pump (AUTO: with AC once an engine runs, or in flight); the PTU passes pressure between GREEN and YELLOW above a 500 PSI difference, inhibited on the ground with one ENG MASTER ON and the parking brake on. ECAM HYD page from the model: pressures, pumps (LO), PTU direction.
 - **v0.25.70**: The two LAND switches move together (either one sets both). EMER EXIT LT OFF is an annunciator, not a pushbutton: its printed legend is dark when unlit, OFF amber fills the window when the switch is OFF (and in ANN LT TEST).
 - **v0.25.69**: EXT LT, SIGNS and INT LT panels working.
   - Toggle switches drawn over the pictures (the baked-in levers removed): tap the upper half of a switch to move it up, the lower half to move it down. EXT LT: STROBE ON / AUTO / OFF, BEACON, WING, NAV & LOGO 2 / 1 / OFF, RWY TURN OFF, LAND L and R ON / OFF / RETRACT, NOSE T.O / TAXI / OFF. SIGNS: SEAT BELTS, NO SMOKING ON / AUTO / OFF, EMER EXIT LT ON / ARM / OFF with its OFF light (amber). INT LT: ICE IND & STBY COMPASS, DOME BRT / DIM / OFF, ANN LT TEST / BRT / DIM.
