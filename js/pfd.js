@@ -26,7 +26,7 @@ function drawPFD(g,W,H,powered){g.save();g.setTransform(1,0,0,1,0,0);g.fillStyle
       FDB.r+=Math.max(-2.64*dt,Math.min(2.64*dt,dr-FDB.r));FDB.p+=Math.max(-5.34*dt,Math.min(5.34*dt,dp-FDB.p))}else{FDB.r=0;FDB.p=0}
     const trkM=on?((FL.trkT-(ac.vr||0))%360+360)%360:hdgM,dh=S.p2&&S.p2.radio>0?S.p2.radio:null;
     g.save();g.translate(41,39);g.scale(FBW.K,FBW.K);
-    fbwAttitude(g,{attFail:typeof irOk==='function'&&!irOk(0),pitch,roll,on,hdg:hdgM,ra:on&&!FL.ground&&agl<2500?Math.max(0,agl):null,dh,ias,slip:0,
+    fbwAttitude(g,{attFail:typeof irOk==='function'&&!irOk(0),stick:typeof FCK!=='undefined'&&FCK.on?{x:FCK.roll,y:FCK.pitch}:null,pitch,roll,on,hdg:hdgM,ra:on&&!FL.ground&&agl<2500?Math.max(0,agl):null,dh,ias,slip:0,
       fd:{show:fdOn,roll:FDB.r,pitch:FDB.p},fpv:FCU.trkFpa?{fpa:on?Math.atan2(FL.vs,Math.max(60,FL.gs)*101.27)/D2R:0,da:on?((FL.trkT-FL.hdgT+540)%360)-180:0}:null,
       hdgBug:!EFIS.fd&&!FCU.hdgMgd?(FCU.trkFpa?FCU.hdg+(trkM-hdgM):FCU.hdg):null,groundCursor:on&&FL.ground,
       tailstrike:on&&agl<=400&&ias>=50&&!['TAKEOFF','GA','CLB','PREFLIGHT'].includes(S.phase),bg:PC.bg});

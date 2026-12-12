@@ -206,7 +206,7 @@ async def run(url,b):
       ENG.mode='NORM';LV.m1=false;Object.assign(e,{st:'off',n2:0});o.push(snap());ENG.mode='IGN';o.push(snap());
       Object.assign(e,{st:'start',n2:10,ign:'A'});LV.m1=true;o.push(snap());e.n2=30;o.push(snap());e.n2=52;o.push(snap());Object.assign(e,{st:'run',n2:58.9});o.push(snap());
       ENG.mode=m;LV.m1=m1;Object.assign(e,k);EC.page=pg0;return o.join(' ')})()""")
-    assert r=='x:shut:-:34::wheel F:shut:-:34:IGN:eng F:open:-:28:IGN:eng F:open:A:28:IGN:eng F:shut:-:34:IGN:eng F:shut:-:40:IGN:eng',('ENG page at the start',r)
+    assert r=='x:shut:-:34::door F:shut:-:34:IGN:eng F:open:-:28:IGN:eng F:open:A:28:IGN:eng F:shut:-:34:IGN:eng F:shut:-:40:IGN:eng',('ENG page at the start',r)
     # EXPED light: on only while EXP CLB or EXP DES is the active vertical mode
     r=await pg.evaluate("""(()=>{const k={a:FL.active,g:FL.ground,v:FL.ver,e:FCU.exped},o=[];FL.active=true;FL.ground=false;
       for(const v of ['EXP DES','V/S','EXP CLB','ALT*','OP DES','DES']){FL.ver=v;FCU.exped=true;expedSync();o.push(FCU.exped?1:0)}
@@ -361,11 +361,11 @@ async def run(url,b):
     await k('FPLN')
     # ---- ECAM behind the MCDU ----
     await pg.click('#duToggle');assert await pg.evaluate("document.querySelector('#mcduHome').classList.contains('ecam-on')&&getComputedStyle(document.querySelector('#mcdu')).display==='none'"),'ECAM replaces the MCDU'
-    assert await pg.evaluate("window.__ecam.page()")=='wheel','SD on the ground: WHEEL'
+    assert await pg.evaluate("window.__ecam.page()")=='door','SD on the ground, engines stopped: DOOR'
     assert await pg.evaluate("document.querySelector('#ecp').hidden"),'the ECP does not open by itself with the ECAM'
     await pg.click('#ecpBtn');assert await pg.evaluate("!document.querySelector('#ecp').hidden"),'ECP opened with its button'
     await pg.click('[data-ecp="fuel"]');assert await pg.evaluate("window.__ecam.page()")=='fuel','SD FUEL key'
-    await pg.click('[data-ecp="fuel"]');assert await pg.evaluate("window.__ecam.page()")=='wheel','second press: back to the automatic page'
+    await pg.click('[data-ecp="fuel"]');assert await pg.evaluate("window.__ecam.page()")=='door','second press: back to the automatic page'
     for key in ['eng','bleed','press','elec','hyd','apu','cond','door','fctl','sts','all','rcl','emer']: await pg.click(f'[data-ecp="{key}"]')
     # every SD page ported from FlyByWire renders over the screen with its title (ground: EXT PWR and APU on)
     SDCHK="""(()=>{const T={eng:'ENGINE',crz:'CRUISE',wheel:'WHEEL',fuel:'FUEL',door:'DOOR/OXY',fctl:'F/CTL',bleed:'BLEED',press:'CAB PRESS',elec:'ELEC',hyd:'HYD',apu:'APU',cond:'COND',sts:'STATUS'},bad=[];
@@ -377,13 +377,32 @@ async def run(url,b):
     assert await pg.evaluate("(window.__EC.page='elec',drawEcam(),document.querySelector('#sdsvg').textContent.includes('EXT PWR'))"),'EXT PWR shown on the ELEC page'
     assert await pg.evaluate("(window.__EC.page='sts',drawEcam(),document.querySelector('#sdsvg').textContent.includes('NORMAL'))"),'STATUS NORMAL'
     await pg.evaluate("Object.assign(window.__S().elec,{ext:false});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});window.__EC.page=null")
-    # T.O memo (FWS): not with the engines stopped; 2 min after the second engine start, or by T.O CONFIG
-    await pg.evaluate("window.__EC.toCfg=false;window.__EC.engAny=false;ENG.e.forEach(e=>e.st='off')")
+    # T.O memo (FWS): not with the engines stopped; 2 min after the second engine start, or at once by T.O CONFIG; items green only when done
+    await pg.evaluate("Object.assign(window.__EC,{toCfg:false,toReq:false,engAny:false});ENG.e.forEach(e=>e.st='off')")
     assert not await pg.evaluate("drawEcam(),window.__EC.toMemo"),'no T.O memo with the engines stopped'
-    await pg.evaluate("ENG.e.forEach(e=>e.st='run');drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo just after the second engine start'
-    await pg.evaluate("window.__EC.eng2T=performance.now()/1000-121");assert await pg.evaluate("drawEcam(),window.__EC.toMemo"),'T.O memo 2 min after the second engine start'
-    await pg.evaluate("ENG.e.forEach(e=>e.st='off');drawEcam()")
-    await pg.click('[data-ecp="clr"]');await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG test'
+    await pg.click('[data-ecp="clr"]');await pg.click('[data-ecp="tocfg"]');assert not await pg.evaluate('window.__EC.toMemo'),'T.O CONFIG does nothing with the engines stopped'
+    await pg.evaluate("LV.m2=true;engInit(1,true);drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo with one engine running'
+    await pg.evaluate("drawEcam()");assert await pg.evaluate("window.__EC.eng1T==null"),'one engine: the 2 min count has not started'
+    await pg.evaluate("LV.m1=true;engInit(0,true);drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo just after the second engine start'
+    await pg.evaluate("window.__EC.eng1T=performance.now()/1000-121");assert await pg.evaluate("drawEcam(),window.__EC.toMemo"),'T.O memo 2 min after the second engine start'
+    ewd=lambda: pg.evaluate("(window.__EC.toItems||[]).join('|')")
+    # blue items with nothing done (no MAX, cabin not ready, parking brake set)
+    await pg.evaluate("Object.assign(window.__acc.ACD,{cabin:false,park:true});LV.abrk=null;drawEcam()")
+    t=await ewd();assert 'T.O CONFIG TEST (b)' in t and 'AUTO BRK MAX (b)' in t and 'CABIN CHECK (b)' in t,'blue items before they are done: '+t
+    await pg.click('[data-ecp="tocfg"]');assert not await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG not NORMAL with the parking brake set'
+    await pg.evaluate("Object.assign(window.__acc.ACD,{cabin:true,park:false});for(const d in __acc.ACD.doors)__acc.ACD.doors[d]=false;for(const c in __acc.ACD.cargo)__acc.ACD.cargo[c]=false;LV.abrk='MAX';LV.spb=0;LV.flaps=window.__S().perf.flaps||1;Object.assign(window.__S().perf,{v1:140,vr:145,v2:150,flaps:LV.flaps});drawEcam()")
+    await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG NORMAL once the configuration is normal'
+    t=await ewd();assert 'T.O CONFIG NORMAL' in t and 'CABIN READY (g)' in t and 'AUTO BRK MAX (g)' in t,'green items once done: '+t
+    await pg.evaluate("window.__acc.ACD.park=true;drawEcam()");assert not await pg.evaluate('window.__EC.toCfg'),'T.O CONFIG NORMAL lost when the configuration changes'
+    await pg.evaluate("window.__acc.ACD.park=false;LV.m1=LV.m2=false;engInit(0,false);engInit(1,false);drawEcam()")
+    assert not await pg.evaluate("window.__EC.toMemo"),'T.O memo gone with both engines shut down'
+    # cabin crew: CABIN READY 30 s after all cabin doors are closed with the SEAT BELTS on; an open cabin door cancels it
+    await pg.evaluate("const A=__acc.ACD;for(const d in A.doors)A.doors[d]=false;A.cabin=false;A.cabT=performance.now()/1000-31;OH.belts='ON'")
+    await pg.wait_for_timeout(1200);assert await pg.evaluate("__acc.ACD.cabin"),'CABIN READY given 30 s after the doors close with the belts on'
+    await pg.evaluate("__acc.set('door:fl')");assert not await pg.evaluate("__acc.ACD.cabin"),'CABIN READY cancelled by an open cabin door'
+    await pg.evaluate("__acc.set('door:fl')")
+    await pg.evaluate("LV.m1=true;engInit(0,true);drawEcam()");await pg.click('[data-ecp="tocfg"]');assert await pg.evaluate('window.__EC.toMemo&&window.__EC.toCfg'),'T.O CONFIG calls the T.O memo at once'
+    await pg.evaluate("LV.m1=LV.m2=false;engInit(0,false);engInit(1,false);__acc.ACD.park=true;LV.abrk=null;drawEcam()")
     assert await pg.evaluate("!document.querySelector('#ecp').hidden"),'ECAM control panel shown over the ND with the ECAM'
     await pg.click('#duToggle');assert not await pg.evaluate("window.__EC.on"),'MCDU button returns to the MCDU'
     assert await pg.evaluate("document.querySelector('#ecp').hidden"),'control panel hidden with the MCDU'
@@ -779,6 +798,24 @@ async def run(url,b):
     # COLD & DARK asks first: CANCEL leaves the cockpit as it is
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdCold');assert await pg.evaluate("!!$('#ovhdAsk')"),'COLD & DARK confirmation shown'
     await pg.click('#ovhdAsk [data-a="no"]');assert await pg.evaluate("!$('#ovhdAsk')&&__elec.OH().ext"),'CANCEL: still powered'
+    # A/C CONFIG: doors open (slide disarmed) on the DOOR page, DOOR page on the ground with the engines stopped; PARK BRK control and memo
+    await pg.evaluate("__elec.set('ready')");await pg.click('#accBtn');await pg.click('[data-acc="door:fl"]');await pg.click('[data-acc="cargo:fwd"]')
+    assert await pg.evaluate("__acc.ACD.doors.fl&&!slideArmed('fl')&&slideArmed('fr')&&__acc.ACD.cargo.fwd&&autoPage()==='door'&&sdPageSvg('door').includes('CABIN')"),'FWD L door open, slide disarmed, DOOR page'
+    await pg.click('[data-acc="dep"]');assert await pg.evaluate("!anyDoorOpen()&&__elec.OH().gpu"),'READY FOR DEPARTURE without the APU: doors closed, GPU stays'
+    await pg.click('[data-acc="close"]');await pg.click('#parkBrk');assert await pg.evaluate("!__acc.ACD.park&&$('#parkBrk i').textContent==='OFF'&&!parkMemo()"),'PARK BRK released: memo gone at once'
+    await pg.click('#parkBrk');assert await pg.evaluate("!parkMemo()"),'PARK BRK set: no memo yet'
+    await pg.wait_for_timeout(2100);assert await pg.evaluate("parkMemo()"),'PARK BRK memo 2 s after setting'
+    # AP DISC: both APs off, MASTER WARN flashing, AP OFF memo; a second press clears
+    await pg.evaluate("FCU.ap1=true;FCU.ap2=true");await pg.click('#apDisc')
+    assert await pg.evaluate("!FCU.ap1&&!FCU.ap2&&__mw.state().warn&&apOffMemo()"),'AP DISC: APs off, MASTER WARN, AP OFF'
+    await pg.click('#apDisc');assert await pg.evaluate("!__mw.state().warn&&!apOffMemo()"),'second AP DISC press clears the warning'
+    # FLT CTL CHK: F/CTL page, sidestick full up first; CLOSE ALL DOORS arms every slide
+    await pg.click('#fltCtlChk');await pg.wait_for_timeout(1900)
+    assert await pg.evaluate("__fck.on&&window.__EC.page==='fctl'&&__fck.pitch>0.9&&(fckSurf()||{}).elev!==undefined"),'FLT CTL CHK: F/CTL page, full up'
+    await pg.evaluate("__fck.t0-=60");await pg.wait_for_timeout(200);assert await pg.evaluate("!__fck.on&&__fck.pitch===0"),'FLT CTL CHK done, neutral'
+    await pg.evaluate("__acc.ACD.doors.ar=true;__acc.set('close-all')");assert await pg.evaluate("!anyDoorOpen()&&slideArmed('ar')"),'CLOSE ALL DOORS: slides armed'
+    # NW STRG DISC memo: green with the engines stopped, amber with one engine, gone with both (EWD drawn without error)
+    await pg.evaluate("ENG.e.forEach(e=>e.st='off');drawEcam();ENG.e[0].st='run';drawEcam();ENG.e[1].st='run';drawEcam();ENG.e.forEach(e=>e.st='off');drawEcam()")
     # EXT LT, SIGNS, INT LT: toggle switches, SIGNS ON in the memos, SEAT BELTS / NO SMOKING / LDG LT memos, EMER EXIT LT OFF light, ANN LT TEST
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="extlt"]');await pg.wait_for_timeout(200)
     await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="strobe:-1"]')

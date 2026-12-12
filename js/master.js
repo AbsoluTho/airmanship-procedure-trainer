@@ -9,14 +9,25 @@ function mwBuild(){const deck=$('#deck');if(!deck||$('#mwc'))return;
   c.innerHTML='<button type="button" class="mw-pb warn" id="mwWarn" aria-pressed="false" title="MASTER WARN: press to silence and reset"><span>MASTER</span><span>WARN</span></button>'+
     '<button type="button" class="mw-pb caut" id="mwCaut" aria-pressed="false" title="MASTER CAUT: press to reset"><span>MASTER</span><span>CAUT</span></button>';
   deck.parentNode.insertBefore(c,deck);
-  $('#mwWarn').addEventListener('click',()=>masterWarn(false));$('#mwCaut').addEventListener('click',()=>masterCaut(false))}
+  $('#mwWarn').addEventListener('click',()=>{masterWarn(false);MWC.apOffT=null});$('#mwCaut').addEventListener('click',()=>masterCaut(false))}
 function mwShow(){const w=$('#mwWarn'),c=$('#mwCaut');if(w){w.classList.toggle('lit',MWC.warn);w.setAttribute('aria-pressed',String(MWC.warn))}
   if(c){c.classList.toggle('lit',MWC.caut);c.setAttribute('aria-pressed',String(MWC.caut))}}
 /* MASTER WARN on: the light flashes and the CRC repeats until the light is pressed (or the warning goes) */
-function masterWarn(on){MWC.warn=!!on;clearInterval(MWC.crc);MWC.crc=null;
-  if(on&&typeof cockpitAudio!=='undefined'){cockpitAudio.play('warning');MWC.crc=setInterval(()=>{if(MWC.warn)cockpitAudio.play('warning')},300)}
+function masterWarn(on,silent){MWC.warn=!!on;clearInterval(MWC.crc);MWC.crc=null;clearTimeout(MWC.apT);
+  if(on&&!silent&&typeof cockpitAudio!=='undefined'){cockpitAudio.play('warning');MWC.crc=setInterval(()=>{if(MWC.warn)cockpitAudio.play('warning')},300)}
   mwShow()}
 /* MASTER CAUT on: steady light and one single chime */
 function masterCaut(on){MWC.caut=!!on;if(on&&typeof cockpitAudio!=='undefined')cockpitAudio.play('caution');mwShow()}
 mwBuild();
 window.__mw={warn:masterWarn,caut:masterCaut,state:()=>({warn:MWC.warn,caut:MWC.caut})};
+/* AP OFF (instinctive disconnect pushbutton, or an AP pushbutton on the FCU): both APs off, the cavalry charge, MASTER WARN flashing
+   and AP OFF (red) on the EWD; the light goes after about 3 s, or at once with a second press (or MASTER WARN) */
+function apOffWarn(){if(typeof cockpitAudio!=='undefined')cockpitAudio.play('apDisconnect');masterWarn(true,true);MWC.apOffT=performance.now()/1000;
+  MWC.apT=setTimeout(()=>{if(MWC.warn&&!MWC.crc)masterWarn(false)},3000);if(typeof drawEcam==='function')drawEcam()}
+function apDiscPress(){if(typeof FCU==='undefined')return;
+  if(FCU.ap1||FCU.ap2){FCU.ap1=FCU.ap2=false;if(typeof fcuRefresh==='function')fcuRefresh();apOffWarn()}
+  else if(MWC.apOffT!=null){masterWarn(false);MWC.apOffT=null;if(typeof cockpitAudio!=='undefined'&&cockpitAudio.stop)cockpitAudio.stop();if(typeof drawEcam==='function')drawEcam()}}
+const apOffMemo=()=>MWC.apOffT!=null&&performance.now()/1000-MWC.apOffT<9;
+addEventListener('load',()=>{const c=$('#mwc');if(!c||$('#apDisc'))return;const b=document.createElement('button');b.type='button';b.className='ap-disc';b.id='apDisc';
+  b.title='Autopilot instinctive disconnect (sidestick): both APs off';b.innerHTML='<i></i><span>AP DISC</span>';b.addEventListener('click',apDiscPress);
+  const pk=$('#parkBrk');c.insertBefore(b,pk||null)});

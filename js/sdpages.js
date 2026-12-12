@@ -85,7 +85,17 @@ function pgCrz(D){const c=D.cab,dp=split1(c.dp),o1=split1(14.5),o2=split1(14.0),
     tx(55,425,'CKPT','Standard')+tx(75,448,'22','Standard Green')+tx(145,425,'FWD','Standard')+tx(150,448,'23','Standard Green')+tx(245,425,'AFT','Standard')+tx(235,448,'23','Standard Green')+tx(310,455,'°C','Medium Cyan')+`</g>`}
 
 /* ---------- DOOR/OXY (SD/Pages/Door, 600 units) ---------- */
-function pgDoor(){const dr=d=>pth(d,'DoorShape');
+function pgDoor(){const A=typeof ACD!=='undefined'?ACD:null,op=(g,k)=>!!(A&&A[g][k]);
+  /* doors: green closed, amber filled open; the four cabin doors and three cargo doors follow A/C CONFIG */
+  const DM={'M264 145 l0 -20 l12 0 l0 20Z':['doors','fl'],'M336 145 l0 -20 l-12 0 l0 20Z':['doors','fr'],'M264 445 l0 -20 l12 0 l0 20Z':['doors','al'],'M336 445 l0 -20 l-12 0 l0 20Z':['doors','ar'],
+    'M336 221 l0 -20 l-18 0 l0 20Z':['cargo','fwd'],'M336 384 l0 -20 l-18 0 l0 20Z':['cargo','aft'],'M328 414 l0 -22 l-8 0 l0 22Z':['cargo','bulk']};
+  const dr=d=>{const m=DM[d];return m&&op(m[0],m[1])?`<path d="${d}" style="fill:#e68000;stroke:#e68000;stroke-width:2"/>`:pth(d,'DoorShape')};
+  const lab=(x,y,t,anchor)=>tx(x,y,t,'Slide','text-anchor="'+anchor+'" dominant-baseline="central" style="fill:#e68000"');
+  const extra=(A?[[['doors','fl'],136,'CABIN','-----',250,'end'],[['doors','fr'],136,'CABIN','-----',350,'start'],[['doors','al'],436,'CABIN','-----',250,'end'],[['doors','ar'],436,'CABIN','-----',350,'start'],
+      [['cargo','fwd'],212,'CARGO','----',350,'start'],[['cargo','aft'],375,'CARGO','----',350,'start'],[['cargo','bulk'],404,'BULK','----',340,'start']]
+     .map(([[g,k],y,t,d,x,an])=>op(g,k)?lab(x,y,an==='end'?d+' '+t:t+' '+d,an):'').join('')+
+    /* SLIDE (white) beside each armed cabin door */
+    [['fl',232,136],['fr',368,136],['al',232,436],['ar',368,436]].map(([k,x,y])=>!op('doors',k)?tx(x,y,'SLIDE','Slide','text-anchor="middle" dominant-baseline="central" style="fill:#fff"'):'').join(''):'');
   return`<g class="p-door">`+pth('M 267 473 l -5 -13 l 0 -340 C 260,102 276,52 300,40','MainShape')+pth('M 333 473 l 5 -13 l 0 -340 C 340,102 324,52 300,40','MainShape')+
     ln(262,275,160,308,'MainShape')+ln(338,275,440,308,'MainShape')+
     ['M292 73 l0 -9 l16 0 l0 9Z','M283 102 l0 -15 l9 0 l0 15Z','M317 102 l0 -15 l-9 0 l0 15Z','M300 181 l0 10 l16 0 l0 -10Z','M336 221 l0 -20 l-18 0 l0 20Z','M336 384 l0 -20 l-18 0 l0 20Z','M328 414 l0 -22 l-8 0 l0 22Z',
@@ -93,7 +103,7 @@ function pgDoor(){const dr=d=>pth(d,'DoorShape');
     tx(300,16,'DOOR/OXY','Title','text-anchor="middle" dominant-baseline="central" text-decoration="underline"')+
     tx(232,320,'SLIDE','Slide','text-anchor="middle" dominant-baseline="central"')+tx(368,320,'SLIDE','Slide','text-anchor="middle" dominant-baseline="central"')+
     tx(490,18,'CKPT OXY','Oxygen','text-anchor="middle" dominant-baseline="central"')+tx(432,42,'1700','Value','text-anchor="middle" dominant-baseline="central"')+
-    tx(486,43,'PSI','Unit','text-anchor="middle" dominant-baseline="central"')+tx(538,42,'1700','Value','text-anchor="middle" dominant-baseline="central"')+`</g>`}
+    tx(486,43,'PSI','Unit','text-anchor="middle" dominant-baseline="central"')+tx(538,42,'1700','Value','text-anchor="middle" dominant-baseline="central"')+extra+`</g>`}
 
 /* ---------- WHEEL (SD/Pages/Wheel, 768 units) ---------- */
 function pgWheel(D){const on=D.on,gear=D.gear,ro=on&&FL.stage==='ROLLOUT',stopped=on&&FL.stage==='STOP';
@@ -151,7 +161,9 @@ function pgFuel(D){const t=tanks(D.kg),r=v=>String(Math.round(v/10)*10),ff=(D.E[
 function pgFctl(D){const on=D.on,air=D.air;
   /* surface positions (deg): ailerons from the roll rate, elevator from the pitch, pitch trim from PERF before flight */
   const ail=on?Math.max(-25,Math.min(25,((FL._rollPrev!=null?FL.roll-FL._rollPrev:0))*8)):0;if(on)FL._rollPrev=FL.roll;
-  const elev=on&&air?Math.max(-30,Math.min(15,-(FL.pitch-3)*1.5)):0;
+  let elev=on&&air?Math.max(-30,Math.min(15,-(FL.pitch-3)*1.5)):0;let ailC=ail;
+  /* flight control check (FLT CTL CHK): the surfaces follow the sidestick and the pedals */
+  const CK=typeof fckSurf==='function'?fckSurf():null;if(CK){elev=CK.elev;ailC=CK.ail}
   const ths=on?(air?(FL.alt>20000?1.2:2.4):Number(String(S.perf.ths||'UP0').replace('UP','').replace('DN','-'))):Number(String(S.perf.ths||'UP0.0').replace('UP','').replace('DN','-'));
   const thsWord=-ths;   /* FlyByWire: positive = DN */
   const out=on&&FL.stage==='ROLLOUT'&&FL.ias>20;
@@ -174,19 +186,19 @@ function pgFctl(D){const on=D.on,air=D.air;
   const pitchTrim=grp(356,350,tx(0,22,'PITCH TRIM','White F25 Center LS1')+grp(-15,96,pth('M0 0 l-72,9 l0,-28 l38,-19','SW2 Grey LineRound')+pth('M85 0 l72,9 l0,-28 l-38,-19','SW2 Grey LineRound'))+
     tx(-1,53,tr[0],'Green F29 End')+tx(4,53,'.','Green F26 Center')+tx(21,53,tr[1],'Green F22 Center')+tx(41,56,'°','Cyan F36 Center')+(Math.abs(ths)>0.05?tx(74,52,thsWord>0?'DN':'UP','Green F22 Center'):'')+
     hyd(102,0,'G')+hyd(128,0,'Y'));
-  const rud=0;
+  const rud=CK?CK.rud:0;
   const rudder=grp(384,454,tx(-1,0,'RUD','F25 White Center LS1')+pth('M66 131 A 122 122 0 0 1 -66 131','SW3 White LineRound')+pth('m-3 151 v 6 h 5 v-6','SW3 White LineJoinRound')+
     pth('m-4.5 151 v 6 h 9 v-6','SW3 White LineJoinRound','transform="rotate(25 0 26)"')+pth('m-4.5 151 v 6 h 9 v-6','SW3 White LineJoinRound','transform="rotate(-25 0 26)"')+
     `<g transform="rotate(${(-rud*25)/100} 0 26)">${pth('M -9 93 A 9 9 0 0 1 9 93','Green SW3 LineJoinRound')}${pth('M-9 93 l9 57 l9,-57','Green SW3 LineJoinRound')}</g>`+
     hyd(-38,14,'G')+hyd(-13,14,'B')+hyd(12,14,'Y')+
     `<g transform="rotate(${air&&FL.ias>200?20:25} 0 26)">${pth('m0 151 l 0 21 l 7 0','Green SW2 LineJoinRound')}</g><g transform="rotate(${air&&FL.ias>200?-20:-25} 0 26)">${pth('m0 151 l 0 21 l -7 0','Green SW2 LineJoinRound')}</g>`+
     `<g transform="rotate(0 0 26)">${pth('m0 159 v 11','Cyan SW6 LineRound')}</g>`);
-  const spoiler=(x,y,side)=>grp(x,y,pth(`M 0 0 l ${side==='right'?'-':''}19 0`,'Green SW2')+(out?pth(`M 0 -31 l ${side==='left'?19:-19} 0 l ${side==='left'?-9.5:9.5} -16 z`,'Green SW2')+pth(`M ${side==='left'?9.5:-9.5} 0 l 0 -31`,'Green SW2'):''));
+  const spoiler=(x,y,side,ext)=>grp(x,y,pth(`M 0 0 l ${side==='right'?'-':''}19 0`,'Green SW2')+(out||ext?pth(`M 0 -31 l ${side==='left'?19:-19} 0 l ${side==='left'?-9.5:9.5} -16 z`,'Green SW2')+pth(`M ${side==='left'?9.5:-9.5} 0 l 0 -31`,'Green SW2'):''));
   const sp=[[0,26,'left'],[50,19,'left'],[99,12,'left'],[147,6,'left'],[197,0,'left'],[304,0,'right'],[354,6,'right'],[402,12,'right'],[452,19,'right'],[501,26,'right']];
-  const wings=grp(124,11,tx(262,124,'SPD BRK','F25 White Center LS1')+hyd(225,0,'G')+hyd(250,0,'B')+hyd(275,0,'Y')+grp(9,89,sp.map(([x,y,s])=>spoiler(x,y,s)).join(''))+
+  const wings=grp(124,11,tx(262,124,'SPD BRK','F25 White Center LS1')+hyd(225,0,'G')+hyd(250,0,'B')+hyd(275,0,'Y')+grp(9,89,sp.map(([x,y,s],i)=>spoiler(x,y,s,CK&&((i<=3&&CK.spL>0.3)||(i>=6&&CK.spR>0.3)))).join(''))+
     pth('M0 60 l0 -6 l182 -30 l0 6','Grey SW2')+pth('M49 119 l0 6 l135 -14 l0 -6','Grey SW2')+pth('M519 60 l0 -6 l-182 -30 l0 6','Grey SW2')+pth('M470 119 l0 6 l-135 -14 l0 -6','Grey SW2'));
   return`<g class="p-fctl sdv2">`+svg768(tx(8,33,'F/CTL','F36 White Underline')+tx(221,226,'ELAC','White F22')+comp(215,234,1)+comp(245,252,2)+
-    tx(408,226,'SEC','White F22 LS1')+comp(395,234,1)+comp(425,252,2)+comp(455,270,3)+wings+aileron(88,197,'left',ail)+aileron(678,197,'right',-ail)+
+    tx(408,226,'SEC','White F22 LS1')+comp(395,234,1)+comp(425,252,2)+comp(455,270,3)+wings+aileron(88,197,'left',ailC)+aileron(678,197,'right',-ailC)+
     elevator(212,424,'left',elev)+elevator(555,424,'right',elev)+pitchTrim+rudder)+`</g>`}
 
 /* =================== batch 2: BLEED, CAB PRESS, ELEC, HYD, APU, COND (SD, 600 or 768 units), STATUS (SDv2) =================== */
