@@ -185,6 +185,7 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   if(on&&typeof spbEff==='function'&&spbEff()>0)rm.push(['SPEED BRK','g']);
   /* IRS IN ALIGN X MN while an IR aligns (> 7 MN above 7 minutes); APU AVAIL, APU BLEED */
   if(typeof irsAlignMin==='function'){const m=irsAlignMin();if(m!=null)rm.push([m>7?'IRS IN ALIGN > 7 MN':'IRS IN ALIGN '+Math.max(1,Math.ceil(m))+' MN','g'])}
+  if(typeof xfeedOpen==='function'&&xfeedOpen())rm.push(['FUEL X FEED','g']);
   if(typeof APU!=='undefined'&&APU.avail)rm.push([typeof apuBleedOpen==='function'&&apuBleedOpen()?'APU BLEED':'APU AVAIL','g']);
   if(!on)rm.push(['PARK BRK','g']);
   if(on&&FCU.athr===false&&FL.stage==='AIR')rm.push(['A/THR OFF','a']);

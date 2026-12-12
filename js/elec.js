@@ -7,8 +7,8 @@
    (BAT pushbuttons AUTO); DC ESS from the DC BAT BUS. Batteries alone (on the ground): DC BAT and DC ESS only, the AC buses are not supplied
    (the static inverter is not used below 50 kt), so the displays stay dark.
    Displays: CAPT PFD, ND, upper ECAM and MCDU on AC ESS; lower ECAM on AC BUS 2; FCU on DC ESS / DC BUS 2. */
-const OH_READY={bat1:true,bat2:true,ext:true,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false};
-const OH_COLD={bat1:false,bat2:false,ext:false,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false};
+const OH_READY={bat1:true,bat2:true,ext:true,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false,fpl1:true,fpl2:true,fpc1:true,fpc2:true,fpr1:true,fpr2:true,fuelMan:false,xfeed:false};
+const OH_COLD={bat1:false,bat2:false,ext:false,gen1:true,gen2:true,apuGen:true,busTie:true,essAltn:false,galy:true,comm:true,gpu:true,apuBleed:false,fpl1:true,fpl2:true,fpc1:true,fpc2:true,fpr1:true,fpr2:true,fuelMan:false,xfeed:false};
 let OH=Object.assign({},OH_READY);
 const EL={};   /* the network as last computed */
 /* battery charge, as its own voltage: supplying the aircraft alone it runs down slowly (0.1 V in 10 s), on charge it comes back */
@@ -55,11 +55,12 @@ function elecScreens(){const P=EL.pwr;if(!P)return;duTick();
   dark($('#pfd'),duOn('pfd'));dark($('#nd'),duOn('nd'));dark($('#ewd'),duOn('ewd'));dark($('#sd'),duOn('sd'));vis($('#sdsvg'),duOn('sd'));vis($('#scr'),P.mcdu);
   const f=typeof fcuG!=='undefined'&&fcuG?fcuG.canvas:null;dark(f,P.fcu);document.querySelectorAll('#efis canvas').forEach(c=>dark(c,P.fcu))}
 let elSig='';
-function elecTick(){elecCalc();if(typeof apuTick==='function')apuTick();if(typeof adirsTick==='function')adirsTick();batTick();elecCalc();elecScreens();if(typeof ovLights==='function')ovLights();
+function elecTick(){elecCalc();if(typeof apuTick==='function')apuTick();if(typeof adirsTick==='function')adirsTick();if(typeof fuelTick==='function')fuelTick();batTick();elecCalc();elecScreens();if(typeof ovLights==='function')ovLights();
   /* the network changed: the ECAM pages and displays are drawn again */
   const A_=typeof APU!=='undefined'?[APU.master,APU.start,APU.avail,Math.round(APU.n),Math.round(APU.egt/5),APU.flap>=1]:0;
   const AD_=typeof ADU!=='undefined'?[ADU.map(u=>u.st+u.sel+u.irOff+u.adrOff),Math.ceil(irsAlignMin()||0),adirsOnBat()]:0;
-  const g=JSON.stringify([AD_,OH,EL.ac1,EL.ac2,EL.acEss,EL.dcBat,EL.ext,EL.g1,EL.g2,EL.batA,EL.batV.map(v=>Math.round(v*10)),A_]);if(g!==elSig){elSig=g;if(typeof fcuLights==='function')fcuLights();if(typeof refreshAll==='function')refreshAll();else if(typeof drawEcam==='function')drawEcam()}
+  const FU_=typeof pumpOn==='function'?[FUEL_P.map(k=>pumpOn(k)+''+pumpFault(k)),xfeedOpen()]:0;
+  const g=JSON.stringify([FU_,AD_,OH,EL.ac1,EL.ac2,EL.acEss,EL.dcBat,EL.ext,EL.g1,EL.g2,EL.batA,EL.batV.map(v=>Math.round(v*10)),A_]);if(g!==elSig){elSig=g;if(typeof fcuLights==='function')fcuLights();if(typeof refreshAll==='function')refreshAll();else if(typeof drawEcam==='function')drawEcam()}
   /* flags flash for their first 9 s: the PFD and ND are drawn on the tick while one is shown */
   if(typeof irOk==='function'&&(!irOk(0)||!adrOk(0))){if(window.drawPFD2D)drawPFD2D();if(typeof drawND2D==='function')drawND2D()}}
 /* COLD & DARK: batteries and external power off (the ground power unit stays connected: EXT PWR AVAIL); READY: BAT AUTO, EXT PWR ON */

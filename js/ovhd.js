@@ -103,6 +103,11 @@ const OVL={
    lamps:[[270,37,112,51,()=>adirsOnBat()&&['ON BAT','a']]],
    press:k=>{const m=k.match(/^(ir|adr)(\d)$/);if(m){const u=ADU[+m[2]];u[m[1]+'Off']=!u[m[1]+'Off'];return}
      const q=k.match(/^sel(\d):(-?1)$/);if(q)adirsSel(+q[1],+q[2])}},
+  /* FUEL: tank pumps (FAULT amber, OFF white), MODE SEL (FAULT, MAN white), X FEED (OPEN green, ON white) */
+  fuel:{ctl:[['l1',139],['l2',229],['c1',419],['c2',614],['r1',797],['r2',892]].map(([k,x])=>pbS('fp'+k,x,83,()=>pumpFault(k)&&['FAULT','a'],()=>!OH['fp'+k]&&['OFF','w'])).concat([
+      pbS('fuelMan',514,83,()=>modeFault()&&['FAULT','a'],()=>OH.fuelMan&&['MAN','w']),
+      pbS('xfeed',514,13,()=>xfeedOpen()&&['OPEN','g'],()=>OH.xfeed&&['ON','w'])]),
+   press:k=>{OH[k]=!OH[k]}},
   /* AIR COND: APU BLEED (ON blue) */
   aircond:{ctl:[pbS('apuBleed',515,199,()=>null,()=>OH.apuBleed&&['ON','b'])],press:k=>{OH[k]=!OH[k]}}};
 /* legend of a pushbutton: [text, colour, self-powered] */
