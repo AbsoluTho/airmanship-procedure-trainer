@@ -768,7 +768,7 @@ async def run(url,b):
     # EXT LT, SIGNS, INT LT: toggle switches, SIGNS ON in the memos, SEAT BELTS / NO SMOKING / LDG LT memos, EMER EXIT LT OFF light, ANN LT TEST
     await pg.evaluate("__elec.set('ready')");await pg.click('#ovhdOpen');await pg.click('[data-ov="extlt"]');await pg.wait_for_timeout(200)
     await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="landL:-1"]');await pg.click('#ovhdLt [data-ovk="strobe:-1"]')
-    assert await pg.evaluate("__elec.OH().landL==='ON'&&__elec.OH().strobe==='ON'"),'LAND L ON, STROBE ON'
+    assert await pg.evaluate("__elec.OH().landL==='ON'&&__elec.OH().landR==='ON'&&__elec.OH().strobe==='ON'"),'LAND L and R ON together, STROBE ON'
     await pg.click('#ovhdOpen');await pg.click('[data-ov="signs"]');await pg.click('#ovhdLt [data-ovk="belts:-1"]');await pg.click('#ovhdLt [data-ovk="emer:1"]')
     assert await pg.evaluate("__elec.OH().belts==='ON'&&__elec.OH().emer==='OFF'&&$('#ovhdLt').innerHTML.includes('OFF')"),'SEAT BELTS ON, EMER EXIT LT OFF light'
     await pg.click('#ovhdOpen');await pg.click('[data-ov="intlt"]');await pg.click('#ovhdLt [data-ovk="ann:-1"]')
