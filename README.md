@@ -27,7 +27,7 @@ Not affiliated with any airline. Not a substitute for the FCOM, FCTM or operator
   - A/C CONFIG: CLOSE ALL DOORS · ARM SLIDES.
   - NW STRG DISC memo (simple): on the ground green with the engines stopped, amber once one engine runs, gone when both run.
 - v0.25.74: T.O memo by the real FWS logic.
-  - It appears on the ground 2 min after the first engine is running, or at once when T.O CONFIG is pressed with an engine running; it goes at take-off power or when both engines are shut down.
+  - It appears on the ground 2 min after the second engine start (FCOM), or at once when T.O CONFIG is pressed with an engine running; it goes at take-off power or when both engines are shut down.
   - Each item stays blue until done, then turns green: AUTO BRK MAX (MAX armed), SIGNS ON, CABIN CHECK to READY, SPLRS ARM, FLAPS T.O, T.O CONFIG TEST to NORMAL.
   - T.O CONFIG NORMAL needs flaps in a T.O position agreeing with the MCDU, speed brake retracted, parking brake released, all doors closed and V1/VR/V2 inserted; it reverts to TEST (blue) if the configuration changes.
   - CABIN READY: the cabin crew reports 30 s after all cabin doors are closed with the SEAT BELTS on (or set by hand in A/C CONFIG); an open cabin door cancels it.

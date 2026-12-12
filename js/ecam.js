@@ -170,11 +170,11 @@ function drawEWD(c){const D=ecCtx(c,76,82,522,510),{g,T,L,R}=D,E=engStep(),q=S.p
   L([[76,423],[378,423]],'w',2);L([[427,423],[598,423]],'w',2);L([[402,432],[402,570]],'w',2);
   /* T.O and LDG memos laid out alike: the title in its own column, the items in a column clear of the wider LDG title */
   const agl=on?FL.alt-groundElev():0,x0=84,y0=438,dy=18.5,xi=x0+46;
-  /* T.O memo (FWS, FWC flight phase 2): on the ground once an engine has run for 2 min (engine 1 OR 2 at idle, confirmed 120 s),
+  /* T.O memo (FWS, FWC flight phase 2): on the ground 2 min after the second engine start (FCOM; the FBW code confirms either engine 120 s),
      or at once when T.O CONFIG is pressed, until take-off power (phase 3) or until both engines are shut down (phase 1).
      Here in the flight: shown on the ground before the take-off roll. */
   const nowS=performance.now()/1000,runN=typeof ENG!=='undefined'?ENG.e.filter(e=>e.st==='run').length:0;
-  if(runN>0){if(EC.eng1T==null)EC.eng1T=nowS}else EC.eng1T=null;
+  if(runN>=2){if(EC.eng1T==null)EC.eng1T=nowS}else EC.eng1T=null;   /* eng1T: time both engines have been running */
   if(EC.engAny&&!runN&&!on){EC.toReq=false;EC.toCfg=false}EC.engAny=runN>0;   /* phase 1 again: the T.O CONFIG memo request goes */
   /* T.O CONFIG NORMAL stays only while the take-off configuration stays normal (the FWS memory is reset otherwise: test again) */
   if(EC.toCfg&&!toCfgOk())EC.toCfg=false;
@@ -317,5 +317,5 @@ buildEcam();
 /* the trainer opens on the ECAM (upper and lower displays); the MCDU is one press away (MCDU ▾) */
 addEventListener('load',()=>{if(!EC.on)ecamShow(true)});
 window.drawEcam=drawEcam;window.__EC=EC;window.__ecam={show:ecamShow,press:ecpPress,page:sdPage};
-/* the T.O memo comes 2 min after the first engine is running: the EWD is drawn again when that moment passes */
+/* the T.O memo comes 2 min after the second engine start: the EWD is drawn again when that moment passes */
 setInterval(()=>{if(typeof ENG==='undefined'||!EC.eng1T)return;const t=performance.now()/1000-EC.eng1T;if(t>=120&&t<121.2&&typeof drawEcam==='function')drawEcam()},1000);

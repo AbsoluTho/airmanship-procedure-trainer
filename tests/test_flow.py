@@ -377,12 +377,14 @@ async def run(url,b):
     assert await pg.evaluate("(window.__EC.page='elec',drawEcam(),document.querySelector('#sdsvg').textContent.includes('EXT PWR'))"),'EXT PWR shown on the ELEC page'
     assert await pg.evaluate("(window.__EC.page='sts',drawEcam(),document.querySelector('#sdsvg').textContent.includes('NORMAL'))"),'STATUS NORMAL'
     await pg.evaluate("Object.assign(window.__S().elec,{ext:false});Object.assign(__apu,{master:false,n:0,flap:0,avail:false,t95:null});window.__EC.page=null")
-    # T.O memo (FWS): not with the engines stopped; 2 min after the FIRST engine runs, or at once by T.O CONFIG; items green only when done
+    # T.O memo (FWS): not with the engines stopped; 2 min after the second engine start, or at once by T.O CONFIG; items green only when done
     await pg.evaluate("Object.assign(window.__EC,{toCfg:false,toReq:false,engAny:false});ENG.e.forEach(e=>e.st='off')")
     assert not await pg.evaluate("drawEcam(),window.__EC.toMemo"),'no T.O memo with the engines stopped'
     await pg.click('[data-ecp="clr"]');await pg.click('[data-ecp="tocfg"]');assert not await pg.evaluate('window.__EC.toMemo'),'T.O CONFIG does nothing with the engines stopped'
-    await pg.evaluate("LV.m2=true;engInit(1,true);drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo just after the first engine start'
-    await pg.evaluate("window.__EC.eng1T=performance.now()/1000-121");assert await pg.evaluate("drawEcam(),window.__EC.toMemo"),'T.O memo 2 min after the first engine runs'
+    await pg.evaluate("LV.m2=true;engInit(1,true);drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo with one engine running'
+    await pg.evaluate("drawEcam()");assert await pg.evaluate("window.__EC.eng1T==null"),'one engine: the 2 min count has not started'
+    await pg.evaluate("LV.m1=true;engInit(0,true);drawEcam()");assert not await pg.evaluate("window.__EC.toMemo"),'no T.O memo just after the second engine start'
+    await pg.evaluate("window.__EC.eng1T=performance.now()/1000-121");assert await pg.evaluate("drawEcam(),window.__EC.toMemo"),'T.O memo 2 min after the second engine start'
     ewd=lambda: pg.evaluate("(window.__EC.toItems||[]).join('|')")
     # blue items with nothing done (no MAX, cabin not ready, parking brake set)
     await pg.evaluate("Object.assign(window.__acc.ACD,{cabin:false,park:true});LV.abrk=null;drawEcam()")
