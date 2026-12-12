@@ -17,12 +17,12 @@ const OVP={   /* key: [picture, name, width, height] (pixels of the picture) */
   acp3:['img/ov-acp3.webp','3rd ACP',652,317]};
 /* the forward overhead as it is laid out (FlyByWire A32NX flight deck view): three columns, each one width, its panels edge to edge
    at their own proportions so that frames, screws and border lines meet; blank plates (no picture) take up the rest, the side columns
-   ending level and the centre lower. The pictures are trimmed at the sides to their own frames (the rail screws of the neighbours cut off); red guard tabs of the panel above, along a top edge, are painted out rather than cut, so no label is lost.
+   all three ending level, so the wipers and the EXT LT, APU, INT LT and SIGNS panels share one bottom line. The pictures are trimmed at the sides to their own frames (the rail screws of the neighbours cut off); red guard tabs of the panel above, along a top edge, are painted out rather than cut, so no label is lost.
    The F/O wiper panel: the CAPT one's plate mirrored, its knob and RAIN RPLNT swapped sides (text kept) */
 OVP.wiper2=['img/ov-wiper2.webp','WIPER (F/O)',664,185];
 const OV_COLS=[{x:280,w:430,y:115,bottom:1480,items:['pa','adirs',['blank',1],'fctl1','evac','emerelec','gpws','rcdr','oxy','calls','wiper']},
   {x:1745,w:425,y:95,bottom:1480,items:['acp3',['blank',0.44],['blank',0.56],'fctl2','cargovent','cargosmoke','vent','engman','wiper2']},
-  {x:710,w:1035,y:115,bottom:1580,items:[['blank',1],'fire','hyd','fuel','elec','aircond',['row','antiice','press'],['lower']]}];
+  {x:710,w:1035,y:115,bottom:1480,items:[['blank',1],'fire','hyd','fuel','elec','aircond',['row','antiice','press'],['lower']]}];
 const OVS={open:false,sel:null};
 function ovLayout(){const L={},asp=k=>OVP[k][2]/OVP[k][3];let nb=0;
   for(const c of OV_COLS){const{x,w}=c;
